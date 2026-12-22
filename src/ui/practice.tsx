@@ -8,6 +8,7 @@ import { Player, type PlayMode, type Result } from '../practice/player.ts'
 import { setSettings, useStore } from '../state/store.ts'
 import { currentUnit } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
+import { Lauschsaite } from './saite.tsx'
 import { Icon, Md, Modal, Seg, Stars, Stepper, Switch, useMic, useWakeLock } from './kit.tsx'
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
@@ -261,10 +262,11 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
         {mode !== 'wait' && <Stepper label="Tempo" value={pct} min={40} max={120} step={5} onChange={(v) => { setPct(v); if (running) halt() }} fmt={(v) => `${v} %`} />}
         {mode === 'tempo' && <button type="button" class={`icon-btn${metro ? ' on' : ''}`} aria-pressed={metro} aria-label="Metronom" onClick={() => setMetro(!metro)}><Icon n="metro" /></button>}
         <button type="button" class="icon-btn" aria-label="Ansicht und Hilfen" onClick={() => setShow(true)}><Icon n="eye" /></button>
-        <MicChip state={mic} level={level} />
+        <MicChip state={mic} />
         {extra}
       </div>
       <div class="p-sheet" ref={ref} aria-busy={!ready} />
+      <Lauschsaite on={micOn} level={level} />
       {count > 0 && <div class="count" key={count} aria-hidden="true">{count}</div>}
       <div class="p-status">
         {loop

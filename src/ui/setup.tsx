@@ -8,6 +8,7 @@ import { setSettings, store, useStore, type Settings } from '../state/store.ts'
 import { Bar, Icon, Seg, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
 import { go } from './nav.ts'
+import { Bezug, Lauschsaite } from './saite.tsx'
 import { useSheet } from './practice.tsx'
 import { playNote, audioCtx } from '../audio/engine.ts'
 import { secondsPerTick } from '../music/score.ts'
@@ -110,7 +111,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
   )
 }
 function Level({ v }: { v: number }) {
-  return <div class="level" aria-label="Lautstärke"><Icon n="mic" s={20} /><Bar v={Math.max(0, v + 75)} max={70} /></div>
+  return <Lauschsaite on level={v} />
 }
 
 interface Stage { units: string[]; title: string; qs: Question[]; def: ReturnType<typeof ex> }
@@ -192,10 +193,11 @@ export function Onboarding() {
   const done = () => { store.set((s) => ({ ...s, onboarded: true })); go({ name: 'home' }, true) }
   if (p === 0) return (
     <main class="hello"><div class="hello-in">
-      <h1>Klavier spielen lernen, Schritt für Schritt</h1>
-      <p>Sechzig Lektionen, echte Noten, 45 Stücke. Die App hört über das Mikrofon zu, ein Kabel oder MIDI brauchst du nicht.</p>
+      <h1>Diese App hört dein Klavier.</h1>
+      <p>Stell das Tablet auf den Notenständer und spiel. Das Mikrofon erkennt die Töne, ein Kabel oder MIDI brauchst du nicht. 60 Lektionen führen dich vom ersten Ton bis zu Chopin.</p>
       <button type="button" class="btn primary big" onClick={() => setP(1)}>Einrichten<Icon n="next" s={24} /></button>
-    </div><div class="hello-keys" aria-hidden="true"><Keys from={48} to={83} sound={false} cNames={false} marks={new Map([[60, { cls: 'rh' }], [64, { cls: 'rh' }], [67, { cls: 'rh' }], [48, { cls: 'lh' }], [55, { cls: 'lh' }]])} /></div></main>
+      <p class="small">Streich über die Saiten, wenn du sie hören willst.</p>
+    </div><Bezug /></main>
   )
   return (
     <main class="onb">

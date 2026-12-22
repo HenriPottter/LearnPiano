@@ -114,7 +114,7 @@ export class Sheet {
         const fs = clef === 'treble' || o.names ? el.fingers : el.fingers.slice().reverse()
         for (const f of fs.filter(Boolean)) {
           n.addModifier(
-            new V.Annotation(String(f)).setFont('Figtree Variable, sans-serif', 10, '600')
+            new V.Annotation(String(f)).setFont('Archivo Variable, sans-serif', 10, '600')
               .setVerticalJustification(clef === 'treble' || o.names ? V.Annotation.VerticalJustify.TOP : V.Annotation.VerticalJustify.BOTTOM), 0)
         }
       }
@@ -263,7 +263,7 @@ export class Sheet {
             at.set(t, Math.min(at.get(t) ?? Infinity, x))
             const g = n.getSVGElement()
             const hs = g ? [...g.querySelectorAll('.vf-notehead')] : []
-            el.pitches.forEach((_, pi) => { if (hs[pi]) this.heads.set(`${ref}.${pi}`, [hs[pi]]) })
+            el.pitches.forEach((_, pi) => { if (!hs[pi]) return; if (ref.split('.')[1] === 'L') hs[pi].classList.add('left'); this.heads.set(`${ref}.${pi}`, [hs[pi]]) })
             if (o.names) {
               const st = hand === 'R' ? top : bot!
               const ys = n.getYs()

@@ -1,6 +1,5 @@
 import { render } from 'preact'
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/figtree'
+import '@fontsource-variable/archivo/wdth.css'
 import './styles.css'
 import { App } from './app.tsx'
 import { loadVex } from './ui/sheet.ts'

@@ -10,15 +10,13 @@ import { ChordsDrill, EarDrill, Jam, NotesDrill, RhythmDrill } from './drills.ts
 import { Bar, Icon, Modal, Stars, plural } from './kit.tsx'
 import { go } from './nav.ts'
 import { Practice } from './practice.tsx'
+import { Saite } from './saite.tsx'
 import { bookResult, LessonRunner } from './steps.tsx'
 
 export function startSession(mode: Mode) {
   store.set((s) => ({ ...s, running: { mode, startedAt: Date.now(), seconds: 0, xpStart: s.xp, index: 0, step: 0, blocks: buildSession(s, mode) } }))
   go({ name: 'session' })
 }
-
-const ICON: Record<Block['type'], string> = { warmup: 'flame', lesson: 'path', notes: 'eye', rhythm: 'drum', ear: 'ear', chords: 'chord', piece: 'note', sight: 'book', jam: 'wave' }
-export const blockIcon = (b: Block) => ICON[b.type]
 
 export function PiecePicker({ onPick, current }: { onPick: (id: string) => void; current?: string }) {
   const unit = useStore(currentUnit)
@@ -113,8 +111,8 @@ export function SessionScreen() {
     <div class="session">
       <header class="s-top">
         <button type="button" class="icon-btn" aria-label="Einheit pausieren oder beenden" onClick={() => setLeave(true)}><Icon n="x" /></button>
-        <ol class="s-blocks">{run.blocks.map((x, i) => <li class={i < run.index ? 'done' : i === run.index ? 'on' : ''} aria-current={i === run.index ? 'step' : undefined}><Icon n={i < run.index ? 'check' : blockIcon(x)} s={18} /><span>{x.type === 'lesson' && !x.catchUp ? 'Lektion' : x.title}</span></li>)}</ol>
-        <span class="s-time num" title="Übungszeit"><Icon n="clock" s={18} />{min} / {m.minutes} Min.</span>
+        <ol class="s-blocks">{run.blocks.map((x, i) => <li style={{ flexGrow: x.minutes }} class={i < run.index ? 'done' : i === run.index ? 'on' : ''} aria-current={i === run.index ? 'step' : undefined}><span>{x.type === 'lesson' ? (x.catchUp ? 'Nachholen' : 'Lektion') : x.title}</span><Saite w={i < run.index ? 2 : i === run.index ? 1 : 0} live={i === run.index} /></li>)}</ol>
+        <span class="s-time num" title="Übungszeit"><b>{min}</b> / {m.minutes} Min.</span>
         <button type="button" class="btn small ghost" onClick={advance}>{run.index + 1 < run.blocks.length ? 'Abschnitt überspringen' : 'Abschließen'}</button>
       </header>
       {over && <div class="note"><Icon n="clock" s={20} /><span>Deine {m.minutes} Minuten sind um. Du kannst jetzt abschließen oder in Ruhe weitermachen.</span><button type="button" class="btn small" onClick={finish}>Abschließen</button><button type="button" class="icon-btn" aria-label="Hinweis schließen" onClick={() => setLate(true)}><Icon n="x" s={20} /></button></div>}

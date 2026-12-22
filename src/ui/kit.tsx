@@ -128,7 +128,7 @@ export function useWakeLock() {
 }
 
 export function Bar({ v, max = 100, label }: { v: number; max?: number; label?: string }) {
-  return <div class="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, v / max))})` }} /></div>
+  return <div class="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}><i style={{ width: `${Math.max(0, Math.min(1, v / max)) * 100}%` }} /></div>
 }
 
 /** Jede erste Berührung schaltet den Ton frei (Vorgabe von iOS und Chrome) */

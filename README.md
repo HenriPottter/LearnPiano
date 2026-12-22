@@ -67,4 +67,4 @@ Die Mikrofontests spielen echte Klavieraufnahmen in die Erkennung ein.
 - Klassische Notentexte: CC0-Ausgaben des [Mutopia Project](https://www.mutopiaproject.org), teils ohne Verzierungen und Wiederholungen.
 - Volks- und Weihnachtslieder: gemeinfreie Melodien, eigene Sätze. Pop-, Blues- und Jazzstücke ohne Komponistenangabe sind eigene Übungsstücke.
 - Notensatz: [VexFlow](https://github.com/vexflow/vexflow) (MIT) mit der Schrift Bravura (SIL OFL).
-- Schriften: Bricolage Grotesque und Figtree (SIL OFL).
+- Schrift: Archivo (SIL OFL).

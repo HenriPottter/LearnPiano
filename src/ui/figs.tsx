@@ -14,7 +14,7 @@ export function Fig({ name }: { name: FigName }) {
       <path class="guide" d="M174 128H316M150 24V190" />
       <text x="196" y="112">Unterarm waagerecht</text>
       <text x="24" y="112">Rücken lang,</text><text x="24" y="130">Schultern locker</text>
-      <text x="40" y="230">Füße am Boden</text>
+      <text x="196" y="256">Füße am Boden</text>
     </svg>
   )
   if (name === 'fingers') {
