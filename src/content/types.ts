@@ -1,0 +1,55 @@
+import type { PieceDef } from '../music/score.ts'
+
+/** 1 = Kern (auch in Express), 2 = Standard, 3 = Vertiefung (nur In-Depth) */
+export type Depth = 1 | 2 | 3
+
+export interface KeyFig {
+  from: number
+  to: number
+  keys: { m: number; label?: string; finger?: number; hand?: 'R' | 'L' }[]
+}
+
+export interface Question { q: string; a: string[]; c: number; why?: string }
+
+export interface NotesCfg { clef: 'treble' | 'bass' | 'both'; from: number; to: number; black?: boolean; count?: number }
+export interface RhythmCfg { time: [number, number]; tempo: number; patterns: string[]; swing?: boolean }
+export type EarMode = 'direction' | 'steps' | 'majmin' | 'intervals' | 'sevenths' | 'function'
+export interface EarCfg { mode: EarMode; count?: number }
+export interface ChordsCfg { names: string[]; inversions?: boolean; count?: number }
+export interface JamDef {
+  chords: string[]
+  style: 'pop' | 'ballad' | 'blues' | 'swing'
+  tempo: number
+  /** Tonklassen, die gut klingen */
+  scale: number[]
+  scaleName: string
+  root: number
+}
+
+export type FigName = 'posture' | 'fingers' | 'thumb' | 'pedal'
+
+export type Step = { depth?: Depth } & (
+  | { t: 'text'; title: string; body: string; kb?: KeyFig; score?: PieceDef; fig?: FigName }
+  | { t: 'play'; title: string; body?: string; piece: PieceDef | string; bars?: [number, number]; hands?: 'R' | 'L' | 'both'; tempo?: number }
+  | { t: 'quiz'; title: string; qs: Question[] }
+  | { t: 'drill'; title: string; body?: string; kind: 'notes'; cfg: NotesCfg }
+  | { t: 'drill'; title: string; body?: string; kind: 'rhythm'; cfg: RhythmCfg }
+  | { t: 'drill'; title: string; body?: string; kind: 'ear'; cfg: EarCfg }
+  | { t: 'drill'; title: string; body?: string; kind: 'chords'; cfg: ChordsCfg }
+  | { t: 'jam'; title: string; body: string; jam: JamDef }
+  | { t: 'check'; title: string; body?: string; items: string[] }
+)
+
+export interface Lesson { id: string; title: string; goal: string; steps: Step[] }
+export interface Unit { id: string; title: string; sub: string; lessons: Lesson[] }
+
+let n = 0
+/** Kurze Übung im Notentext-Format */
+export function ex(title: string, key: string, time: [number, number], tempo: number, rh: string, lh?: string, extra: Partial<PieceDef> = {}): PieceDef {
+  return { id: `ex-${++n}`, title, key, time, tempo, rh, lh, ...extra }
+}
+/** Übung nur für die linke Hand */
+export function exL(title: string, key: string, time: [number, number], tempo: number, lh: string, extra: Partial<PieceDef> = {}): PieceDef {
+  const rest = time[0] === 3 && time[1] === 4 ? 'r/2.' : time[1] === 8 && time[0] === 6 ? 'r/2.' : time[0] === 2 ? 'r/2' : 'r/1'
+  return ex(title, key, time, tempo, lh.split('|').map(() => rest).join(' | '), lh, extra)
+}
