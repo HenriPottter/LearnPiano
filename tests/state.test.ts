@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { LESSONS, UNITS } from '../src/content/index.ts'
 import { SKILL_IDS, TOPICS, topicsOf, topicSteps, type SkillId } from '../src/content/skills.ts'
 import { TASKS } from '../src/content/tasks.ts'
-import { creditFree, levelOf, levelStart, liveStreak, questsFor, recordPiece, recordTest, streakAfter } from '../src/state/game.ts'
+import { addXp, announce, creditFree, hold, levelOf, levelStart, liveStreak, onGame, questsFor, recordPiece, recordTest, streakAfter, type GameEvent } from '../src/state/game.ts'
 import { place, readState } from '../src/state/migrate.ts'
-import { blockSteps, buildSession, closeBlock, collect, creditSession, expressRun, EXPRESS_LIMIT, hear, MODES, noteStep, openDepth, pickPiece, type Block } from '../src/state/session.ts'
+import { beginSession, blockSteps, buildSession, closeBlock, collect, creditSession, expressRun, EXPRESS_LIMIT, hear, MODES, noteStep, openDepth, pickPiece, type Block } from '../src/state/session.ts'
 import { addPoints, AFTER_FAIL, applyTest, CAP_OPEN, gainOf, gradeOf, isOpen, isReady, lockOf, nextTopic, openTopics, passed, topicDone } from '../src/state/skills.ts'
 import { addDays, dayDiff, emptyPart, initialState, store, type AppState, type Mode, type SessionRecord } from '../src/state/store.ts'
-import { pickNote } from '../src/ui/drills.tsx'
+import { pickNote, touchScore } from '../src/ui/drills.tsx'
 import { keyRange } from '../src/ui/keys.tsx'
+import { examScore } from '../src/ui/practice.tsx'
 import { nameChord } from '../src/ui/training.tsx'
 
 const MODE_IDS = ['express', 'standard', 'deep'] as Mode[]
@@ -170,6 +171,14 @@ describe('Kreise', () => {
 
 describe('Laufende Lektion', () => {
   beforeEach(() => { store.replace(initialState()); collect(false) })
+  it.each(MODE_IDS)('%s: beginnt bei null und übersteht Speichern und Laden', (mode) => {
+    const before = { ...initialState(), onboarded: true, xp: 50 }
+    const s = beginSession(before, mode, T0)
+    expect(s.running).toMatchObject({ mode, startedAt: T0, seconds: 0, xpStart: 50, index: 0, step: 0, mark: 0, part: emptyPart(), gain: {}, heard: {} })
+    expect(s.running!.blocks.length).toBeGreaterThan(1)
+    expect(before.running).toBeNull()
+    expect(readState(JSON.parse(JSON.stringify(s))).running).toEqual(s.running)
+  })
   it('sammelt Punkte und Töne, schreibt sie aber erst am Ende gut', () => {
     const blocks = buildSession(initialState(), 'standard', 0)
     store.set((s) => ({ ...s, running: run('standard', blocks) }))
@@ -328,6 +337,49 @@ describe('Spielstand', () => {
     expect(store.get().pieces.ode.interval).toBeGreaterThan(a)
     recordPiece('ode', { accuracy: 40, tempo: 60, stars: 1 })
     expect(store.get().pieces.ode).toMatchObject({ interval: 1, stars: 3, accuracy: 95, tempo: 100 })
+  })
+})
+
+describe('Meldungen', () => {
+  beforeEach(() => store.replace(initialState()))
+  it('werden am Ende von Lektion und Test gesammelt statt gezeigt', () => {
+    const seen: GameEvent[] = []
+    const off = onGame((e) => seen.push(e))
+    const news = hold(() => addXp(levelStart(3)))
+    expect(news).toEqual([{ kind: 'level', level: 3 }])
+    expect(seen).toEqual([])
+    // Auch nach einem Fehler kommen spätere Meldungen wieder an
+    expect(() => hold(() => { throw new Error('x') })).toThrow('x')
+    news.forEach(announce)
+    expect(seen).toEqual(news)
+    off()
+  })
+})
+
+describe('Testpunkte', () => {
+  const r = (accuracy: number, timing: number, stars: 0 | 1 | 2 | 3) => ({ accuracy, timing, stars, selfRate: false })
+  const list = (...a: number[]) => a.map((score) => ({ tag: 'x', score }))
+  it('Vorspielen: Treffer zählen mehr als Takt, zwei Sterne reichen immer', () => {
+    expect(examScore(r(100, 100, 3), 0)).toBe(100)
+    expect(examScore(r(90, 50, 1), 0)).toBe(78)
+    expect(examScore(r(80, 40, 2), 0)).toBe(80)
+    expect(examScore(r(90, 80, 3), 0)).toBe(92)
+    expect(examScore(r(0, 0, 0), 0)).toBe(0)
+  })
+  it('Selbsteinschätzung: „Sitzt“ besteht, „Geht so“ allein nicht, „Holprig“ nie', () => {
+    const [bad, soso, good] = [1, 2, 3].map((n) => examScore({ ...r(0, 0, 0), selfRate: true }, n))
+    expect([passed(list(good)), passed(list(soso, good)), passed(list(soso, soso)), passed(list(bad, good, good, good))]).toEqual([true, true, false, false])
+  })
+  it('Anschlag: zählt den Abstand zwischen leise und laut', () => {
+    const at = (db: number) => Array<number>(5).fill(db)
+    expect(touchScore('contrast', [at(-40), at(-30)])).toBe(100)
+    expect(touchScore('contrast', [at(-40), at(-35)])).toBe(50)
+    expect(touchScore('contrast', [at(-30), at(-40)])).toBe(0)
+    expect(touchScore('levels', [at(-40), at(-36), at(-32)])).toBe(100)
+    expect(touchScore('levels', [at(-40), at(-40), at(-30)])).toBe(50)
+    expect(touchScore('swell', [[-44, -41, -38, -35, -32]])).toBe(100)
+    expect(touchScore('swell', [[-32, -35, -38, -41, -44]])).toBe(0)
+    expect(touchScore('swell', [at(-35)])).toBeLessThan(60)
   })
 })
 
