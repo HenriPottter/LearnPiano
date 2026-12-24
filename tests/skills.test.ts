@@ -59,17 +59,15 @@ describe('Kompetenzen', () => {
     for (let moved = true; moved;) {
       moved = false
       for (const s of SKILLS) if (lv[s.id] < TOP) {
-        const n = s.needs?.[lv[s.id] + 1]
-        if (!n || lv[n[0]] >= n[1]) { lv[s.id]++; moved = true }
+        if ((s.needs?.[lv[s.id] + 1] ?? []).every(([o, k]) => lv[o] >= k)) { lv[s.id]++; moved = true }
       }
     }
     expect(Object.values(lv).every((x) => x === TOP)).toBe(true)
   })
   it('verlangen nichts, was in der Reihenfolge erst später kommt', () => {
-    for (const s of SKILLS) for (const [k, n] of Object.entries(s.needs ?? {})) {
+    for (const s of SKILLS) for (const [k, list] of Object.entries(s.needs ?? {})) for (const [o, level] of list!) {
       const first = Math.min(...topicsOf(s.id, +k).map((t) => t.order))
-      const needed = Math.max(...topicsOf(n![0], n![1]).map((t) => t.order))
-      expect(needed, `${s.id} ${k} braucht ${n}`).toBeLessThan(first)
+      expect(Math.max(...topicsOf(o, level).map((t) => t.order)), `${s.id} ${k} braucht ${o} ${level}`).toBeLessThan(first)
     }
   })
 })

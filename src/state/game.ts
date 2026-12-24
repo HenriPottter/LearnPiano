@@ -1,3 +1,5 @@
+import { SKILL_IDS, type SkillId } from '../content/skills.ts'
+import { addPoints, applyTest, gainOf, passed, topicDone, working, type TestScore } from './skills.ts'
 import { addDays, dayDiff, dayKey, store, type AppState, type Quest } from './store.ts'
 
 /** Gesamt-XP, ab denen ein Level beginnt (Level 1 = 0) */
@@ -11,11 +13,14 @@ const TITLES = ['Tastenentdecker', 'Fünfton-Forscher', 'Melodienfinder', 'Taktg
 export const levelTitle = (l: number) => TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 2))]
 
 export interface Badge { id: string; name: string; text: string; icon: string; test: (s: AppState) => boolean }
-const lessonsDone = (s: AppState) => Object.keys(s.lessons).length
+const levels = (s: AppState) => SKILL_IDS.map((id) => s.skills[id].level)
 export const BADGES: Badge[] = [
-  { id: 'first', name: 'Erster Ton', text: 'Erste Lektion abgeschlossen', icon: '♪', test: (s) => lessonsDone(s) >= 1 },
-  { id: 'ten', name: 'Zehn Lektionen', text: '10 Lektionen abgeschlossen', icon: '10', test: (s) => lessonsDone(s) >= 10 },
-  { id: 'half', name: 'Halbzeit', text: '25 Lektionen abgeschlossen', icon: '½', test: (s) => lessonsDone(s) >= 25 },
+  { id: 'first', name: 'Erster Ton', text: 'Erste Lektion abgeschlossen', icon: '♪', test: (s) => s.sessions.length >= 1 },
+  { id: 'ten', name: 'Zehn Lektionen', text: '10 Lektionen abgeschlossen', icon: '10', test: (s) => s.sessions.length >= 10 },
+  { id: 'half', name: 'Fünfundzwanzig', text: '25 Lektionen abgeschlossen', icon: '25', test: (s) => s.sessions.length >= 25 },
+  { id: 'step1', name: 'Erste Windung', text: 'Einen Test bestanden', icon: '1', test: (s) => (s.counters.tests ?? 0) >= 1 },
+  { id: 'all1', name: 'Zwölf Anfänge', text: 'Jede Kompetenz mindestens auf Stufe 1', icon: '12', test: (s) => Math.min(...levels(s)) >= 1 },
+  { id: 'top', name: 'Stufe fünf', text: 'Eine Kompetenz auf Stufe 5', icon: '5', test: (s) => Math.max(...levels(s)) >= 5 },
   { id: 'streak3', name: 'Dranbleiber', text: '3 Tage in Folge geübt', icon: '3', test: (s) => s.streak.best >= 3 },
   { id: 'streak7', name: 'Ganze Woche', text: '7 Tage in Folge geübt', icon: '7', test: (s) => s.streak.best >= 7 },
   { id: 'streak30', name: 'Monatsserie', text: '30 Tage in Folge geübt', icon: '30', test: (s) => s.streak.best >= 30 },
@@ -42,24 +47,25 @@ export const QUEST_DEFS: Record<string, { text: (n: number) => string; need: num
   scale: { text: () => 'Spiele eine Tonleiter', need: 1, xp: 15 },
 }
 
-export function questsFor(day: string, lessons: number): Quest[] {
+/** Aufgaben des Tages; Akkorde und Tonleitern erst, wenn sie schon dran waren */
+export function questsFor(day: string, knows: { chords: boolean; scale: boolean }): Quest[] {
   let h = 7
   for (const c of day) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  const pool = Object.keys(QUEST_DEFS).filter((q) => q !== 'lesson' && (lessons >= 14 || (q !== 'chords' && q !== 'scale')))
+  const pool = Object.keys(QUEST_DEFS).filter((q) => q !== 'lesson' && (q !== 'chords' || knows.chords) && (q !== 'scale' || knows.scale))
   const a = pool[h % pool.length]
   const rest = pool.filter((q) => q !== a)
   const b = rest[(h >> 5) % rest.length]
   return ['lesson', a, b].map((id) => ({ id, have: 0, need: QUEST_DEFS[id].need, claimed: false }))
 }
 
-export type GameEvent = { kind: 'badge'; badge: Badge } | { kind: 'level'; level: number } | { kind: 'quest'; text: string; xp: number }
+export type GameEvent = { kind: 'badge'; badge: Badge } | { kind: 'level'; level: number } | { kind: 'quest'; text: string; xp: number } | { kind: 'gain'; skill: SkillId; from: number; to: number }
 const listeners = new Set<(e: GameEvent) => void>()
 export const onGame = (f: (e: GameEvent) => void) => { listeners.add(f); return () => { listeners.delete(f) } }
 const emit = (e: GameEvent) => listeners.forEach((f) => f(e))
 
 export function ensureToday() {
   const today = dayKey()
-  store.set((s) => (s.quests.day === today ? s : { ...s, quests: { day: today, list: questsFor(today, lessonsDone(s) + s.skipped.length * 5) } }))
+  store.set((s) => (s.quests.day === today ? s : { ...s, quests: { day: today, list: questsFor(today, { chords: topicDone(s, 'u4-1'), scale: topicDone(s, 'u5-1') }) } }))
 }
 
 export function addXp(n: number) {
@@ -154,4 +160,20 @@ export function recordNote(midi: number, clef: 'treble' | 'bass', ok: boolean) {
     const o = s.noteStats[k] ?? { ok: 0, bad: 0, streak: 0 }
     return { ...s, noteStats: { ...s.noteStats, [k]: { ok: o.ok + (ok ? 1 : 0), bad: o.bad + (ok ? 0 : 1), streak: ok ? o.streak + 1 : 0 } } }
   })
+}
+
+/** Freies Üben außerhalb der Lektion füllt den Kreis sofort */
+export function creditFree(skill: SkillId, seconds: number, score: number | null, plan = 4) {
+  const from = store.get().skills[skill].points
+  store.set((s) => addPoints(s, skill, gainOf(working(s, skill), plan, seconds, { sum: score ?? 0, n: score === null ? 0 : 1, done: 1, skipped: 0 }, true)))
+  const to = store.get().skills[skill].points
+  if (Math.floor(to) > Math.floor(from)) emit({ kind: 'gain', skill, from, to })
+}
+
+/** Testergebnis eintragen. Liefert, ob die Stufe erreicht ist. */
+export function recordTest(skill: SkillId, r: TestScore[]): boolean {
+  const ok = passed(r)
+  store.set((s) => applyTest(s, skill, r))
+  if (ok) { count('tests'); addXp(40 + 10 * store.get().skills[skill].level); checkBadges() }
+  return ok
 }

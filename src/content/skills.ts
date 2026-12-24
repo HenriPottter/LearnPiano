@@ -14,8 +14,8 @@ export interface SkillDef {
   can: string[]
   /** Themen je Stufe */
   topics: string[][]
-  /** Voraussetzung je Stufe: [Kompetenz, bestandene Stufe] */
-  needs?: Partial<Record<number, [SkillId, number]>>
+  /** Voraussetzungen je Stufe: [Kompetenz, bestandene Stufe] */
+  needs?: Partial<Record<number, [SkillId, number][]>>
 }
 
 export const TOP = 5
@@ -30,7 +30,7 @@ export const SKILLS: SkillDef[] = [
     id: 'blatt', name: 'Blattspiel', text: 'Du spielst neue Noten sofort, ohne sie vorher zu üben.', grades: [2, 4, 6, 8, 10],
     can: ['Eine neue Zeile im Fünftonraum ohne Anhalten', 'Achtel über liegenden Bässen', 'Zwei Systeme in vier Tonarten', 'Zeilen mit bis zu drei Vorzeichen', 'Unbekannte Stücke selbst erschließen'],
     topics: [['blatt-1'], ['blatt-2'], ['blatt-3'], ['blatt-4'], ['u10-4']],
-    needs: { 1: ['noten', 1], 3: ['noten', 2] },
+    needs: { 1: [['noten', 1]], 3: [['noten', 2]], 4: [['noten', 3]], 5: [['noten', 4]] },
   },
   {
     id: 'rhythmus', name: 'Rhythmus', text: 'Du hältst den Puls und triffst jede Dauer.', grades: [2, 4, 6, 8, 10],
@@ -46,49 +46,49 @@ export const SKILLS: SkillDef[] = [
     id: 'technik', name: 'Technik', text: 'Deine Finger tun locker und gleichmäßig, was du willst.', grades: [2, 4, 6, 8, 10],
     can: ['Lockere Haltung, fünf Finger je Hand', 'Jeder Finger für sich', 'Doppelgriffe und Tonwiederholungen', 'Sechzehntel ohne Anspannung', 'Schnelle Läufe in beiden Händen'],
     topics: [['u1-1', 'u2-2'], ['technik-2'], ['technik-3'], ['u9-1'], ['u10-1']],
-    needs: { 4: ['tonleitern', 1] },
+    needs: { 4: [['tonleitern', 1]], 5: [['tonleitern', 3]] },
   },
   {
     id: 'tonleitern', name: 'Tonleitern', text: 'Du kennst die Tonarten in den Fingern, nicht nur auf dem Papier.', grades: [5, 6, 7, 8, 10],
     can: ['C-Dur mit beiden Händen', 'G-Dur und F-Dur', 'a-, d- und g-Moll', 'D, A und B über zwei Oktaven', 'Einmal um den Quintenzirkel'],
     topics: [['u5-1', 'u5-2'], ['u5-3', 'u5-4'], ['u6-1', 'u6-5'], ['tonleitern-4'], ['tonleitern-5']],
-    needs: { 1: ['technik', 1] },
+    needs: { 1: [['haende', 1]] },
   },
   {
     id: 'haende', name: 'Beide Hände', text: 'Deine Hände spielen Verschiedenes und bleiben zusammen.', grades: [2, 4, 6, 8, 10],
     can: ['Melodie über liegenden Bässen', 'Parallel- und Gegenbewegung', 'Eine linke Hand, die sich bewegt', 'Variationen über einem festen Bass', 'Zwei unabhängige Stimmen'],
     topics: [['u2-3', 'u2-4', 'u2-5'], ['u3-3'], ['u5-5'], ['u7-6'], ['u9-6']],
-    needs: { 1: ['noten', 1] },
+    needs: { 1: [['noten', 1]], 3: [['noten', 2]], 5: [['noten', 3]] },
   },
   {
     id: 'akkorde', name: 'Akkorde', text: 'Du liest ein Symbol und greifst den Klang.', grades: [4, 5, 7, 8, 10],
     can: ['C-, F- und G-Dur', 'Dur und Moll mit kurzen Wegen', 'Umkehrungen, D7, E7 und A7', 'Vorhalte, Nonen und Slash-Akkorde', 'Zwei – fünf – eins'],
     topics: [['u4-1'], ['u4-2', 'u4-3'], ['akkorde-3'], ['u7-5'], ['u8-5']],
-    needs: { 1: ['haende', 1] },
+    needs: { 1: [['haende', 1]] },
   },
   {
     id: 'begleiten', name: 'Begleiten', text: 'Du trägst ein Lied, ohne dass jede Note dasteht.', grades: [4, 5, 7, 8, 10],
     can: ['Walzerbass und gebrochene Akkorde', 'Begleiten nach Akkordsymbolen', 'Arpeggien und die vier Pop-Akkorde', 'Pop-Groove und Balladenbass', 'Einen Song frei begleiten'],
     topics: [['u4-4', 'u4-5'], ['u4-6'], ['u6-3', 'u7-1'], ['u7-2', 'u7-3'], ['u7-7']],
-    needs: { 1: ['akkorde', 1], 2: ['akkorde', 2], 4: ['akkorde', 3] },
+    needs: { 1: [['akkorde', 1]], 2: [['akkorde', 2]], 4: [['akkorde', 3]] },
   },
   {
     id: 'impro', name: 'Improvisieren', text: 'Du erfindest beim Spielen, und es passt zur Begleitung.', grades: [4, 6, 8, 9, 10],
     can: ['Fünf Töne über einer Begleitung', 'Frage und Antwort', 'Der 12-Takt-Blues', 'Blues-Tonleiter und Shuffle-Bass', 'Walking Bass und eigene Soli'],
     topics: [['impro-1'], ['impro-2'], ['u8-1'], ['u8-2', 'u8-3'], ['u8-4']],
-    needs: { 1: ['akkorde', 1], 3: ['akkorde', 3] },
+    needs: { 1: [['akkorde', 1]], 3: [['akkorde', 3]] },
   },
   {
     id: 'ausdruck', name: 'Ausdruck', text: 'Du entscheidest, wie es klingt: laut, leise, gebunden, mit Pedal.', grades: [3, 6, 7, 9, 10],
     can: ['Laut, leise, gebunden und kurz', 'Das Pedal sauber wechseln', 'Ein Charakterstück gestalten', 'Klangflächen mit Pedal', 'Leise Akkorde unter einer langen Melodie'],
     topics: [['u3-5'], ['u6-2'], ['u6-6'], ['u9-5', 'u10-2'], ['u10-3', 'u10-5']],
-    needs: { 1: ['haende', 1], 2: ['akkorde', 1] },
+    needs: { 1: [['haende', 1]], 2: [['akkorde', 1]], 4: [['haende', 3]], 5: [['haende', 4]] },
   },
   {
     id: 'repertoire', name: 'Repertoire', text: 'Du hast Stücke, die du jederzeit spielen kannst.', grades: [2, 4, 6, 9, 10],
     can: ['Eine Melodie in Abschnitten lernen', 'Lieder mit beiden Händen behalten', 'Ganze Stücke wie das Menuett in G', 'Mozart und Für Elise', 'Eine Sonatine und dein eigenes Programm'],
     topics: [['u1-5'], ['repertoire-2'], ['u5-6', 'u6-4'], ['u9-2', 'u9-3', 'u9-4'], ['u9-7', 'u10-6']],
-    needs: { 2: ['haende', 1], 3: ['haende', 2] },
+    needs: { 2: [['haende', 1]], 3: [['haende', 2]], 4: [['haende', 3], ['noten', 3]], 5: [['haende', 4], ['noten', 4]] },
   },
 ]
 export const SKILL_IDS = SKILLS.map((s) => s.id)
