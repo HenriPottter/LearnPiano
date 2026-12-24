@@ -41,8 +41,10 @@ export function Keys({ from, to, marks, onTap, sound = true, cNames = true, tall
   }
   const blacks: number[] = []
   for (let m = from; m <= to; m++) if (isBlack(m) && m > from && m < to) blacks.push(m)
+  // Ein Tipp gilt schon beim Berühren. Ohne dies träfe das Loslassen, was inzwischen dort liegt, etwa das Ergebnis.
+  const lift = (e: TouchEvent) => { if (e.cancelable) e.preventDefault() }
   return (
-    <div class={`keys${tall ? ' tall' : ''}`}>
+    <div class={`keys${tall ? ' tall' : ''}`} onTouchEnd={lift}>
       <div class="whites">{whites.map((m) => key(m, false))}</div>
       {blacks.map((m) => {
         const i = whites.filter((x) => x < m).length

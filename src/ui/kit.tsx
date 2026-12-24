@@ -156,7 +156,7 @@ export function Bar({ v, max = 100, label }: { v: number; max?: number; label?: 
 /** Fußzeile einer Aufgabe: Weiter liegt immer unten rechts */
 export const Foot = ({ children }: { children?: ComponentChildren }) => <div class="foot">{children}</div>
 
-/** Jede erste Berührung schaltet den Ton frei (Vorgabe von iOS und Chrome) */
-if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => void unlock(), { capture: true })
+/** Jede Berührung schaltet den Ton frei: Safari erlaubt ihn erst beim Loslassen, andere Browser schon beim Berühren */
+if (typeof document !== 'undefined') for (const t of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(t, () => void unlock(), { capture: true, passive: true })
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`

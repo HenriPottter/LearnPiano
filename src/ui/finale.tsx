@@ -305,7 +305,7 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
   const pins = useMemo(() => (L ? L.pins.map((p) => `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(4)})">${badgeSvg({ id: p.id, level: p.level, p: 0, uid: `f${p.i}` })}</g>`).join('') : ''), [L])
   const anyFull = gained.some((g) => g.to >= 100)
   return (
-    <div class={`finale${L?.tight ? ' tight' : ''}${L?.beside ? ' beside' : ''}${L?.bare ? ' bare' : ''}`} ref={box} onPointerDown={() => { if (!view.done) skip() }}>
+    <div class={`finale${L?.tight ? ' tight' : ''}${L?.beside ? ' beside' : ''}${L?.bare ? ' bare' : ''}`} ref={box} onClick={() => { if (!view.done) skip() }}>
       <header><h1>Deine Noten von heute</h1><p>{sub}</p></header>
       {L && <>
         <svg width={L.W} height={L.H} viewBox={`0 0 ${L.W} ${L.H}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pins }} />
