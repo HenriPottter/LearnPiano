@@ -45,6 +45,8 @@ const useTold = () => {
   useEffect(() => {
     const g = () => f((n) => n + 1)
     subs.add(g)
+    // Kinder richten sich vor ihren Eltern ein: Was sie dabei gemeldet haben, hier nachholen
+    g()
     return () => { subs.delete(g) }
   }, [])
 }

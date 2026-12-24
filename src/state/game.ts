@@ -12,28 +12,28 @@ export function levelOf(xp: number): { level: number; into: number; need: number
 const TITLES = ['Tastenentdecker', 'Fünfton-Forscher', 'Melodienfinder', 'Taktgeber', 'Akkordsammler', 'Zweihänder', 'Tonleiter-Kletterer', 'Liedbegleiter', 'Pedalkünstler', 'Blues-Lehrling', 'Notenleser', 'Klangmaler', 'Salonpianist', 'Sonatinenprofi', 'Bühnenreif']
 export const levelTitle = (l: number) => TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 2))]
 
-export interface Badge { id: string; name: string; text: string; icon: string; test: (s: AppState) => boolean }
+export interface Badge { id: string; name: string; text: string; test: (s: AppState) => boolean }
 const levels = (s: AppState) => SKILL_IDS.map((id) => s.skills[id].level)
 export const BADGES: Badge[] = [
-  { id: 'first', name: 'Erster Ton', text: 'Erste Lektion abgeschlossen', icon: '♪', test: (s) => s.sessions.length >= 1 },
-  { id: 'ten', name: 'Zehn Lektionen', text: '10 Lektionen abgeschlossen', icon: '10', test: (s) => s.sessions.length >= 10 },
-  { id: 'half', name: 'Fünfundzwanzig', text: '25 Lektionen abgeschlossen', icon: '25', test: (s) => s.sessions.length >= 25 },
-  { id: 'step1', name: 'Erste Windung', text: 'Einen Test bestanden', icon: '1', test: (s) => (s.counters.tests ?? 0) >= 1 },
-  { id: 'all1', name: 'Zwölf Anfänge', text: 'Jede Kompetenz mindestens auf Stufe 1', icon: '12', test: (s) => Math.min(...levels(s)) >= 1 },
-  { id: 'top', name: 'Stufe fünf', text: 'Eine Kompetenz auf Stufe 5', icon: '5', test: (s) => Math.max(...levels(s)) >= 5 },
-  { id: 'streak3', name: 'Dranbleiber', text: '3 Tage in Folge geübt', icon: '3', test: (s) => s.streak.best >= 3 },
-  { id: 'streak7', name: 'Ganze Woche', text: '7 Tage in Folge geübt', icon: '7', test: (s) => s.streak.best >= 7 },
-  { id: 'streak30', name: 'Monatsserie', text: '30 Tage in Folge geübt', icon: '30', test: (s) => s.streak.best >= 30 },
-  { id: 'rep5', name: 'Kleines Repertoire', text: '5 Stücke mit mindestens 2 Sternen', icon: '♫', test: (s) => Object.values(s.pieces).filter((p) => p.stars >= 2).length >= 5 },
-  { id: 'rep15', name: 'Großes Repertoire', text: '15 Stücke mit mindestens 2 Sternen', icon: '♬', test: (s) => Object.values(s.pieces).filter((p) => p.stars >= 2).length >= 15 },
-  { id: 'perfect', name: 'Fehlerfrei', text: 'Ein Stück im Zieltempo mit 3 Sternen', icon: '★', test: (s) => Object.values(s.pieces).some((p) => p.stars >= 3 && p.tempo >= 100) },
-  { id: 'deep3', name: 'Tiefgang', text: '3 In-Depth-Lektionen beendet', icon: '⌄', test: (s) => s.sessions.filter((x) => x.mode === 'deep').length >= 3 },
-  { id: 'reader', name: 'Notenauge', text: '30 Punkte in der Notenjagd', icon: '𝄞', test: (s) => (s.highscores.notes ?? 0) >= 30 },
-  { id: 'rhythm', name: 'Uhrwerk', text: '95 % im Rhythmus-Training', icon: '◷', test: (s) => (s.highscores.rhythm ?? 0) >= 95 },
-  { id: 'ear', name: 'Goldenes Ohr', text: '10 richtige Antworten in Folge in der Gehörbildung', icon: '◖', test: (s) => (s.highscores.ear ?? 0) >= 10 },
-  { id: 'chords', name: 'Akkordkenner', text: '50 Akkorde richtig gespielt', icon: '≡', test: (s) => (s.counters.chords ?? 0) >= 50 },
-  { id: 'hours10', name: 'Zehn Stunden', text: '10 Stunden geübt', icon: '10h', test: (s) => Object.values(s.activity).reduce((a, b) => a + b, 0) >= 36000 },
-  { id: 'jam', name: 'Improvisierer', text: '5 Jams gespielt', icon: '∿', test: (s) => (s.counters.jams ?? 0) >= 5 },
+  { id: 'first', name: 'Erster Ton', text: 'Erste Lektion abgeschlossen', test: (s) => s.sessions.length >= 1 },
+  { id: 'ten', name: 'Zehn Lektionen', text: '10 Lektionen abgeschlossen', test: (s) => s.sessions.length >= 10 },
+  { id: 'half', name: 'Fünfundzwanzig', text: '25 Lektionen abgeschlossen', test: (s) => s.sessions.length >= 25 },
+  { id: 'step1', name: 'Erste Windung', text: 'Einen Test bestanden', test: (s) => (s.counters.tests ?? 0) >= 1 },
+  { id: 'all1', name: 'Zwölf Anfänge', text: 'Jede Kompetenz mindestens auf Stufe 1', test: (s) => Math.min(...levels(s)) >= 1 },
+  { id: 'top', name: 'Stufe fünf', text: 'Eine Kompetenz auf Stufe 5', test: (s) => Math.max(...levels(s)) >= 5 },
+  { id: 'streak3', name: 'Dranbleiber', text: '3 Tage in Folge geübt', test: (s) => s.streak.best >= 3 },
+  { id: 'streak7', name: 'Ganze Woche', text: '7 Tage in Folge geübt', test: (s) => s.streak.best >= 7 },
+  { id: 'streak30', name: 'Monatsserie', text: '30 Tage in Folge geübt', test: (s) => s.streak.best >= 30 },
+  { id: 'rep5', name: 'Kleines Repertoire', text: '5 Stücke mit mindestens 2 Sternen', test: (s) => Object.values(s.pieces).filter((p) => p.stars >= 2).length >= 5 },
+  { id: 'rep15', name: 'Großes Repertoire', text: '15 Stücke mit mindestens 2 Sternen', test: (s) => Object.values(s.pieces).filter((p) => p.stars >= 2).length >= 15 },
+  { id: 'perfect', name: 'Fehlerfrei', text: 'Ein Stück im Zieltempo mit 3 Sternen', test: (s) => Object.values(s.pieces).some((p) => p.stars >= 3 && p.tempo >= 100) },
+  { id: 'deep3', name: 'Tiefgang', text: '3 In-Depth-Lektionen beendet', test: (s) => s.sessions.filter((x) => x.mode === 'deep').length >= 3 },
+  { id: 'reader', name: 'Notenauge', text: '30 Punkte in der Notenjagd', test: (s) => (s.highscores.notes ?? 0) >= 30 },
+  { id: 'rhythm', name: 'Uhrwerk', text: '95 % im Rhythmus-Training', test: (s) => (s.highscores.rhythm ?? 0) >= 95 },
+  { id: 'ear', name: 'Goldenes Ohr', text: '10 richtige Antworten in Folge in der Gehörbildung', test: (s) => (s.highscores.ear ?? 0) >= 10 },
+  { id: 'chords', name: 'Akkordkenner', text: '50 Akkorde richtig gespielt', test: (s) => (s.counters.chords ?? 0) >= 50 },
+  { id: 'hours10', name: 'Zehn Stunden', text: '10 Stunden geübt', test: (s) => Object.values(s.activity).reduce((a, b) => a + b, 0) >= 36000 },
+  { id: 'jam', name: 'Improvisierer', text: '5 Jams gespielt', test: (s) => (s.counters.jams ?? 0) >= 5 },
 ]
 
 export const QUEST_DEFS: Record<string, { text: (n: number) => string; need: number; xp: number }> = {

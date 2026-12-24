@@ -9,7 +9,7 @@ import { heft, Mini } from './badge.tsx'
 import { Bar, Icon, Modal, plural } from './kit.tsx'
 import { go } from './nav.ts'
 import { Saite } from './saite.tsx'
-import { blockName, dropSession, ExpressNote, startSession } from './session.tsx'
+import { dropSession, ExpressNote, startSession } from './session.tsx'
 
 /** Womit sich ein Abschnitt vorstellt: Thema, Stück oder Kompetenz, dazu was dort passiert */
 function describe(b: Block): [title: string, sub: string] {
@@ -22,7 +22,7 @@ function describe(b: Block): [title: string, sub: string] {
 const mainOf = (plan: Block[]) => plan.find((b) => b.type === 'topic' && !b.catchUp) ?? plan.filter((b) => b.type !== 'train' || !b.warm).sort((a, b) => b.minutes - a.minutes)[0] ?? plan[0]
 
 /** Zeitachse: Die Seitenbreite entspricht 50 Minuten. Jeder Abschnitt ist eine Saite in seiner echten Länge, am Ende ihr Wirbel. */
-function Plan({ plan, span, s }: { plan: Block[]; span: number; s: AppState }) {
+function Plan({ plan, span, s, now }: { plan: Block[]; span: number; s: AppState; /** Laufender Abschnitt einer angefangenen Lektion */ now?: number }) {
   let at = 0
   return (
     <ol class="plan">{plan.map((b, i) => {
@@ -32,8 +32,8 @@ function Plan({ plan, span, s }: { plan: Block[]; span: number; s: AppState }) {
       const [title, sub] = describe(b)
       const { level, points } = s.skills[b.skill]
       return (
-        <li key={`${plan.length}-${b.id}`} class={to > 60 ? 'late' : ''} style={{ '--from': `${from}%`, '--to': `${to}%`, '--i': i }}>
-          <Saite w={heft(level)} />
+        <li key={`${plan.length}-${b.id}`} class={`${from > 100 - to ? 'late' : ''}${now !== undefined && i < now ? ' past' : ''}`} style={{ '--from': `${from}%`, '--to': `${to}%`, '--i': i }} aria-current={i === now ? 'step' : undefined}>
+          <Saite w={now === undefined ? heft(level) : i < now ? 2 : 0} live={i === now} />
           <Mini id={b.skill} level={level} p={points / 100} size={42} />
           <span class="lab"><b>{title}</b><small>{sub}, <span class="num">{b.minutes} Min.</span></small></span>
         </li>
@@ -86,7 +86,7 @@ export function Home() {
       )}
 
       {run ? (
-        <ol class="running">{run.blocks.map((b, i) => <li style={{ flexGrow: b.minutes }} class={i === run.index ? 'on' : ''}><span>{blockName(b)}</span><Saite w={i < run.index ? 2 : i === run.index ? 1 : 0} live={i === run.index} /></li>)}</ol>
+        <section class="today"><Plan plan={run.blocks} span={Math.max(50, run.blocks.reduce((a, b) => a + b.minutes, 0))} s={s} now={run.index} /></section>
       ) : (
         <section class="today" style={{ '--e1': `${(ends[0] / span) * 100}%`, '--e2': `${(ends[1] / span) * 100}%`, '--e3': `${(ends[2] / span) * 100}%` }}>
           <div class="modes" role="radiogroup" aria-label="Länge der Lektion">

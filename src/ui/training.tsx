@@ -167,11 +167,11 @@ function Metronome() {
       <div class="metro-dots">{Array.from({ length: beats }, (_, i) => <Saite up w={i ? 1 : 2} live={i === cur} />)}</div>
       <div class="metro-num"><b>{bpm}</b><span class="muted">Schläge pro Minute</span></div>
       <Regler label="Tempo" min={30} max={220} step={1} value={bpm} onInput={setBpm} />
-      <div class="row center wrap">
+      <div class="row wrap">
         <button type="button" class="btn primary big" onClick={() => setOn(!on)}><Icon n={on ? 'stop' : 'play'} s={24} fill={!on} />{on ? 'Stopp' : 'Start'}</button>
         <button type="button" class="btn big" onClick={tapTempo}>Tempo tippen</button>
       </div>
-      <div class="row center wrap"><Stepper label="Schläge pro Takt" value={beats} min={1} max={9} onChange={setBeats} fmt={(v) => (v === 1 ? 'ohne Takt' : `${v} Schläge`)} />
+      <div class="row wrap"><Stepper label="Schläge pro Takt" value={beats} min={1} max={9} onChange={setBeats} fmt={(v) => (v === 1 ? 'ohne Takt' : `${v} Schläge`)} />
         <Seg label="Unterteilung" value={sub} onChange={setSub} options={[['1', 'Viertel'], ['2', 'Achtel'], ['3', 'Triolen'], ['4', 'Sechzehntel']]} /></div>
     </div>
   )
@@ -202,7 +202,7 @@ function Lexicon() {
       <div class="chips" role="group" aria-label="Grundton">{ROOTS.map((r) => <button type="button" class={r === root ? 'on' : ''} aria-pressed={r === root} onClick={() => setRoot(r)}>{chordLabel(r, sys)}</button>)}</div>
       <div class="chips" role="group" aria-label="Akkordart">{QORDER.map((k) => [k, QUALITIES[k]] as const).map(([k, x]) => <button type="button" class={k === q ? 'on' : ''} aria-pressed={k === q} onClick={() => setQ(k)}>{k || 'Dur'}<small>{k ? x.label : ''}</small></button>)}</div>
       <div class="chord-stage"><b>{chordLabel(name, sys)}</b><span class="muted">{names.join(' – ')}</span></div>
-      <div class="row center wrap">
+      <div class="row wrap">
         <Seg label="Umkehrung" value={String(i)} onChange={(x) => setInv(+x)} options={Array.from({ length: n }, (_, k) => [String(k), k === 0 ? 'Grundstellung' : `${k}. Umkehrung`])} />
         <button type="button" class="btn primary" onClick={() => { playChord(v, 0, 1.8); setRings(true) }}><Icon n="ear" s={20} />Anhören</button>
       </div>
@@ -249,7 +249,7 @@ function FreePlay() {
   return (
     <div class="drill freeplay">
       <div class="drill-top"><MicChip state={mic} level={level} /><span class="grow" /></div>
-      <div class="chord-stage"><b>{chord ? chordLabel(chord, sys) : on.length ? on.map((m) => midiName(m, sys)).join(' ') : '–'}</b><span class="muted">{mic === 'on' ? 'Spiel etwas auf deinem Klavier.' : 'Schalte das Mikrofon ein oder tippe unten auf die Tasten.'}</span></div>
+      <div class="chord-stage"><b>{chord ? chordLabel(chord, sys) : on.map((m) => midiName(m, sys)).join(' ')}</b><span class="muted">{mic === 'on' ? 'Spiel etwas auf deinem Klavier.' : 'Schalte das Mikrofon ein oder tippe unten auf die Tasten.'}</span></div>
       <p class="log" aria-label="Zuletzt gehört">{log.map((m) => <span>{midiName(m, sys)}</span>)}</p>
       <Harfe from={36} to={83} on={new Set(on)} />
       <Keys from={36} to={83} marks={marks} onTap={(m) => { setLog((l) => [...l, m].slice(-14)); if (mic !== 'on') { setOn((x) => [...x.filter((y) => y !== m), m].slice(-5)); setTimeout(() => setOn((x) => x.filter((y) => y !== m)), 2500) } }} />

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { chime } from '../audio/engine.ts'
 import { SKILL_IDS, skillDef, TOP, topicById, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
 import { paceOf, testMinutes, testSteps } from '../content/tasks.ts'
+import type { Step } from '../content/types.ts'
 import { hold, recordTest, type GameEvent } from '../state/game.ts'
 import { blockSteps, pickPiece, trainBlock } from '../state/session.ts'
 import { AFTER_FAIL, canTrain, CAP_OPEN, FLOOR, isOpen, isReady, lockOf, nextTopic, openTopics, PASS, topicDone, type TestScore } from '../state/skills.ts'
@@ -11,7 +12,7 @@ import { Badge, heft, ring } from './badge.tsx'
 import { useCredit } from './credit.ts'
 import { Foot, Icon, Modal, plural, Stars, useMic } from './kit.tsx'
 import { back, go, usePlate } from './nav.ts'
-import { Saite, type Weight } from './saite.tsx'
+import { Saite, Zeile, type Weight } from './saite.tsx'
 import { News } from './session.tsx'
 import { plainTitle, Runner, StepView, TopicRun } from './steps.tsx'
 
@@ -88,9 +89,9 @@ export function Skills() {
 export function Converted() {
   return (
     <div class="page skills converted">
-      <header class="page-head"><div><h1>Aus deinem Lehrgang sind Kompetenzen geworden</h1><p>Jede erledigte Lektion steckt jetzt in einer dieser zwölf Kompetenzen. Punkte, Serie, Sterne und Einstellungen sind unverändert.</p></div></header>
+      <header class="page-head"><div><h1>Aus deinem Lehrgang sind Kompetenzen geworden</h1><p>Jede erledigte Lektion steckt jetzt in einer dieser zwölf Kompetenzen. Punkte, Serie, Sterne und Einstellungen sind unverändert.</p></div>
+        <button type="button" class="btn primary big" onClick={() => { store.set((s) => ({ ...s, converted: false })); go({ name: 'home' }, true) }}>Weiter<Icon n="next" s={24} /></button></header>
       <Grid plain />
-      <Foot><button type="button" class="btn primary big" onClick={() => { store.set((s) => ({ ...s, converted: false })); go({ name: 'home' }, true) }}>Weiter<Icon n="next" s={24} /></button></Foot>
     </div>
   )
 }
@@ -118,7 +119,7 @@ function topicState(s: AppState, t: Topic): string {
   const r = s.topics[t.id]
   if (r?.repeat) return 'noch einmal'
   if (r) return r.known ? 'übersprungen' : DEPTH[r.depth - 1]
-  return topicDone(s, t.id) ? 'abgedeckt' : nextTopic(s, t.skill)?.id === t.id ? 'neu' : ''
+  return topicDone(s, t.id) ? 'erledigt' : nextTopic(s, t.skill)?.id === t.id ? 'neu' : ''
 }
 /** Namen der Testaufgaben, die beim letzten Mal nicht saßen */
 const weakNames = (s: AppState, id: SkillId) => {
@@ -137,7 +138,7 @@ export function SkillPage({ id }: { id: SkillId }) {
   const next = nextTopic(s, id)
   const weak = weakNames(s, id)
   const canDo = canTrain(s, id)
-  const first = !!next && (!canDo || points >= CAP_OPEN)
+  const first = !!next && !full && (!canDo || points >= CAP_OPEN)
   const train = () => (id === 'repertoire' ? go({ name: 'piece', id: pickPiece(s).id }) : go({ name: 'train', id }))
   return (
     <div class="page skill">
@@ -156,14 +157,14 @@ export function SkillPage({ id }: { id: SkillId }) {
       </Hero>
       <ol class="stages">{def.can.map((can, i) => {
         const lv = i + 1
-        const how = level >= lv ? 'done' : level + 1 === lv && !lock ? 'now' : 'later'
+        const how = level >= lv ? 'done' : level + 1 === lv && !lock ? 'here' : 'later'
         const need = how === 'done' ? [] : (def.needs?.[lv] ?? []).filter(([o, n]) => s.skills[o].level < n)
         return (
           <li class={how}>
             <span class="stage-no num" aria-label={`Stufe ${lv}`}>{lv}</span>
             <div class="stage-t"><b>{can}</b>{need.length > 0 && <small>braucht {listing(need.map(stage))}</small>}{how === 'done' && <small class="sr">bestanden</small>}</div>
             <div class="topics">{topicsOf(id, lv).map((t) => <button type="button" class="topic" onClick={() => go({ name: 'topic', id: t.id })}><span>{t.title}</span><small>{topicState(s, t)}</small></button>)}</div>
-            <Saite w={how === 'done' ? heft(lv) : how === 'now' ? 1 : 0} live={how === 'now'} style={how === 'now' ? { width: `${Math.max(3, Math.min(100, points))}%` } : undefined} />
+            <div class="stage-s">{how === 'here' && points >= 1 && <Saite live style={{ width: `${Math.max(5, Math.min(100, points))}%` }} />}<Saite w={how === 'done' ? heft(lv) : 0} /></div>
           </li>
         )
       })}</ol>
@@ -183,9 +184,9 @@ export function TopicPage({ id, depth }: { id: string; depth?: 1 | 2 | 3 }) {
   if (depth) return <TopicRun id={id} depths={[1, 2, 3].filter((d) => d <= depth)} onExit={leave} onFinish={(score) => { credit(score, [9, 14, 20][depth - 1]); leave() }} />
   const n = (d: number) => t.steps.filter((x) => (x.depth ?? 1) <= d).length
   return (
-    <div class="page narrow">
-      <button type="button" class="btn ghost small mid-l" onClick={leave}><Icon n="back" s={20} />{skillDef(t.skill).name}</button>
-      <header class="page-head"><div><p class="kick">{skillDef(t.skill).name}, Stufe {t.level}</p><h1>{t.title}</h1><p>{t.goal}</p></div>{rec && !rec.known && <Stars n={rec.stars} s={26} />}</header>
+    <div class="page topicpage">
+      <button type="button" class="btn ghost small mid-l" onClick={leave}><Icon n="back" s={20} />{skillDef(t.skill).name}, Stufe {t.level}</button>
+      <header class="page-head"><div><h1>{t.title}</h1><p>{t.goal}</p></div>{rec && !rec.known && <Stars n={rec.stars} s={26} />}</header>
       <ol class="step-list">{t.steps.map((x) => <li><Saite w={(x.depth ?? 1) as Weight} /><span>{plainTitle(x.title)}</span></li>)}</ol>
       <div class="modes pickdepth">
         {([1, 2, 3] as const).map((d) => <button type="button" class="mode" onClick={() => go({ name: 'topic', id, depth: d })}><b>{n(d)}<small> Schritte</small></b><span>{DEPTH[d - 1]}</span><Saite w={d} /></button>)}
@@ -248,7 +249,7 @@ export function TestPage({ id }: { id: SkillId }) {
   useEffect(() => { if (!at.ready) go({ name: 'skill', id }, true) }, [])
   if (!at.ready) return null
   if (res) return <TestResult id={id} level={at.level} res={res} rows={scores.map((x) => ({ ...x, title: plainTitle(tasks.find((t) => t.tag === x.tag)!.step.title) }))} />
-  if (i < 0) return <TestIntro id={id} level={at.level} titles={[...new Map(tasks.map((t) => [t.tag, plainTitle(t.step.title)])).values()]} onStart={() => { setI(0); scrollTo(0, 0) }} />
+  if (i < 0) return <TestIntro id={id} level={at.level} steps={tasks.map((t) => t.step)} onStart={() => { setI(0); scrollTo(0, 0) }} />
   const next = (score: number | null) => {
     const list = score === null ? scores : [...scores, { tag: tasks[i].tag, score: Math.round(score) }]
     setScores(list)
@@ -277,7 +278,9 @@ export function TestPage({ id }: { id: SkillId }) {
   )
 }
 
-function TestIntro({ id, level, titles, onStart }: { id: SkillId; level: number; titles: string[]; onStart: () => void }) {
+/** Aufgaben, die am Klavier gespielt und ohne Mikrofon selbst eingeschätzt werden */
+const played = (x: Step) => x.t === 'play' || x.t === 'pick' || (x.t === 'drill' && (x.kind === 'chords' || x.kind === 'dynamics'))
+function TestIntro({ id, level, steps, onStart }: { id: SkillId; level: number; steps: Step[]; onStart: () => void }) {
   usePlate()
   const mic = useMic()
   const can = skillDef(id).can[Math.min(TOP, level) - 1]
@@ -286,9 +289,11 @@ function TestIntro({ id, level, titles, onStart }: { id: SkillId; level: number;
       <Hero id={id} level={level - 1} p={1} top={<button type="button" class="btn ghost small hero-back" onClick={() => back({ name: 'skill', id })}><Icon n="back" s={20} />Später</button>}>
         <h1>{skillDef(id).name}, Stufe {level}</h1>
         <p class="hero-s">{can}{level > TOP ? <span> · bei {paceOf(level)} % Tempo</span> : ''}</p>
-        <p>{plural(titles.length, 'Aufgabe', 'Aufgaben')}, etwa {testMinutes(id, level)} Minuten: {listing(titles)}.</p>
-        <p class="muted">Bestanden mit {PASS} Punkten im Schnitt, keine Aufgabe unter {FLOOR}. Reicht es nicht, geht der Kreis auf {AFTER_FAIL} % zurück und du übst gezielt weiter.{mic === 'on' ? '' : ' Ohne Mikrofon schätzt du dein Spiel selbst ein.'}</p>
+        <p>Bestanden mit {PASS} Punkten im Schnitt und keiner Aufgabe unter {FLOOR}. Reicht es nicht, geht der Kreis auf {AFTER_FAIL} % zurück und du übst gezielt weiter.</p>
+        {mic !== 'on' && steps.some(played) && <p class="muted">Ohne Mikrofon schätzt du dein Spiel selbst ein.</p>}
       </Hero>
+      <section><h2>{plural(steps.length, 'Aufgabe', 'Aufgaben')}, etwa {testMinutes(id, level)} Minuten</h2>
+        <div class="rows two">{steps.map((x) => <Zeile title={plainTitle(x.title)} />)}</div></section>
       <Foot><button type="button" class="btn primary big" onClick={onStart}>Test beginnen<Icon n="next" s={24} /></button></Foot>
     </div>
   )
