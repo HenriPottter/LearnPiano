@@ -89,7 +89,10 @@ export function addPoints(s: AppState, id: SkillId, gain: number, now = Date.now
 }
 
 export interface TestScore { tag: string; score: number }
-export const passed = (r: TestScore[]) => r.length > 0 && r.reduce((a, x) => a + x.score, 0) / r.length >= PASS && r.every((x) => x.score >= FLOOR)
+const mean = (r: TestScore[]) => (r.length ? r.reduce((a, x) => a + x.score, 0) / r.length : 0)
+/** Schnitt zum Anzeigen. Abgerundet, damit 79,7 nicht wie bestandene 80 aussieht */
+export const average = (r: TestScore[]) => Math.floor(mean(r))
+export const passed = (r: TestScore[]) => r.length > 0 && mean(r) >= PASS && r.every((x) => x.score >= FLOOR)
 /** Ergebnis eines Tests eintragen: Aufstieg oder Kreis zurück auf 75 % */
 export function applyTest(s: AppState, id: SkillId, r: TestScore[], now = Date.now()): AppState {
   const k = s.skills[id]

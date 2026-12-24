@@ -6,7 +6,7 @@ import { paceOf, testMinutes, testSteps } from '../content/tasks.ts'
 import type { Step } from '../content/types.ts'
 import { hold, recordTest, type GameEvent } from '../state/game.ts'
 import { blockSteps, pickPiece, trainBlock } from '../state/session.ts'
-import { AFTER_FAIL, canTrain, CAP_OPEN, FLOOR, isOpen, isReady, lockOf, nextTopic, openTopics, PASS, topicDone, type TestScore } from '../state/skills.ts'
+import { AFTER_FAIL, average, canTrain, CAP_OPEN, FLOOR, isOpen, isReady, lockOf, nextTopic, openTopics, PASS, topicDone, type TestScore } from '../state/skills.ts'
 import { store, useStore, type AppState } from '../state/store.ts'
 import { Badge, heft, ring } from './badge.tsx'
 import { useCredit } from './credit.ts'
@@ -287,6 +287,12 @@ function TestIntro({ id, level, steps, onStart }: { id: SkillId; level: number; 
   )
 }
 
+/** Woran es lag, wenn ein Test nicht gereicht hat */
+export function whyNot(r: TestScore[], level: number): string {
+  const n = PASS - average(r)
+  return n > 0 ? `Für Stufe ${level} ${n === 1 ? 'fehlt' : 'fehlen'} im Schnitt ${plural(n, 'Punkt', 'Punkte')}.` : `Der Schnitt reicht, aber jede Aufgabe braucht mindestens ${FLOOR} Punkte.`
+}
+
 function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res: Outcome; rows: Row[] }) {
   usePlate()
   // Die schwingende Saite legt sich als feste Windung an den Wirbel
@@ -296,15 +302,14 @@ function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res:
     const t = setTimeout(() => { setLaid(true); chime('win') }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900)
     return () => clearTimeout(t)
   }, [])
-  const avg = Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length)
   const low = rows.filter((r) => r.score < PASS)
   const can = skillDef(id).can[Math.min(TOP, level) - 1]
   return (
     <div class="page skill">
       <Hero id={id} level={res.ok && laid ? level : level - 1} p={res.ok ? (laid ? 0 : 1) : AFTER_FAIL / 100}>
         <h1>{res.ok ? `Stufe ${level} geschafft` : 'Noch nicht ganz'}</h1>
-        <p class="hero-s">{skillDef(id).name}<span> · {avg} Punkte im Schnitt</span></p>
-        <p>{res.ok ? can : low.length ? `Der Kreis geht auf ${AFTER_FAIL} % zurück. Die nächsten Lektionen üben vor allem: ${listing([...new Set(low.map((r) => r.task))])}.` : `Der Kreis geht auf ${AFTER_FAIL} % zurück.`}</p>
+        <p class="hero-s">{skillDef(id).name}<span> · {average(rows)} Punkte im Schnitt</span></p>
+        <p>{res.ok ? can : `${whyNot(rows, level)} Der Kreis geht auf ${AFTER_FAIL} % zurück${low.length ? `, die nächsten Lektionen üben vor allem: ${listing([...new Set(low.map((r) => r.task))])}` : ''}.`}</p>
         {res.opened.length > 0 && <p>Neu offen: {listing(res.opened.map((o) => { const n = store.get().skills[o].level; return n ? `${skillDef(o).name} Stufe ${n + 1}` : skillDef(o).name }))}.</p>}
       </Hero>
       <ul class="scores">{rows.map((r) => <li><span>{r.title}</span><b class="num">{r.score}</b><div class="score"><Saite w={r.score >= PASS ? 2 : 1} style={{ width: `${Math.max(2, r.score)}%` }} /><i style={{ left: `${PASS}%` }} /></div></li>)}</ul>

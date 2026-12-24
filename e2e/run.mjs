@@ -456,7 +456,8 @@ const tests = {
         await title(p, 'Stufe 1 geschafft'); ok(s.skills.technik.level === 1 && s.skills.technik.points === 0, JSON.stringify(s.skills.technik))
         await click(p, 'Fertig')
       } else {
-        await title(p, 'Noch nicht ganz'); ok(s.skills.technik.level === 0 && s.skills.technik.points === 75 && s.skills.technik.weak.length, JSON.stringify(s.skills.technik))
+        await title(p, 'Noch nicht ganz'); await p.getByText(/^Für Stufe 1 fehlen im Schnitt \d+ Punkte\./).waitFor()
+        ok(s.skills.technik.level === 0 && s.skills.technik.points === 75 && s.skills.technik.weak.length, JSON.stringify(s.skills.technik))
         await click(p, 'Jetzt üben'); await p.waitForSelector('.lesson-bar')
       }
       await close(p)

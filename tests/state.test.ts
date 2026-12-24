@@ -5,11 +5,12 @@ import { TASKS } from '../src/content/tasks.ts'
 import { addXp, announce, creditFree, hold, levelOf, levelStart, liveStreak, onGame, questsFor, recordPiece, recordTest, streakAfter, type GameEvent } from '../src/state/game.ts'
 import { place, readState } from '../src/state/migrate.ts'
 import { beginSession, blockSteps, buildSession, closeBlock, collect, creditSession, expressRun, EXPRESS_LIMIT, hear, MODES, noteStep, openDepth, pickPiece, type Block } from '../src/state/session.ts'
-import { addPoints, AFTER_FAIL, applyTest, CAP_OPEN, gainOf, gradeOf, isOpen, isReady, lockOf, nextTopic, openTopics, passed, topicDone } from '../src/state/skills.ts'
+import { addPoints, AFTER_FAIL, applyTest, average, CAP_OPEN, gainOf, gradeOf, isOpen, isReady, lockOf, nextTopic, openTopics, passed, topicDone } from '../src/state/skills.ts'
 import { addDays, dayDiff, emptyPart, initialState, store, type AppState, type Mode, type SessionRecord } from '../src/state/store.ts'
 import { pickNote, touchScore } from '../src/ui/drills.tsx'
 import { keyRange } from '../src/ui/keys.tsx'
 import { examScore } from '../src/ui/practice.tsx'
+import { whyNot } from '../src/ui/skills.tsx'
 import { nameChord } from '../src/ui/training.tsx'
 
 const MODE_IDS = ['express', 'standard', 'deep'] as Mode[]
@@ -369,6 +370,13 @@ describe('Testpunkte', () => {
   it('Selbsteinschätzung: „Sitzt“ besteht, „Geht so“ allein nicht, „Holprig“ nie', () => {
     const [bad, soso, good] = [1, 2, 3].map((n) => examScore({ ...r(0, 0, 0), selfRate: true }, n))
     expect([passed(list(good)), passed(list(soso, good)), passed(list(soso, soso)), passed(list(bad, good, good, good))]).toEqual([true, true, false, false])
+  })
+  it('Nicht bestanden: nennt den Schnitt oder die eine zu schwache Aufgabe', () => {
+    expect(whyNot(list(45, 45), 1)).toBe('Für Stufe 1 fehlen im Schnitt 35 Punkte.')
+    // 79,7 darf nicht als 80 dastehen
+    expect(average(list(79, 80, 80))).toBe(79)
+    expect(whyNot(list(79, 80, 80), 2)).toBe('Für Stufe 2 fehlt im Schnitt 1 Punkt.')
+    expect(whyNot(list(100, 100, 50, 100), 3)).toBe('Der Schnitt reicht, aber jede Aufgabe braucht mindestens 60 Punkte.')
   })
   it('Anschlag: zählt den Abstand zwischen leise und laut', () => {
     const at = (db: number) => Array<number>(5).fill(db)
