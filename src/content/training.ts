@@ -1,8 +1,7 @@
-import { progression, scaleExercise, arpeggioExercise, seeded, sightReading } from '../music/generate.ts'
-import type { PieceDef } from '../music/score.ts'
-import { ex, type ChordsCfg, type EarCfg, type EarMode, type JamDef, type NotesCfg, type RhythmCfg } from './types.ts'
+import { seeded, sightReading } from '../music/generate.ts'
+import type { ChordsCfg, EarCfg, EarMode, JamDef, NotesCfg, RhythmCfg } from './types.ts'
 
-/** Alle Trainingsinhalte richten sich nach dem Kapitel (1–10) */
+/** Alle Trainingsinhalte richten sich nach der Schwierigkeit (1–10) der jeweiligen Kompetenz */
 export function notesFor(unit: number, count?: number): NotesCfg {
   const t: NotesCfg[] = [
     { clef: 'treble', from: 60, to: 67 },
@@ -67,45 +66,6 @@ const CHORDS: string[][] = [
   ['Eb', 'Ab', 'Cm', 'Fm7', 'Bb7', 'Ebmaj7', 'F#m7', 'B7', 'Emaj7', 'Bm7b5', 'Adim7', 'Caug'],
 ]
 export const chordsFor = (unit: number, count = 10): ChordsCfg => ({ names: CHORDS[clamp(unit) - 1], inversions: unit >= 4, count })
-
-const FIVE = [
-  'c4/8@1 d4@2 e4@3 f4@4 g4/4@5 f4/8@4 e4@3 | d4@2 e4@3 f4@4 d4@2 c4/2@1',
-  'c4/4@1 e4@3 d4@2 f4@4 | e4@3 g4@5 f4@4 d4@2 | c4/1@1',
-  'c4/8@1 e4@3 d4@2 f4@4 e4@3 g4@5 f4@4 d4@2 | c4/8@1 e4@3 d4@2 f4@4 e4@3 d4@2 c4/4@1',
-  'g4/4@5 e4@3 f4@4 d4@2 | e4@3 c4@1 d4/2@2 | g4/4@5 e4@3 f4@4 d4@2 | c4/1@1',
-]
-const FIVE_L = [
-  'c3/8@5 d3@4 e3@3 f3@2 g3/4@1 f3/8@2 e3@3 | d3@4 e3@3 f3@2 d3@4 c3/2@5',
-  'c3/4@5 e3@3 d3@4 f3@2 | e3@3 g3@1 f3@2 d3@4 | c3/1@5',
-  'c3/8@5 e3@3 d3@4 f3@2 e3@3 g3@1 f3@2 d3@4 | c3/8@5 e3@3 d3@4 f3@2 e3@3 d3@4 c3/4@5',
-  'g3/4@1 e3@3 f3@2 d3@4 | e3@3 c3@5 d3/2@4 | g3/4@1 e3@3 f3@2 d3@4 | c3/1@5',
-]
-export function warmups(unit: number, seed: number, n: number): PieceDef[] {
-  const u = clamp(unit)
-  if (u <= 2) {
-    const plain = [1, 3]
-    const i = plain[seed % 2]
-    const j = plain[(seed + 1) % 2]
-    const r = ex('Fünf Finger, rechts', 'C', [4, 4], 72, FIVE[i])
-    const l = ex('Fünf Finger, links', 'C', [4, 4], 66, FIVE_L[j].split('|').map(() => 'r/1').join('|'), FIVE_L[j])
-    const b = ex('Fünf Finger, beide Hände', 'C', [4, 4], 60, FIVE[j], FIVE_L[j])
-    return (u === 1 ? [r, ex('Fünf Finger, Variante', 'C', [4, 4], 72, FIVE[j]), l] : [l, b, r]).slice(0, n)
-  }
-  const five = ex('Fünf Finger, beide Hände', 'C', [4, 4], 66, FIVE[seed % 4], FIVE_L[seed % 4])
-  if (u <= 4) {
-    return [five, scaleExercise('C', { contrary: true, tempo: 60 }), progression('warm-kad', 'Akkorde wechseln', 'C', ['C', 'F', 'G7', 'C'], 'half', 66)].slice(0, n)
-  }
-  const keys = u === 5 ? ['C', 'G', 'F'] : u === 6 ? ['Am', 'Dm', 'G', 'F'] : u === 7 ? ['D', 'Em', 'G', 'C', 'Am'] : u === 8 ? ['Bb', 'D', 'F', 'Gm'] : ['A', 'D', 'Bb', 'E', 'Cm', 'Am', 'Eb', 'G']
-  const k = keys[seed % keys.length]
-  const k2 = keys[(seed + 1) % keys.length]
-  const minor = k.endsWith('m')
-  const tempo = u >= 9 ? 72 : 60 + u * 3
-  return [
-    scaleExercise(k, { harmonic: minor, octaves: u >= 9 ? 2 : 1, tempo }),
-    arpeggioExercise(k, 'both', 72 + u * 2),
-    u >= 7 ? scaleExercise(k2, { harmonic: k2.endsWith('m'), contrary: !k2.endsWith('m'), tempo }) : five,
-  ].slice(0, n)
-}
 
 export const SCALE_KEYS = ['C', 'G', 'D', 'A', 'E', 'F', 'Bb', 'Eb', 'Am', 'Em', 'Bm', 'Dm', 'Gm', 'Cm']
 

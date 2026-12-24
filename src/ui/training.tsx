@@ -8,30 +8,33 @@ import { keyName, midiName } from '../music/pitch.ts'
 import { parseScore } from '../music/score.ts'
 import { chordsFor, EAR_MODES, JAMS, notesFor, rhythmFor, SCALE_KEYS, sightFor } from '../content/training.ts'
 import type { EarMode } from '../content/index.ts'
-import { currentUnit } from '../state/session.ts'
+import { skillDef, type SkillId } from '../content/skills.ts'
+import { gradeOf } from '../state/skills.ts'
 import { useStore } from '../state/store.ts'
 import { touch } from '../state/timer.ts'
-import { ChordsDrill, EarDrill, Jam, NotesDrill, RhythmDrill } from './drills.tsx'
-import { Icon, Seg, Stepper, useMic, useWakeLock } from './kit.tsx'
+import { heft } from './badge.tsx'
+import { useCredit } from './credit.ts'
+import { ChordsDrill, EarDrill, Gate, Jam, NotesDrill, RhythmDrill } from './drills.tsx'
+import { Icon, Regler, Seg, Stepper, useMic, useWakeLock } from './kit.tsx'
 import { Keys, type KeyMark } from './keys.tsx'
 import { back, go } from './nav.ts'
-import { Lauschsaite } from './saite.tsx'
+import { Harfe, Saite, Zeile } from './saite.tsx'
 import { MicChip, Practice } from './practice.tsx'
-import { bookResult } from './steps.tsx'
+import { bookResult, starPoints } from './steps.tsx'
 
-interface Tile { id: string; title: string; text: string; hs?: string; unit?: string }
+interface Tile { id: string; title: string; text: string; skill?: SkillId; hs?: string; unit?: string }
 const GROUPS: { title: string; list: Tile[] }[] = [
   { title: 'Auge', list: [
-    { id: 'hunt', title: 'Notenjagd', text: 'So viele Noten wie möglich in 60 Sekunden', hs: 'notes', unit: 'Noten' },
-    { id: 'notes', title: 'Noten lesen', text: 'In Ruhe, schwierige Noten öfter' },
-    { id: 'sight', title: 'Blattspiel', text: 'Jedes Mal neue Zeilen vom Blatt' }] },
+    { id: 'hunt', title: 'Notenjagd', text: 'So viele Noten wie möglich in 60 Sekunden', skill: 'noten', hs: 'notes', unit: 'Noten' },
+    { id: 'notes', title: 'Noten lesen', text: 'In Ruhe, schwierige Noten öfter', skill: 'noten' },
+    { id: 'sight', title: 'Blattspiel', text: 'Jedes Mal neue Zeilen vom Blatt', skill: 'blatt' }] },
   { title: 'Ohr', list: [
-    { id: 'ear', title: 'Gehörbildung', text: 'Intervalle, Akkorde, Stufen', hs: 'ear', unit: 'in Folge' },
-    { id: 'rhythm', title: 'Rhythmus', text: 'Hören, zählen, klopfen', hs: 'rhythm', unit: '%' },
-    { id: 'jam', title: 'Jam-Session', text: 'Improvisieren mit Begleitung' }] },
+    { id: 'ear', title: 'Gehörbildung', text: 'Intervalle, Akkorde, Stufen', skill: 'gehoer', hs: 'ear', unit: 'in Folge' },
+    { id: 'rhythm', title: 'Rhythmus', text: 'Hören, zählen, klopfen', skill: 'rhythmus', hs: 'rhythm', unit: '%' },
+    { id: 'jam', title: 'Jam-Session', text: 'Improvisieren mit Begleitung', skill: 'impro' }] },
   { title: 'Hand', list: [
-    { id: 'chords', title: 'Akkorde greifen', text: 'Symbol lesen, Griff finden' },
-    { id: 'scales', title: 'Tonleitern', text: 'Alle Tonarten mit Fingersatz' }] },
+    { id: 'chords', title: 'Akkorde greifen', text: 'Symbol lesen, Griff finden', skill: 'akkorde' },
+    { id: 'scales', title: 'Tonleitern', text: 'Alle Tonarten mit Fingersatz', skill: 'tonleitern' }] },
 ]
 const TOOLS: Tile[] = [
   { id: 'metronome', title: 'Metronom', text: 'Mit Tap-Tempo' },
@@ -39,16 +42,22 @@ const TOOLS: Tile[] = [
   { id: 'lexicon', title: 'Akkordlexikon', text: 'Griffe und Umkehrungen' },
 ]
 const ALL = [...GROUPS.flatMap((g) => g.list), ...TOOLS]
+/** Stufe, ab der etwas vorgesehen ist (Schwierigkeit 1–10) */
+const levelFor = (skill: SkillId, grade: number) => { const i = skillDef(skill).grades.findIndex((g) => g >= grade); return i < 0 ? 5 : i + 1 }
+
 export function Training() {
   const hs = useStore((s) => s.highscores)
+  const skills = useStore((s) => s.skills)
   const tile = (t: Tile) => (
     <button type="button" class="tile" onClick={() => go({ name: 'tool', id: t.id })}>
-      <b>{t.title}</b><small>{t.text}</small>{t.hs && hs[t.hs] ? <span class="best num">Rekord: {hs[t.hs]} {t.unit}</span> : null}
+      <b>{t.title}</b><small>{t.text}</small>
+      <span class="tile-n">{t.skill && <span>Stufe {skills[t.skill].level}</span>}{t.hs && hs[t.hs] ? <span class="num">Rekord {hs[t.hs]} {t.unit}</span> : null}</span>
+      {t.skill && <Saite w={heft(skills[t.skill].level)} />}
     </button>
   )
   return (
     <div class="page training">
-      <header class="page-head"><div><h1>Training</h1><p>Was soll heute besser werden? Alle Übungen richten sich nach deinem Kapitel.</p></div></header>
+      <header class="page-head"><div><h1>Training</h1></div><p class="legend">Freies Üben füllt die Kreise genauso wie eine Lektion. Je dicker die Saite, desto höher deine Stufe in der Kompetenz dahinter.</p></header>
       <div class="senses">{GROUPS.map((g) => <section><h2>{g.title}</h2>{g.list.map(tile)}</section>)}</div>
       <section class="toolbox"><h2>Werkzeuge</h2>{TOOLS.map(tile)}</section>
     </div>
@@ -56,25 +65,32 @@ export function Training() {
 }
 
 export function Tool({ id, arg }: { id: string; arg?: string }) {
-  const unit = useStore(currentUnit)
+  const t = ALL.find((x) => x.id === id)
+  const skill = t?.skill
+  const grade = useStore((s) => (skill ? gradeOf(s, skill) : 1))
+  const level = useStore((s) => (skill ? s.skills[skill].level : 0))
+  // Die Übung bleibt, auch wenn der Kreis währenddessen weiterwächst
+  const [hard] = useState(grade)
   const [round, setRound] = useState(0)
   const seed = useMemo(() => Math.floor(Math.random() * 1e6), [round, id])
-  const t = ALL.find((x) => x.id === id)
+  const credit = useCredit(skill ?? null)
   const exit = () => back({ name: 'training' })
-  const notes = useMemo(() => notesFor(unit, 20), [unit])
-  const rhythm = useMemo(() => rhythmFor(unit, seed), [unit, seed])
-  const chords = useMemo(() => chordsFor(unit, 10), [unit])
+  const notes = useMemo(() => notesFor(hard, 20), [hard])
+  const rhythm = useMemo(() => rhythmFor(hard, seed), [hard, seed])
+  const chords = useMemo(() => chordsFor(hard, 10), [hard])
+  const done = (score: number) => { credit(score, 2.5); exit() }
+  const list = (items: { key: string; title: string; text: string; min: number }[]) => (
+    <div class="rows two">{items.map((m) => <Zeile title={m.title} sub={m.text} w={m.min > hard ? 0 : heft(level) || 1} right={m.min > hard ? `ab Stufe ${levelFor(skill!, m.min)}` : undefined} onClick={() => go({ name: 'tool', id, arg: m.key })} />)}</div>
+  )
   let body
-  if (id === 'hunt') body = <Gate title="Notenjagd" text="Du hast 60 Sekunden. Nur auf Anhieb richtige Noten zählen."><NotesDrill cfg={notes} timed={60} onDone={exit} doneLabel="Fertig" /></Gate>
-  else if (id === 'notes') body = <NotesDrill cfg={notes} onDone={exit} doneLabel="Fertig" />
-  else if (id === 'rhythm') body = <RhythmDrill key={seed} cfg={rhythm} onDone={() => setRound(round + 1)} doneLabel="Neue Rhythmen" />
-  else if (id === 'chords') body = <ChordsDrill cfg={chords} onDone={exit} doneLabel="Fertig" />
-  else if (id === 'ear') body = arg ? <EarDrill cfg={{ mode: arg as EarMode, count: 10 }} onDone={exit} doneLabel="Fertig" /> : (
-    <div class="tiles">{EAR_MODES.map((m) => <button type="button" class="tile" onClick={() => go({ name: 'tool', id: 'ear', arg: m.mode })}><b>{m.title}</b><small>{m.text}</small>{m.min > unit && <span class="best">ab Kapitel {m.min}</span>}</button>)}</div>)
-  else if (id === 'jam') body = arg ? <Jam jam={JAMS.find((j) => j.id === arg)!} onDone={exit} /> : (
-    <div class="tiles">{JAMS.map((j) => <button type="button" class="tile" onClick={() => go({ name: 'tool', id: 'jam', arg: j.id })}><b>{j.title}</b><small>{j.scaleName}, {j.tempo} BPM</small>{j.min > unit && <span class="best">ab Kapitel {j.min}</span>}</button>)}</div>)
-  else if (id === 'scales') body = <Scales />
-  else if (id === 'sight') body = <Sight key={seed} unit={unit} seed={seed} again={() => setRound(round + 1)} />
+  if (id === 'hunt') body = <Gate title="60 Sekunden" text="So viele Noten wie möglich. Nur auf Anhieb richtige zählen."><NotesDrill cfg={notes} timed={60} onDone={done} doneLabel="Fertig" /></Gate>
+  else if (id === 'notes') body = <NotesDrill cfg={notes} onDone={done} doneLabel="Fertig" />
+  else if (id === 'rhythm') body = <RhythmDrill key={seed} cfg={rhythm} onDone={(score) => { credit(score, 3); setRound(round + 1) }} doneLabel="Neue Rhythmen" />
+  else if (id === 'chords') body = <ChordsDrill cfg={chords} onDone={done} doneLabel="Fertig" />
+  else if (id === 'ear') body = arg ? <EarDrill cfg={{ mode: arg as EarMode, count: 10 }} onDone={done} doneLabel="Fertig" /> : list(EAR_MODES.map((m) => ({ ...m, key: m.mode })))
+  else if (id === 'jam') body = arg ? <Jam jam={JAMS.find((j) => j.id === arg)!} onDone={() => { credit(null, 3); exit() }} /> : list(JAMS.map((j) => ({ key: j.id, title: j.title, text: `${j.scaleName}, ${j.tempo} BPM`, min: j.min })))
+  else if (id === 'scales') body = <Scales two={hard >= 9} credit={credit} />
+  else if (id === 'sight') body = <Sight key={seed} grade={hard} seed={seed} credit={credit} again={() => setRound(round + 1)} />
   else if (id === 'metronome') body = <Metronome />
   else if (id === 'lexicon') body = <Lexicon />
   else body = <FreePlay />
@@ -88,19 +104,12 @@ export function Tool({ id, arg }: { id: string; arg?: string }) {
   )
 }
 
-function Gate({ title, text, children }: { title: string; text: string; children: preact.ComponentChildren }) {
-  const [on, setOn] = useState(false)
-  useMic()
-  if (on) return <>{children}</>
-  return <div class="finished"><h2>{title}</h2><p>{text}</p><button type="button" class="btn primary big" onClick={() => setOn(true)}><Icon n="play" s={24} fill />Los</button></div>
-}
-
-function Scales() {
+type Credit = ReturnType<typeof useCredit>
+function Scales({ two, credit }: { two: boolean; credit: Credit }) {
   const sys = useStore((s) => s.settings.names)
-  const unit = useStore(currentUnit)
   const [key, setKey] = useState('C')
   const [kind, setKind] = useState<'scale' | 'contrary' | 'arp'>('scale')
-  const [oct, setOct] = useState<'1' | '2'>(unit >= 9 ? '2' : '1')
+  const [oct, setOct] = useState<'1' | '2'>(two ? '2' : '1')
   const def = useMemo(() => (kind === 'arp' ? arpeggioExercise(key) : scaleExercise(key, { octaves: kind === 'contrary' ? 1 : (+oct as 1 | 2), harmonic: key.endsWith('m'), contrary: kind === 'contrary' })), [key, kind, oct])
   const score = useMemo(() => parseScore(def), [def])
   return (
@@ -110,13 +119,13 @@ function Scales() {
         <Seg label="Art" value={kind} onChange={setKind} options={[['scale', 'Tonleiter'], ['contrary', 'Gegenbewegung'], ['arp', 'Dreiklang']]} />
         {kind === 'scale' && <Seg label="Umfang" value={oct} onChange={setOct} options={[['1', '1 Oktave'], ['2', '2 Oktaven']]} />}
       </div>
-      <Practice key={def.id} score={score} onResult={(r, st) => bookResult(def, r, st, false, true)} />
+      <Practice key={def.id} score={score} onResult={(r, st) => { bookResult(def, r, st, false, true); credit(starPoints(st), 1.5) }} />
     </>
   )
 }
-function Sight({ unit, seed, again }: { unit: number; seed: number; again: () => void }) {
-  const score = useMemo(() => parseScore(sightFor(unit, seed)), [unit, seed])
-  return <Practice score={score} unit={Math.max(3, unit)} onResult={(r, st) => bookResult(score.def, r, st, false, true)} next={{ label: 'Neue Zeile', go: again }} />
+function Sight({ grade, seed, credit, again }: { grade: number; seed: number; credit: Credit; again: () => void }) {
+  const score = useMemo(() => parseScore(sightFor(grade, seed)), [grade, seed])
+  return <Practice score={score} sight onResult={(r, st) => { bookResult(score.def, r, st, false, true); credit(starPoints(st), 1.5) }} next={{ label: 'Neue Zeile', go: again }} />
 }
 
 function Metronome() {
@@ -155,9 +164,9 @@ function Metronome() {
   }
   return (
     <div class="metro">
-      <div class="metro-dots">{Array.from({ length: beats }, (_, i) => <i class={`${i === cur ? 'on' : ''}${i === 0 ? ' one' : ''}`} />)}</div>
+      <div class="metro-dots">{Array.from({ length: beats }, (_, i) => <Saite up w={i ? 1 : 2} live={i === cur} />)}</div>
       <div class="metro-num"><b>{bpm}</b><span class="muted">Schläge pro Minute</span></div>
-      <input type="range" min={30} max={220} value={bpm} aria-label="Tempo" onInput={(e) => setBpm(+e.currentTarget.value)} />
+      <Regler label="Tempo" min={30} max={220} step={1} value={bpm} onInput={setBpm} />
       <div class="row center wrap">
         <button type="button" class="btn primary big" onClick={() => setOn(!on)}><Icon n={on ? 'stop' : 'play'} s={24} fill={!on} />{on ? 'Stopp' : 'Start'}</button>
         <button type="button" class="btn big" onClick={tapTempo}>Tempo tippen</button>
@@ -182,6 +191,12 @@ function Lexicon() {
   const i = Math.min(inv, n - 1)
   const v = voicing(name, i, 60)
   const names = chordNoteNames(name, sys)
+  const [rings, setRings] = useState(false)
+  useEffect(() => {
+    if (!rings) return
+    const t = setTimeout(() => setRings(false), 1800)
+    return () => clearTimeout(t)
+  }, [rings])
   return (
     <div class="lexicon">
       <div class="chips" role="group" aria-label="Grundton">{ROOTS.map((r) => <button type="button" class={r === root ? 'on' : ''} aria-pressed={r === root} onClick={() => setRoot(r)}>{chordLabel(r, sys)}</button>)}</div>
@@ -189,8 +204,9 @@ function Lexicon() {
       <div class="chord-stage"><b>{chordLabel(name, sys)}</b><span class="muted">{names.join(' – ')}</span></div>
       <div class="row center wrap">
         <Seg label="Umkehrung" value={String(i)} onChange={(x) => setInv(+x)} options={Array.from({ length: n }, (_, k) => [String(k), k === 0 ? 'Grundstellung' : `${k}. Umkehrung`])} />
-        <button type="button" class="btn primary" onClick={() => playChord(v, 0, 1.8)}><Icon n="ear" s={20} />Anhören</button>
+        <button type="button" class="btn primary" onClick={() => { playChord(v, 0, 1.8); setRings(true) }}><Icon n="ear" s={20} />Anhören</button>
       </div>
+      <Harfe from={60} to={88} on={new Set(rings ? v : [])} />
       <Keys from={60} to={88} marks={new Map(v.map((m) => [m, { cls: 'rh', label: names[c.intervals.findIndex((x) => (c.root + x) % 12 === m % 12)] }]))} />
     </div>
   )
@@ -231,12 +247,11 @@ function FreePlay() {
   const chord = nameChord(on)
   const marks = new Map<number, KeyMark>(on.map((m) => [m, { cls: 'good', label: midiName(m, sys) }]))
   return (
-    <div class="drill">
-      <div class="drill-top"><MicChip state={mic} /><span class="grow" /></div>
+    <div class="drill freeplay">
+      <div class="drill-top"><MicChip state={mic} level={level} /><span class="grow" /></div>
       <div class="chord-stage"><b>{chord ? chordLabel(chord, sys) : on.length ? on.map((m) => midiName(m, sys)).join(' ') : '–'}</b><span class="muted">{mic === 'on' ? 'Spiel etwas auf deinem Klavier.' : 'Schalte das Mikrofon ein oder tippe unten auf die Tasten.'}</span></div>
-      <Lauschsaite on={mic === 'on'} level={level ?? -90} />
       <p class="log" aria-label="Zuletzt gehört">{log.map((m) => <span>{midiName(m, sys)}</span>)}</p>
-      <span class="grow" />
+      <Harfe from={36} to={83} on={new Set(on)} />
       <Keys from={36} to={83} marks={marks} onTap={(m) => { setLog((l) => [...l, m].slice(-14)); if (mic !== 'on') { setOn((x) => [...x.filter((y) => y !== m), m].slice(-5)); setTimeout(() => setOn((x) => x.filter((y) => y !== m)), 2500) } }} />
     </div>
   )

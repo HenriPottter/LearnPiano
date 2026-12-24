@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LESSONS, LIBRARY, PIECES, scoreOf, stepsFor, UNITS } from '../src/content/index.ts'
-import { chordsFor, JAMS, rhythmFor, SCALE_KEYS, sightFor, warmups } from '../src/content/training.ts'
+import { chordsFor, JAMS, rhythmFor, SCALE_KEYS, sightFor } from '../src/content/training.ts'
 import { chordLabel, chordNoteNames, parseChord, voicing } from '../src/music/chords.ts'
 import { arpeggioExercise, scaleExercise } from '../src/music/generate.ts'
 import { keyName, midiName, parsePitch, pitchName } from '../src/music/pitch.ts'
@@ -84,7 +84,6 @@ describe('Inhalte', () => {
   })
   it('erzeugt für jedes Kapitel gültige Übungen', () => {
     for (let u = 1; u <= 10; u++) for (let s = 0; s < 24; s++) {
-      for (const w of warmups(u, s, 3)) parseScore(w)
       parseScore(sightFor(u, s))
       const r = rhythmFor(u, s)
       for (const p of r.patterns) expect(Math.round(parseScore(rhythmDef(p, r)).bars[0].len), p).toBe(barTicks(r.time))

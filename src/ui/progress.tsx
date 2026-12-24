@@ -1,9 +1,11 @@
 import { useState } from 'preact/hooks'
-import { LESSONS, LIBRARY } from '../content/index.ts'
+import { LIBRARY } from '../content/index.ts'
+import { SKILL_IDS, TOP } from '../content/skills.ts'
 import { BADGES, levelOf, levelTitle, liveStreak } from '../state/game.ts'
 import { MODES } from '../state/session.ts'
 import { addDays, dayKey, useStore } from '../state/store.ts'
-import { Mus, Seg, plural } from './kit.tsx'
+import { Seg, plural } from './kit.tsx'
+import { Saite, Zeile, type Weight } from './saite.tsx'
 
 const DOW = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
@@ -56,29 +58,43 @@ function Minutes({ days }: { days: number }) {
   )
 }
 
+/** Kennzahl als Saite: Die Länge ist der Anteil am nächsten Ziel */
+function Wert({ v, text, share, w = 2 }: { v: string; text: string; share: number; w?: Weight }) {
+  return <li><b class="num">{v}</b><span>{text}</span><Saite w={share > 0 ? w : 0} style={share > 0 ? { width: `${Math.max(2, Math.min(1, share) * 100)}%` } : undefined} /></li>
+}
+
 export function ProgressPage() {
   const s = useStore((x) => x)
   const [days, setDays] = useState<'14' | '30'>('14')
   const lv = levelOf(s.xp)
   const hours = Object.values(s.activity).reduce((a, b) => a + b, 0) / 3600
-  const stars = Object.values(s.pieces).filter((p) => p.stars >= 2).length
-  const notes = Object.values(s.noteStats)
-  const sure = notes.filter((n) => n.streak >= 3).length
+  const pieces = Object.values(s.pieces).filter((p) => p.stars >= 2).length
+  const sure = Object.values(s.noteStats).filter((n) => n.streak >= 3).length
+  const stages = SKILL_IDS.reduce((a, id) => a + Math.min(TOP, s.skills[id].level), 0)
+  const all = SKILL_IDS.length * TOP
+  const streak = liveStreak(s.streak)
+  const goal = hours < 10 ? 10 : hours < 50 ? 50 : Math.ceil((hours + 1) / 100) * 100
+  const got = Object.keys(s.badges).length
   return (
     <div class="page">
       <header class="page-head"><div><h1>Fortschritt</h1><p>Level {lv.level}, {levelTitle(lv.level)}. Noch {lv.need - lv.into} Punkte bis Level {lv.level + 1}.</p></div><Seg label="Zeitraum" value={days} onChange={setDays} options={[['14', '14 Tage'], ['30', '30 Tage']]} /></header>
       <Minutes days={+days} />
-      <div class="stats wide">
-        <div><b>{plural(liveStreak(s.streak), 'Tag', 'Tage')}</b><span>Serie, Rekord {s.streak.best}</span></div>
-        <div><b>{hours < 10 ? hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(hours)} Std.</b><span>Übungszeit gesamt</span></div>
-        <div><b>{LESSONS.filter((l) => s.lessons[l.id]).length}/{LESSONS.length}</b><span>Lektionen</span></div>
-        <div><b>{stars}/{LIBRARY.length}</b><span>Stücke mit 2+ Sternen</span></div>
-        <div><b>{sure}</b><span>sicher gelesene Noten</span></div>
-      </div>
-      <section><h2>Abzeichen <span class="muted num">{Object.keys(s.badges).length}/{BADGES.length}</span></h2>
-        <div class="badges">{BADGES.map((b) => <div class={`badge${s.badges[b.id] ? ' got' : ''}`}><span class="medal"><Mus>{b.icon}</Mus></span><b>{b.name}</b><small>{b.text}</small></div>)}</div></section>
-      {s.sessions.length > 0 && <section><h2>Letzte Einheiten</h2>
-        <ul class="hist">{s.sessions.slice(-8).reverse().map((x) => <li><span>{new Date(x.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</span><b>{MODES[x.mode].name}</b><span class="num">{Math.max(1, Math.round(x.seconds / 60))} Min.</span><span class="num muted">+{x.xp}</span></li>)}</ul></section>}
+      <ul class="werte">
+        <Wert v={plural(streak, 'Tag', 'Tage')} text={`in Folge, Rekord ${s.streak.best}`} share={s.streak.best ? streak / s.streak.best : 0} />
+        <Wert v={`${hours < 10 ? hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(hours)} Std.`} text={`geübt, nächste Marke ${goal}`} share={hours / goal} />
+        <Wert v={`${stages}`} text={`von ${all} Stufen`} share={stages / all} />
+        <Wert v={`${pieces}`} text={`von ${LIBRARY.length} Stücken mit zwei Sternen`} share={pieces / LIBRARY.length} />
+        <Wert v={`${sure}`} text={`von ${NOTES} Noten sicher gelesen`} share={sure / NOTES} />
+      </ul>
+      <section><h2>Erfolge <span class="muted num">{got} von {BADGES.length}</span></h2>
+        <div class="rows two">{BADGES.map((b) => <Zeile title={b.name} sub={b.text} w={s.badges[b.id] ? 2 : 0} right={s.badges[b.id] ? new Date(s.badges[b.id]).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : undefined} />)}</div></section>
+      {s.sessions.length > 0 && <section><h2>Letzte Lektionen</h2>
+        <div class="rows two">{s.sessions.slice(-8).reverse().map((x) => {
+          const min = Math.max(1, Math.round(x.seconds / 60))
+          return <Zeile title={new Date(x.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} sub={`${MODES[x.mode].name}, ${min} Min.`} right={<span class="num">+{x.xp}</span>} w={2} len={(min / 50) * 100} />
+        })}</div></section>}
     </div>
   )
 }
+/** Verschiedene Noten, die in den Leseübungen vorkommen: Violinschlüssel C4–E6, Bassschlüssel C2–C4 */
+const NOTES = 54

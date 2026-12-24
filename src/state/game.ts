@@ -1,5 +1,5 @@
 import { SKILL_IDS, type SkillId } from '../content/skills.ts'
-import { addPoints, applyTest, gainOf, passed, topicDone, working, type TestScore } from './skills.ts'
+import { addPoints, applyTest, gainOf, isOpen, passed, topicDone, working, type TestScore } from './skills.ts'
 import { addDays, dayDiff, dayKey, store, type AppState, type Quest } from './store.ts'
 
 /** Gesamt-XP, ab denen ein Level beginnt (Level 1 = 0) */
@@ -61,7 +61,15 @@ export function questsFor(day: string, knows: { chords: boolean; scale: boolean 
 export type GameEvent = { kind: 'badge'; badge: Badge } | { kind: 'level'; level: number } | { kind: 'quest'; text: string; xp: number } | { kind: 'gain'; skill: SkillId; from: number; to: number }
 const listeners = new Set<(e: GameEvent) => void>()
 export const onGame = (f: (e: GameEvent) => void) => { listeners.add(f); return () => { listeners.delete(f) } }
-const emit = (e: GameEvent) => listeners.forEach((f) => f(e))
+let held: GameEvent[] | null = null
+export const announce = (e: GameEvent) => { if (held) held.push(e); else listeners.forEach((f) => f(e)) }
+/** Meldungen, die währenddessen anfallen, zurückgeben statt anzeigen: Lektionsende und Testergebnis nennen sie selbst */
+export function hold(f: () => void): GameEvent[] {
+  const own: GameEvent[] = []
+  held = own
+  try { f() } finally { held = null }
+  return own
+}
 
 export function ensureToday() {
   const today = dayKey()
@@ -73,7 +81,7 @@ export function addXp(n: number) {
   const before = levelOf(store.get().xp).level
   store.set((s) => ({ ...s, xp: s.xp + Math.round(n) }))
   const after = levelOf(store.get().xp).level
-  if (after > before) emit({ kind: 'level', level: after })
+  if (after > before) announce({ kind: 'level', level: after })
 }
 
 export function progressQuest(id: string, n = 1) {
@@ -90,7 +98,7 @@ export function progressQuest(id: string, n = 1) {
   if (won) {
     const d = QUEST_DEFS[won]
     addXp(d.xp)
-    emit({ kind: 'quest', text: d.text(d.need), xp: d.xp })
+    announce({ kind: 'quest', text: d.text(d.need), xp: d.xp })
   }
 }
 
@@ -108,7 +116,7 @@ export function checkBadges() {
   const fresh = BADGES.filter((b) => !s.badges[b.id] && b.test(s))
   if (!fresh.length) return
   store.set((x) => ({ ...x, badges: { ...x.badges, ...Object.fromEntries(fresh.map((b) => [b.id, Date.now()])) } }))
-  fresh.forEach((badge) => emit({ kind: 'badge', badge }))
+  fresh.forEach((badge) => announce({ kind: 'badge', badge }))
 }
 
 /** Tag als geübt werten; ein Schutztag überbrückt genau einen verpassten Tag */
@@ -162,12 +170,12 @@ export function recordNote(midi: number, clef: 'treble' | 'bass', ok: boolean) {
   })
 }
 
-/** Freies Üben außerhalb der Lektion füllt den Kreis sofort */
-export function creditFree(skill: SkillId, seconds: number, score: number | null, plan = 4) {
+/** Freies Üben außerhalb der Lektion füllt den Kreis sofort. Ist die Kompetenz noch nicht offen, geschieht das still. */
+export function creditFree(skill: SkillId, seconds: number, score: number | null, plan = 4, quiet = false) {
   const from = store.get().skills[skill].points
   store.set((s) => addPoints(s, skill, gainOf(working(s, skill), plan, seconds, { sum: score ?? 0, n: score === null ? 0 : 1, done: 1, skipped: 0 }, true)))
   const to = store.get().skills[skill].points
-  if (Math.floor(to) > Math.floor(from)) emit({ kind: 'gain', skill, from, to })
+  if (!quiet && Math.floor(to) > Math.floor(from) && isOpen(store.get(), skill)) announce({ kind: 'gain', skill, from, to })
 }
 
 /** Testergebnis eintragen. Liefert, ob die Stufe erreicht ist. */

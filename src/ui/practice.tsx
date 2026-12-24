@@ -6,7 +6,7 @@ import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
 import { setSettings, useStore } from '../state/store.ts'
-import { currentUnit } from '../state/session.ts'
+import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite } from './saite.tsx'
 import { Icon, Md, Modal, Seg, Stars, Stepper, Switch, useMic, useWakeLock } from './kit.tsx'
@@ -15,6 +15,13 @@ import { loadVex, Sheet } from './sheet.ts'
 
 type HandSel = 'R' | 'L' | 'both'
 const RATE: [number, string, string][] = [[1, 'Holprig', 'Viele Stellen waren unsicher'], [2, 'Geht so', 'Mit kleinen Fehlern durchgekommen'], [3, 'Sitzt', 'Flüssig und sicher']]
+/** Punkte im Test bei Selbsteinschätzung */
+const SELF = [0, 45, 75, 100]
+/** Zwei Sterne reichen immer für 80 Punkte, sonst zählen Treffer zu 70 und Takt zu 30 Prozent */
+export const examScore = (r: Pick<Result, 'accuracy' | 'timing' | 'stars' | 'selfRate'>, rated: number) =>
+  r.selfRate ? SELF[rated] : Math.round(Math.max(r.accuracy * 0.7 + r.timing * 0.3, [0, 0, 80, 92][r.stars]))
+/** So lange wartet die Hilfe auf der Klaviatur, je nach Stufe in Notenlesen */
+const HINT_MS = [0, 1500, 3000, 5000]
 
 /** Notenblatt, das sich bei Größen- und Einstellungsänderungen neu setzt */
 export function useSheet(score: Score, opts: { names: boolean; fingers: boolean; zoom?: number; maxBars?: number }) {
@@ -52,14 +59,14 @@ export interface PracticeProps {
   onResult?: (r: Result, stars: number) => void
   /** Beschriftung und Aktion des Weiter-Knopfs */
   next?: { label: string; go: () => void }
-  unit?: number
+  /** Neue Zeile vom Blatt: keine Tonnamen, Hilfe erst nach kurzer Zeit */
+  sight?: boolean
   extra?: ComponentChildren
 }
 
-export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, next, unit: unitProp, extra }: PracticeProps) {
+export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, next, sight, extra }: PracticeProps) {
   const set = useStore((s) => s.settings)
-  const userUnit = useStore(currentUnit)
-  const unit = unitProp ?? userUnit
+  const reading = useStore((s) => s.skills.noten.level)
   const mic = useMic()
   const micOn = mic === 'on'
   useWakeLock()
@@ -85,8 +92,8 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
   const [again, setAgain] = useState(0)
 
   // Hilfe verschwindet mit wachsendem Können
-  const names = set.noteNames === 'on' || (set.noteNames === 'auto' && unit <= 2)
-  const delay = !set.keyHints ? Infinity : unit <= 2 ? 0 : unit <= 4 ? 1500 : unit <= 6 ? 3000 : 5000
+  const names = set.noteNames === 'on' || (set.noteNames === 'auto' && reading < 1 && !sight)
+  const delay = !set.keyHints ? Infinity : HINT_MS[Math.min(3, Math.max(reading, sight ? 1 : 0))]
   const mayAccomp = !micOn || set.headphones
   const accompany = accomp ?? mayAccomp
 
@@ -143,7 +150,8 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
         paint(x)
         later(() => { const y = new Map(S.current.marks); if (y.get(midi)?.cls === 'bad') { y.delete(midi); paint(y) } }, 600)
       },
-      right: (midi) => {
+      right: (midi, hand) => {
+        hear(midi, hand)
         if (live.current.mode === 'tempo') return
         const x = new Map(S.current.marks)
         x.set(midi, { cls: 'good' })
@@ -173,6 +181,8 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
   }
   const done = (r: Result, stars: number) => {
     setRated(stars)
+    // Ohne Erkennung gelten die Noten des Blatts als gespielt
+    if (r.selfRate && r.mode === 'tempo') for (const e of score.events.slice(0, 24)) hear(e.midi, e.hand)
     onResult?.(r, stars)
   }
   const finish = (r: Result) => {
@@ -284,7 +294,7 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
         )}
         {mode === 'wait' && running && <>
           <button type="button" class="icon-btn" aria-label="Einen Schritt zurück" onClick={() => player.current?.back()}><Icon n="back" /></button>
-          <button type="button" class={`btn ${micOn ? '' : 'primary'}`} onClick={() => { touch(); player.current?.skip() }}>{micOn ? 'Überspringen' : 'Gespielt, weiter'}</button>
+          <button type="button" class={`btn ${micOn ? '' : 'primary'}`} onClick={() => { touch(); if (!micOn) S.current.next.forEach((n) => hear(n.midi, n.hand)); player.current?.skip() }}>{micOn ? 'Überspringen' : 'Gespielt, weiter'}</button>
         </>}
         {next && !result && <button type="button" class="btn" onClick={next.go}>{next.label}<Icon n="next" s={20} /></button>}
       </div>
@@ -327,12 +337,127 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
           <div class="stack">
             <div class="field"><span>Notennamen im Bild</span><Seg label="Notennamen" value={set.noteNames} onChange={(noteNames) => setSettings({ noteNames })} options={[['auto', 'Automatisch'], ['on', 'An'], ['off', 'Aus']]} /></div>
             <Switch label="Fingersatz anzeigen" on={set.fingers} onChange={(fingers) => setSettings({ fingers })} />
-            <Switch label="Tasten vorsagen" hint="Mit jedem Kapitel wartet die Hilfe etwas länger." on={set.keyHints} onChange={(keyHints) => setSettings({ keyHints })} />
+            <Switch label="Tasten vorsagen" hint="Mit jeder Stufe in Notenlesen wartet die Hilfe etwas länger." on={set.keyHints} onChange={(keyHints) => setSettings({ keyHints })} />
             {two && <Switch label="Andere Hand mitspielen" hint={micOn && !set.headphones ? 'Mit Mikrofon nur sinnvoll, wenn du Kopfhörer trägst.' : 'Die App spielt die Hand, die du nicht übst.'} on={accompany} onChange={(v) => { setAccomp(v); if (v && micOn) setSettings({ headphones: true }) }} />}
             <div class="field"><span>Notengröße</span><Stepper label="Notengröße" value={Math.round(set.zoom * 100)} min={70} max={170} step={10} onChange={(v) => setSettings({ zoom: v / 100 })} fmt={(v) => `${v} %`} /></div>
             <div class="field"><span>Genauigkeit der Bewertung</span><Seg label="Genauigkeit" value={set.strict} onChange={(strict) => setSettings({ strict })} options={[['locker', 'Locker'], ['normal', 'Normal'], ['genau', 'Genau']]} /></div>
           </div>
         </Modal>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Vorspielen im Test: im Tempo, ohne Tonnamen, Vorsagen und Schleifen.
+ * Der beste von höchstens `tries` Versuchen zählt.
+ */
+export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onResult }: { score: Score; hands?: HandSel; tempo?: number; tries?: number; onDone: (score: number) => void; onResult?: (r: Result, stars: number) => void }) {
+  const set = useStore((s) => s.settings)
+  const mic = useMic()
+  const micOn = mic === 'on'
+  useWakeLock()
+  const [running, setRunning] = useState(false)
+  const [used, setUsed] = useState(0)
+  const [best, setBest] = useState(0)
+  const [res, setRes] = useState<{ r: Result; points: number | null } | null>(null)
+  const [count, setCount] = useState(0)
+  const [level, setLevel] = useState(-90)
+  const [marks, setMarks] = useState<Map<number, KeyMark>>(new Map())
+  const { ref, sheet, ready } = useSheet(score, { names: false, fingers: false })
+  const player = useRef<Player | null>(null)
+  const timers = useRef<number[]>([])
+  const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
+  const range = useMemo(() => { const ms = score.events.map((e) => e.midi); return keyRange(Math.min(...ms, 60), Math.max(...ms, 71), 24) }, [score])
+  const flash = (midi: number, cls: string) => { setMarks((m) => new Map(m).set(midi, { cls })); later(() => setMarks((m) => { const x = new Map(m); x.delete(midi); return x }), 350) }
+
+  const rate = (r: Result, stars: number) => {
+    const points = examScore(r, stars)
+    if (r.selfRate) for (const e of score.events.slice(0, 24)) hear(e.midi, e.hand)
+    setBest((b) => Math.max(b, points))
+    setRes({ r, points })
+    onResult?.(r, r.selfRate ? stars : r.stars)
+    if (points >= 80) chime('ok')
+  }
+  const start = () => {
+    void unlock()
+    player.current?.stop()
+    stopAll()
+    sheet.current?.clearMarks()
+    setRes(null)
+    const p = new Player(score, { now: () => audioCtx().currentTime, play: () => {}, click }, {
+      mark: (r, k) => sheet.current?.mark(r, k), keys: () => {},
+      wrong: (m) => flash(m, 'bad'), right: (m, hand) => { hear(m, hand); flash(m, 'good') },
+      count: (n) => { setCount(n); later(() => setCount((c) => (c === n ? 0 : c)), 700) },
+      end: (r) => {
+        setRunning(false)
+        setUsed((n) => n + 1)
+        sheet.current?.setCursor(null)
+        if (r.selfRate) setRes({ r, points: null })
+        else rate(r, r.stars)
+      },
+    })
+    player.current = p
+    setRunning(true)
+    p.start({
+      mode: 'tempo', hands: h0 && h0 !== 'both' ? [h0] : score.hands, from: 0, to: score.bars.length - 1, bpm: Math.max(20, Math.round((score.def.tempo * tempo) / 100)),
+      strict: set.strict, listening: micOn, metronome: true, accompany: false, countIn: true,
+    })
+  }
+  const halt = () => { player.current?.stop(); stopAll(); setRunning(false); setCount(0); sheet.current?.setCursor(null); sheet.current?.clearMarks() }
+
+  useEffect(() => {
+    if (!micOn) return
+    let k = 0
+    return onFrame((f) => {
+      if (k++ % 4 === 0) setLevel(f.level)
+      for (const o of f.onsets) { touch(); player.current?.note(o.midi, o.strength, o.time, 'mic') }
+    })
+  }, [micOn])
+  useEffect(() => {
+    if (!running) return
+    const iv = window.setInterval(() => player.current?.tick(), 20)
+    let raf = 0
+    const go = () => { if (player.current?.running) sheet.current?.setCursor(player.current.position()); raf = requestAnimationFrame(go) }
+    raf = requestAnimationFrame(go)
+    return () => { clearInterval(iv); cancelAnimationFrame(raf) }
+  }, [running])
+  useEffect(() => { void loadSamples(); return () => { timers.current.forEach(clearTimeout); player.current?.stop(); stopAll() } }, [])
+  useEffect(() => { (window as unknown as { __score?: unknown }).__score = Object.assign(() => score.events, { def: score.def }) }, [score])
+
+  const left = tries - used
+  return (
+    <div class="practice exam">
+      <div class="p-tools">
+        <button type="button" class="btn primary go" disabled={!ready || (!running && left < 1)} onClick={running ? halt : start}>{running ? <><Icon n="stop" s={20} />Abbrechen</> : <><Icon n="play" s={20} fill />{used ? 'Noch einmal' : 'Vorspielen'}</>}</button>
+        <span class="muted">{tries === 1 ? 'Ein Versuch, ohne anzuhalten.' : `Der beste von ${tries} Versuchen zählt.`} {score.def.time.join('/')}-Takt, {Math.round((score.def.tempo * tempo) / 100)} BPM.</span>
+        <MicChip state={mic} />
+      </div>
+      <div class="p-sheet" ref={ref} aria-busy={!ready} />
+      <Lauschsaite on={micOn} level={level} />
+      {count > 0 && <div class="count" key={count} aria-hidden="true">{count}</div>}
+      <div class="p-status" />
+      <Keys from={range[0]} to={range[1]} marks={marks} onTap={(m) => { touch(); player.current?.note(m, 1, audioCtx().currentTime, 'tap') }} />
+      {res && (
+        <div class="result" role="status">
+          {res.points === null ? (
+            <>
+              <h3>Wie lief es?</h3>
+              {micOn && <p class="muted">Ich habe dich kaum gehört. Schätz dich selbst ein.</p>}
+              <div class="rate">{RATE.map(([n, t, d]) => <button type="button" class="card-btn" onClick={() => rate({ ...res.r, selfRate: true }, n)}><Stars n={n} /><b>{t}</b><small>{d}</small></button>)}</div>
+            </>
+          ) : (
+            <>
+              <h3>{res.points} von 100 Punkten</h3>
+              <p class="muted">{res.r.selfRate ? 'Deine eigene Einschätzung.' : `${res.r.accuracy} % Treffer, davon ${res.r.timing} % im Takt.`}{best > res.points ? ` Dein erster Versuch zählt mit ${best}.` : ''}</p>
+              <div class="row wrap">
+                {!res.r.selfRate && res.points < 80 && <button type="button" class="btn" onClick={() => setRes({ r: { ...res.r, selfRate: true }, points: null })}>Mikrofon lag falsch</button>}
+                {left > 0 && best < 100 && <button type="button" class="btn" onClick={start}><Icon n="redo" s={20} />Noch einmal</button>}
+                <button type="button" class="btn primary" onClick={() => onDone(best)}>Weiter<Icon n="next" s={20} /></button>
+              </div>
+            </>
+          )}
+        </div>
       )}
     </div>
   )

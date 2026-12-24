@@ -127,9 +127,17 @@ export function useWakeLock() {
   }, [])
 }
 
+/** Regler: Der Steg teilt die Saite, links davon klingt sie */
+export function Regler({ value, min = 0, max = 1, step = 0.05, label, onInput, onChange }: { value: number; min?: number; max?: number; step?: number; label: string; onInput: (v: number) => void; onChange?: () => void }) {
+  return <input class="regler" type="range" aria-label={label} min={min} max={max} step={step} value={value} style={{ '--v': (value - min) / (max - min) }} onInput={(e) => onInput(+e.currentTarget.value)} onChange={onChange} />
+}
+
 export function Bar({ v, max = 100, label }: { v: number; max?: number; label?: string }) {
   return <div class="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}><i style={{ width: `${Math.max(0, Math.min(1, v / max)) * 100}%` }} /></div>
 }
+
+/** Fußzeile einer Aufgabe: Weiter liegt immer unten rechts */
+export const Foot = ({ children }: { children?: ComponentChildren }) => <div class="foot">{children}</div>
 
 /** Jede erste Berührung schaltet den Ton frei (Vorgabe von iOS und Chrome) */
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => void unlock(), { capture: true })

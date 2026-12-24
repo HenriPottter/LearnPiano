@@ -133,7 +133,8 @@ export function buildSession(s: AppState, mode: Mode, seed = s.sessions.length, 
 // ------------------------------------------------------------ Laufende Lektion
 /** Nur der Lektionsbildschirm sammelt; freies Üben während einer Pause zählt für sich */
 let collecting = false
-export const collect = (on: boolean) => { collecting = on; if (!on) buffer = [] }
+export const collect = (on: boolean) => { collecting = on; buffer = [] }
+export const isCollecting = () => collecting
 let buffer: Heard[] = []
 /** Gespielten Ton für den Abschluss vormerken */
 export function hear(midi: number, hand: Heard[1]) { if (collecting) buffer.push([midi, hand]) }
@@ -172,6 +173,10 @@ export function closeBlock(s: AppState, completed = true): AppState {
 
 /** Zuwachs einer Kompetenz am Ende der Lektion */
 export interface Gained { skill: SkillId; level: number; from: number; to: number; heard: Heard[] }
+/** Neue Lektion anfangen */
+export const beginSession = (s: AppState, mode: Mode, now = Date.now()): AppState =>
+  ({ ...s, running: { mode, startedAt: now, seconds: 0, xpStart: s.xp, index: 0, step: 0, blocks: buildSession(s, mode, s.sessions.length, dayKey(new Date(now)), now), mark: 0, part: emptyPart(), gain: {}, heard: {} } })
+
 /** Punkte der Lektion gutschreiben. Die Reihenfolge folgt dem Ablauf der Lektion. */
 export function creditSession(s: AppState, completed: boolean, now = Date.now()): { state: AppState; gained: Gained[] } {
   if (!s.running) return { state: s, gained: [] }

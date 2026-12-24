@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { chime } from '../audio/engine.ts'
 import { applyMicSettings, measurePitch, onFrame, startMic } from '../audio/mic.ts'
-import { UNITS, scoreOf, type Question } from '../content/index.ts'
+import { scoreOf, type Question } from '../content/index.ts'
+import { skillDef, SKILL_IDS } from '../content/skills.ts'
 import { ex } from '../content/types.ts'
 import { midiName } from '../music/pitch.ts'
+import { place } from '../state/migrate.ts'
+import { nextTopic } from '../state/skills.ts'
 import { setSettings, store, useStore, type Settings } from '../state/store.ts'
-import { Bar, Icon, Seg, useMic } from './kit.tsx'
+import { Mini } from './badge.tsx'
+import { Bar, Foot, Icon, Seg, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
 import { go } from './nav.ts'
-import { Bezug, Lauschsaite } from './saite.tsx'
+import { Antwort, Bezug, Lauschsaite } from './saite.tsx'
 import { useSheet } from './practice.tsx'
 import { playNote, audioCtx } from '../audio/engine.ts'
 import { secondsPerTick } from '../music/score.ts'
@@ -74,38 +78,50 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
   return (
     <div class="setup">
       {step === 0 && <>
-        <span class="setup-ic"><Icon n="mic" s={56} /></span>
-        <h1>Mikrofon einrichten</h1>
-        <p>Die App hört dir beim Spielen zu und erkennt die Töne deines Klaviers. Die Auswertung läuft vollständig auf deinem Gerät. Es wird nichts aufgenommen oder verschickt.</p>
-        <p class="muted">Stell das Tablet auf den Notenständer. Dauert etwa eine Minute.</p>
-        <div class="row center wrap">{onSkip && <button type="button" class="btn" onClick={() => { setSettings({ useMic: false }); onSkip() }}>Ohne Mikrofon üben</button>}<button type="button" class="btn primary big" onClick={ask}>Mikrofon erlauben</button></div>
+        <div class="setup-in">
+          <h1>Mikrofon einrichten</h1>
+          <p>Die App hört dir beim Spielen zu und erkennt die Töne deines Klaviers. Die Auswertung läuft vollständig auf deinem Gerät. Es wird nichts aufgenommen oder verschickt.</p>
+          <p class="muted">Stell das Tablet auf den Notenständer. Es dauert etwa eine Minute.</p>
+        </div>
+        <Foot>{onSkip && <button type="button" class="btn" onClick={() => { setSettings({ useMic: false }); onSkip() }}>Ohne Mikrofon üben</button>}<button type="button" class="btn primary big" onClick={ask}><Icon n="mic" s={24} />Mikrofon erlauben</button></Foot>
       </>}
       {problem && <>
-        <h1>Kein Zugriff auf das Mikrofon</h1>
-        <p>{mic === 'denied' ? 'Erlaube das Mikrofon in den Browser-Einstellungen für diese Seite und versuch es noch einmal.' : 'Auf diesem Gerät wurde kein Mikrofon gefunden, oder die Seite läuft nicht über HTTPS.'} Alle Übungen funktionieren auch ohne.</p>
-        <div class="row center wrap"><button type="button" class="btn" onClick={() => void startMic()}>Noch einmal versuchen</button><button type="button" class="btn primary" onClick={() => { setSettings({ useMic: false }); (onSkip ?? onDone)() }}>Ohne Mikrofon weiter</button></div>
+        <div class="setup-in">
+          <h1>Kein Zugriff auf das Mikrofon</h1>
+          <p>{mic === 'denied' ? 'Erlaube das Mikrofon in den Browser-Einstellungen für diese Seite und versuch es noch einmal.' : 'Auf diesem Gerät wurde kein Mikrofon gefunden, oder die Seite läuft nicht über HTTPS.'} Alle Übungen funktionieren auch ohne.</p>
+        </div>
+        <Foot><button type="button" class="btn" onClick={() => void startMic()}>Noch einmal versuchen</button><button type="button" class="btn primary big" onClick={() => { setSettings({ useMic: false }); (onSkip ?? onDone)() }}>Ohne Mikrofon weiter</button></Foot>
       </>}
-      {!problem && step === 1 && <><h1>Einen Moment still sein</h1><p>Ich messe, wie laut es im Raum ist.</p><Bar v={prog} max={1} label="Messung" /></>}
+      {!problem && step === 1 && <>
+        <div class="setup-in"><h1>Einen Moment still sein</h1><p>Ich messe, wie laut es im Raum ist.</p><Bar v={prog} max={1} label="Messung" /><Level v={level} /></div>
+        <Foot />
+      </>}
       {!problem && step === 2 && <>
-        <h1>Spiel das eingestrichene A</h1>
-        <p>Das ist das A rechts neben dem mittleren C. Schlag es kräftig an und halte es. Falls der Balken stehen bleibt, schlag es noch einmal an. So stelle ich mich auf die Stimmung deines Klaviers ein.</p>
-        <Keys from={60} to={76} marks={new Map([[69, { cls: 'rh', label: 'A' }]])} sound={false} />
-        <Bar v={prog} max={1} label="Messung" /><Level v={level} />
-        {tune !== null ? <p role="status">Dein Klavier ist auf {tune.toLocaleString('de-DE')} Hz gestimmt.</p> : <button type="button" class="btn ghost" onClick={() => setStep(3)}>Überspringen</button>}
+        <div class="setup-in">
+          <h1>Spiel das eingestrichene A</h1>
+          <p>Das ist das A rechts neben dem mittleren C. Schlag es kräftig an und halte es. Falls der Balken stehen bleibt, schlag es noch einmal an. So stelle ich mich auf die Stimmung deines Klaviers ein.</p>
+          <Bar v={prog} max={1} label="Messung" /><Level v={level} />
+          <Keys from={60} to={76} marks={new Map([[69, { cls: 'rh', label: 'A' }]])} sound={false} />
+        </div>
+        <Foot>{tune !== null ? <p role="status">Dein Klavier ist auf {tune.toLocaleString('de-DE')} Hz gestimmt.</p> : <button type="button" class="btn" onClick={() => setStep(3)}>Überspringen</button>}</Foot>
       </>}
       {!problem && step === 3 && <>
-        <h1>Kurze Probe</h1><p>Spiel langsam die fünf Töne nacheinander, beginnend beim mittleren C.</p>
-        <div class="probe">{TEST.map((m, i) => <span class={i < heard.length ? 'ok' : i === heard.length ? 'cur' : ''}>{midiName(m, sys)}</span>)}</div>
-        <Keys from={60} to={76} marks={new Map([[TEST[Math.min(heard.length, 4)], { cls: 'rh', label: midiName(TEST[Math.min(heard.length, 4)], sys) }]])} sound={false} />
-        <Level v={level} />
-        <p class="muted small">Es reagiert nicht? Rück das Tablet näher ans Klavier oder spiel etwas kräftiger.</p>
-        <button type="button" class="btn ghost" onClick={() => setStep(4)}>Probe überspringen</button>
+        <div class="setup-in">
+          <h1>Kurze Probe</h1><p>Spiel langsam die fünf Töne nacheinander, beginnend beim mittleren C.</p>
+          <div class="probe">{TEST.map((m, i) => <span class={i < heard.length ? 'ok' : i === heard.length ? 'cur' : ''}>{midiName(m, sys)}</span>)}</div>
+          <Level v={level} />
+          <Keys from={60} to={76} marks={new Map([[TEST[Math.min(heard.length, 4)], { cls: 'rh', label: midiName(TEST[Math.min(heard.length, 4)], sys) }]])} sound={false} />
+          <p class="muted small">Es reagiert nicht? Rück das Tablet näher ans Klavier oder spiel etwas kräftiger.</p>
+        </div>
+        <Foot><button type="button" class="btn" onClick={() => setStep(4)}>Probe überspringen</button></Foot>
       </>}
       {step === 4 && <>
-        <span class="setup-ic ok"><Icon n="check" s={56} /></span>
-        <h1>{heard.length === TEST.length ? 'Ich höre dich gut' : 'Einrichtung gespeichert'}</h1>
-        <p>{heard.length === TEST.length ? 'Alle fünf Töne wurden erkannt.' : 'Du kannst die Einrichtung jederzeit in den Einstellungen wiederholen.'}</p>
-        <button type="button" class="btn primary big" onClick={onDone}>Weiter</button>
+        <div class="setup-in">
+          <h1>{heard.length === TEST.length ? 'Ich höre dich gut' : 'Einrichtung gespeichert'}</h1>
+          <p>{heard.length === TEST.length ? 'Alle fünf Töne wurden erkannt.' : 'Du kannst die Einrichtung jederzeit in den Einstellungen wiederholen.'}</p>
+          <Level v={level} />
+        </div>
+        <Foot><button type="button" class="btn primary big" onClick={onDone}>Weiter<Icon n="next" s={24} /></button></Foot>
       </>}
     </div>
   )
@@ -114,71 +130,90 @@ function Level({ v }: { v: number }) {
   return <Lauschsaite on level={v} />
 }
 
-interface Stage { units: string[]; title: string; qs: Question[]; def: ReturnType<typeof ex> }
+interface Stage { title: string; qs: Question[]; def: ReturnType<typeof ex> }
 const STAGES: Stage[] = [
-  { units: ['u1'], title: 'Erste Töne', qs: [
+  { title: 'Erste Töne', qs: [
     { q: 'Welche Note liegt auf der zweiten Linie von unten im Violinschlüssel?', a: ['G', 'E', 'H'], c: 0 },
     { q: 'Wie viele Schläge dauert eine halbe Note?', a: ['Einen', 'Zwei', 'Vier'], c: 1 },
     { q: 'Welche Fingernummer hat der Daumen?', a: ['1', '5'], c: 0 }],
   def: ex('Probestück 1', 'C', [4, 4], 80, 'e4/4 e4 f4 g4 | g4 f4 e4 d4 | c4 c4 d4 e4 | d4/2 c4') },
-  { units: ['u2'], title: 'Beide Hände', qs: [
+  { title: 'Beide Hände', qs: [
     { q: 'Welchen Ton umschließen die Punkte des Bassschlüssels?', a: ['C', 'F', 'A'], c: 1 },
     { q: 'Welche Note liegt im zweiten Zwischenraum von unten im Bassschlüssel?', a: ['C', 'E', 'G'], c: 0 },
     { q: 'Zwei Noten stehen genau untereinander. Das bedeutet:', a: ['Nacheinander spielen', 'Gleichzeitig spielen'], c: 1 }],
   def: ex('Probestück 2', 'C', [4, 4], 76, 'c4/4 d4 e4 c4 | d4 e4 f4 d4 | e4 f4 g4 e4 | d4/2 c4', 'c3/1 | g3 | c3 | g3/2 c3') },
-  { units: ['u3'], title: 'Achtel und Vorzeichen', qs: [
+  { title: 'Achtel und Vorzeichen', qs: [
     { q: 'Eine punktierte Viertel dauert …', a: ['anderthalb Schläge', 'zwei Schläge', 'einen halben Schlag'], c: 0 },
     { q: 'Was macht ein Kreuz vor einer Note?', a: ['Einen Halbton höher', 'Einen Halbton tiefer', 'Doppelt so lang'], c: 0 },
     { q: 'Welches Intervall ist C–G?', a: ['Terz', 'Quarte', 'Quinte'], c: 2 }],
   def: ex('Probestück 3', 'G', [4, 4], 84, 'd4/8 e4 f#4 g4 a4/4. g4/8 | f#4/4 a4 g4/2 | b4/8 a4 g4 a4 b4/4 g4 | a4/4. f#4/8 g4/2', '[g3 b3]/2 [d3 a3] | [d3 a3] [g3 b3] | [g3 b3]/1 | [d3 c4]/2 [g3 b3]') },
-  { units: ['u4'], title: 'Akkorde und Begleitung', qs: [
+  { title: 'Akkorde und Begleitung', qs: [
     { q: 'Welche Töne hat F-Dur?', a: ['F–A–C', 'F–As–C', 'F–G–C'], c: 0 },
     { q: 'Was bedeutet das Symbol Dm?', a: ['D-Dur', 'd-Moll', 'Des-Dur'], c: 1 },
     { q: 'C–F–A ist eine Umkehrung von …', a: ['C-Dur', 'F-Dur', 'a-Moll'], c: 1 }],
   def: ex('Probestück 4', 'C', [3, 4], 108, 'g4/4 c5 b4 | a4/2 g4/4 | f4 a4 g4 | e4/2. | d4/4 f4 b4 | a4 g4 f4 | e4 d4 e4 | c4/2.', 'c3/4 [e3 g3] [e3 g3] | c3 [f3 a3] [f3 a3] | b2 [f3 g3] [f3 g3] | c3 [e3 g3] [e3 g3] | b2 [f3 g3] [f3 g3] | b2 [f3 g3] [f3 g3] | c3 [e3 g3] [e3 g3] | [c3 e3 g3]/2.') },
 ]
 
+/** Einstufung: Jede geschaffte Stufe entspricht einem Kapitel des alten Lehrgangs */
 export function Placement({ onDone }: { onDone: () => void }) {
   const [st, setSt] = useState(0)
   const [i, setI] = useState(-1)
   const [ok, setOk] = useState(0)
-  const [passed, setPassed] = useState<string[]>([])
   const [end, setEnd] = useState(false)
-  const finish = (p: string[]) => {
-    store.set((s) => ({ ...s, skipped: p }))
-    setPassed(p)
-    setEnd(true)
-  }
+  const s = useStore((x) => x)
+  const finish = (n: number) => { store.set((x) => place(x, n)); setEnd(true); scrollTo(0, 0) }
   if (end) {
-    const u = UNITS[passed.length]
-    return <div class="setup"><span class="setup-ic ok"><Icon n="check" s={56} /></span><h1>Du startest bei Kapitel {passed.length + 1}</h1><p><b>{u.title}.</b> {u.sub}.</p><p class="muted">Frühere Kapitel bleiben offen, falls du etwas auffrischen willst.</p><button type="button" class="btn primary big" onClick={onDone}>Los geht’s</button></div>
+    const have = SKILL_IDS.filter((id) => s.skills[id].level > 0)
+    const first = nextTopic(s)
+    return (
+      <div class="setup">
+        <div class="setup-in">
+          <h1>{have.length ? 'Das kannst du schon' : 'Du beginnst ganz von vorn'}</h1>
+          {have.length > 0 && <ul class="starts">{have.map((id) => <li><Mini id={id} level={s.skills[id].level} p={s.skills[id].points / 100} size={56} /><span><b>{skillDef(id).name}</b><small>Stufe {s.skills[id].level}</small></span></li>)}</ul>}
+          {first && <p>Als Nächstes: <b>{first.title}</b>. {first.goal}</p>}
+          <p class="muted">Alle Themen und Stücke sind offen, auch die früheren.</p>
+        </div>
+        <Foot><button type="button" class="btn primary big" onClick={onDone}>Los geht’s<Icon n="next" s={24} /></button></Foot>
+      </div>
+    )
   }
-  const s = STAGES[st]
+  const stage = STAGES[st]
   if (i < 0) return (
     <div class="setup">
-      <h1>Wo steigst du ein?</h1>
-      <p>Bis zu vier kurze Stufen mit je drei Fragen und einem Probestück. Sobald es schwierig wird, hören wir auf, und genau dort beginnt dein Lehrgang.</p>
-      <div class="row center wrap"><button type="button" class="btn" onClick={() => finish([])}>Ganz von vorn beginnen</button><button type="button" class="btn primary big" onClick={() => setI(0)}>Einstufung starten</button></div>
+      <div class="setup-in">
+        <h1>Wo steigst du ein?</h1>
+        <p>Vier kurze Runden mit je drei Fragen und einem Probestück. Sobald es schwierig wird, hören wir auf, und deine Kompetenzen starten auf der passenden Stufe.</p>
+      </div>
+      <Foot><button type="button" class="btn" onClick={() => finish(0)}>Ganz von vorn beginnen</button><button type="button" class="btn primary big" onClick={() => setI(0)}>Einstufung starten<Icon n="next" s={24} /></button></Foot>
     </div>
   )
-  if (i < s.qs.length) {
-    const q = s.qs[i]
+  const round = <p class="kick">Runde {st + 1} von {STAGES.length}: {stage.title}</p>
+  if (i < stage.qs.length) {
+    const q = stage.qs[i]
     return (
-      <div class="setup"><p class="muted">Stufe {st + 1}: {s.title}</p><h1>{q.q}</h1>
-        <div class="answers col">{[...q.a.map((a, k) => [a, k] as const)].map(([a, k]) => <button type="button" class="answer" onClick={() => { if (k === q.c) setOk(ok + 1); setI(i + 1) }}>{a}</button>)}
-          <button type="button" class="answer quiet" onClick={() => setI(i + 1)}>Weiß ich nicht</button></div>
+      <div class="setup" key={`${st}-${i}`}>
+        <div class="setup-in">
+          {round}<h1>{q.q}</h1>
+          <div class="answers col">{q.a.map((a, k) => <Antwort onClick={() => { if (k === q.c) setOk(ok + 1); setI(i + 1) }}>{a}</Antwort>)}</div>
+        </div>
+        <Foot><button type="button" class="btn" onClick={() => setI(i + 1)}>Weiß ich nicht</button></Foot>
       </div>
     )
   }
   const rate = (r: number) => {
-    const p = [...passed, ...s.units]
     if (ok >= 2 && r === 2) {
-      if (st + 1 >= STAGES.length) { finish(p); return }
-      setPassed(p); setSt(st + 1); setOk(0); setI(0)
-    } else finish(passed)
+      if (st + 1 >= STAGES.length) { finish(st + 1); return }
+      setSt(st + 1)
+      setOk(0)
+      setI(0)
+    } else finish(st)
   }
-  return <div class="setup wide"><p class="muted">Stufe {st + 1}: {s.title}</p><h1>Probier diese Zeile am Klavier</h1><Probe key={st} def={s.def} /><p>Wie gut klappt sie nach zwei, drei Versuchen?</p>
-    <div class="row center wrap"><button type="button" class="btn" onClick={() => rate(0)}>Zu schwer</button><button type="button" class="btn" onClick={() => rate(1)}>Mit etwas Übung</button><button type="button" class="btn primary" onClick={() => rate(2)}>Sicher und flüssig</button></div></div>
+  return (
+    <div class="setup" key={`${st}-p`}>
+      <div class="setup-in">{round}<h1>Probier diese Zeile am Klavier</h1><Probe def={stage.def} /><p>Wie gut klappt sie nach zwei, drei Versuchen?</p></div>
+      <Foot><button type="button" class="btn" onClick={() => rate(0)}>Zu schwer</button><button type="button" class="btn" onClick={() => rate(1)}>Mit etwas Übung</button><button type="button" class="btn primary" onClick={() => rate(2)}>Sicher und flüssig</button></Foot>
+    </div>
+  )
 }
 function Probe({ def }: { def: Stage['def'] }) {
   const score = scoreOf(def)
@@ -194,7 +229,7 @@ export function Onboarding() {
   if (p === 0) return (
     <main class="hello"><div class="hello-in">
       <h1>Diese App hört dein Klavier.</h1>
-      <p>Stell das Tablet auf den Notenständer und spiel. Das Mikrofon erkennt die Töne, ein Kabel oder MIDI brauchst du nicht. 60 Lektionen führen dich vom ersten Ton bis zu Chopin.</p>
+      <p>Stell das Tablet auf den Notenständer und spiel. Das Mikrofon erkennt die Töne, ein Kabel oder MIDI brauchst du nicht. In täglichen Lektionen wachsen zwölf Kompetenzen, vom ersten Ton bis zu Chopin.</p>
       <button type="button" class="btn primary big" onClick={() => setP(1)}>Einrichten<Icon n="next" s={24} /></button>
       <p class="small">Streich über die Saiten, wenn du sie hören willst.</p>
     </div><Bezug /></main>
@@ -202,12 +237,12 @@ export function Onboarding() {
   return (
     <main class="onb">
       {p === 1 && <div class="setup">
-        <h1>Zwei kurze Fragen</h1>
-        <div class="stack left">
+        <div class="setup-in">
+          <h1>Zwei kurze Fragen</h1>
           <div class="field"><span>Wie viel möchtest du an einem normalen Tag üben?</span><Seg label="Tagesziel" value={String(set.goalMinutes)} onChange={(v) => setSettings({ goalMinutes: +v })} options={[['15', '15 Min.'], ['30', '30 Min.'], ['50', '50 Min.']]} /></div>
           <div class="field"><span>Welche Tonnamen kennst du?</span><Seg label="Notennamen" value={set.names} onChange={(names: Settings['names']) => setSettings({ names })} options={[['de', 'C D E F G A H'], ['int', 'C D E F G A B']]} /></div>
         </div>
-        <button type="button" class="btn primary big" onClick={() => setP(2)}>Weiter</button>
+        <Foot><button type="button" class="btn primary big" onClick={() => setP(2)}>Weiter<Icon n="next" s={24} /></button></Foot>
       </div>}
       {p === 2 && <MicSetup onDone={() => setP(3)} onSkip={() => setP(3)} />}
       {p === 3 && <Placement onDone={done} />}
