@@ -1,4 +1,4 @@
-import { letterName, midiPitch, parsePitch, type NameSystem } from './pitch.ts'
+import { accText, letterName, midiPitch, parsePitch, pitchKey, type NameSystem } from './pitch.ts'
 
 export interface Chord {
   root: number
@@ -69,17 +69,33 @@ export function nearestVoicing(name: string, prev: number[] | null, low = 55): n
   return all.sort((a, b) => Math.abs(mid(a) - mid(prev)) - Math.abs(mid(b) - mid(prev)))[0]
 }
 
-export function chordNoteNames(name: string, sys: NameSystem): string[] {
+/** Töne eines Akkords als Buchstabe und Vorzeichen, in Terzen geschrieben: D7 hat Fis, nicht Ges */
+function spelled(name: string): { pc: number; letter: string; acc: number }[] {
   const c = parseChord(name)
   const root = parsePitch(`${name[0].toLowerCase()}${/^[A-G](#|b)/.test(name) ? name[1] : ''}4`)
   const steps: Record<number, number> = { 0: 0, 2: 1, 3: 2, 4: 2, 5: 3, 6: 4, 7: 4, 8: 4, 9: 5, 10: 6, 11: 6, 14: 1 }
   const letters = 'cdefgab'
-  return c.intervals.map((iv) => {
-    let st = steps[iv]
-    if (c.quality === 'dim7' && iv === 9) st = 6
+  const out = c.intervals.map((iv) => {
+    const st = c.quality === 'dim7' && iv === 9 ? 6 : steps[iv]
     const letter = letters[(letters.indexOf(root.letter) + st) % 7]
     let acc = (((root.midi + iv - parsePitch(letter + '4').midi) % 12) + 12) % 12
     if (acc > 6) acc -= 12
-    return Math.abs(acc) > 2 ? letterName(midiPitch(root.midi + iv).letter, midiPitch(root.midi + iv).acc, sys) : letterName(letter, acc, sys)
+    const plain = midiPitch(root.midi + iv)
+    return { pc: (c.root + iv) % 12, ...(Math.abs(acc) > 2 ? { letter: plain.letter, acc: plain.acc } : { letter, acc }) }
   })
+  const b = /\/([A-G])(#|b)?$/.exec(name)
+  if (b && !out.some((x) => x.pc === c.bass)) out.push({ pc: c.bass, letter: b[1].toLowerCase(), acc: b[2] === '#' ? 1 : b[2] === 'b' ? -1 : 0 })
+  return out
+}
+export const chordNoteNames = (name: string, sys: NameSystem): string[] => spelled(name).slice(0, parseChord(name).intervals.length).map((x) => letterName(x.letter, x.acc, sys))
+
+/** Schreibweise eines Tons im Akkord, als Notentext wie „f#4“ */
+export function chordSpeller(name: string): (midi: number) => string {
+  const tones = spelled(name)
+  return (midi) => {
+    const t = tones.find((x) => x.pc === midi % 12)
+    if (!t) return pitchKey(midiPitch(midi))
+    const base = parsePitch(`${t.letter}0`).midi + t.acc
+    return `${t.letter}${accText(t.acc)}${Math.round((midi - base) / 12)}`
+  }
 }

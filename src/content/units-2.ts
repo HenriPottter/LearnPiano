@@ -13,6 +13,7 @@ export const UNITS_2: Unit[] = [
         steps: [
           { t: 'text', title: 'Die dunkle Schwester von C-Dur', body: '**a-Moll** benutzt dieselben Töne wie C-Dur, hat aber einen anderen Mittelpunkt. Solche Paare heißen **Paralleltonarten**.\n\nIn der **harmonischen** Molltonleiter wird der siebte Ton erhöht: Aus G wird **Gis**. Er liegt nur einen Halbton unter dem A und führt zu ihm hin, darum heißt er **Leitton**.', kb: { from: 57, to: 69, keys: [57, 59, 60, 62, 64, 65, 68, 69].map((m, i) => ({ m, finger: [1, 2, 3, 1, 2, 3, 4, 5][i] })) } },
           { t: 'play', title: 'a-Moll harmonisch', piece: scaleExercise('Am', { harmonic: true, hands: 'both', tempo: 69 }) },
+          { t: 'play', title: 'a-Moll-Dreiklang', body: 'A, C und E. Der erhöhte siebte Ton gehört nur zur Tonleiter.', piece: arpeggioExercise('Am') },
           { t: 'play', title: 'Akkorde in a-Moll', body: 'Achte auf das Gis im E-Dur-Akkord.', piece: progression('am-kad', 'Akkorde in a-Moll', 'Am', ['Am', 'Dm', 'Am', 'E7', 'Am', 'F', 'E', 'Am'], 'half', 69) },
           { t: 'drill', depth: 2, title: 'Dur oder Moll?', kind: 'ear', cfg: { mode: 'majmin', count: 8 } },
           { t: 'play', depth: 2, title: 'Kleine Mollmelodie', piece: ex('Novemberlied', 'Am', [3, 4], 88, 'a4/4@1( b4 c5 | e5/2@5 d5/4 | c5 b4 a4 | b4/2.) | a4/4( b4 c5 | d5/2 c5/4 | b4 g#4@2 b4 | a4/2.@1)', 'a2/4@5 e3@2 a3@1 | a2 e3 a3 | d3@5 f3 a3 | e3@5 g#3 b3 | a2 e3 a3 | d3 f3 a3 | e3@5 b3@1 d3 | [a2 e3]/2.') },
@@ -57,9 +58,10 @@ export const UNITS_2: Unit[] = [
         steps: [
           { t: 'text', title: 'Mehr Bes', body: '**d-Moll** gehört zu F-Dur (ein B), **g-Moll** zu B-Dur (B und Es). In beiden kommt der erhöhte siebte Ton als Vorzeichen dazu: **Cis** in d-Moll, **Fis** in g-Moll.\n\nLass die Hand in g-Moll weiter in die Tasten hineinrutschen. Lange Finger auf schwarze, kurze auf weiße Tasten.' },
           { t: 'play', title: 'd-Moll harmonisch', piece: scaleExercise('Dm', { harmonic: true, tempo: 69 }) },
+          { t: 'play', title: 'g-Moll harmonisch', piece: scaleExercise('Gm', { harmonic: true, tempo: 66 }) },
+          { t: 'play', depth: 2, title: 'Dreiklang in d-Moll', piece: arpeggioExercise('Dm') },
           { t: 'play', title: 'Menuett g-Moll, Takte 1 bis 8', body: 'Fingersatz zum Start: rechts 5-4-3, dann 4-1-1.', piece: 'petzold-gm', bars: [0, 7], tempo: 65 },
           { t: 'play', depth: 2, title: 'Takte 9 bis 16', piece: 'petzold-gm', bars: [8, 15], tempo: 65 },
-          { t: 'play', depth: 2, title: 'g-Moll harmonisch', piece: scaleExercise('Gm', { harmonic: true, tempo: 66 }) },
           { t: 'play', depth: 3, title: 'Vertiefung: Menuett vollständig', body: 'Spiel es anschließend direkt nach dem G-Dur-Menuett und dann noch einmal das erste. So wurde es im Barock gemacht.', piece: 'petzold-gm' },
         ],
       },
@@ -71,7 +73,7 @@ export const UNITS_2: Unit[] = [
           { t: 'play', title: 'Takte 1 bis 16', piece: 'tschaikowski-lied', bars: [0, 16], tempo: 75 },
           { t: 'play', depth: 2, title: 'Mittelteil: Staccato-Bass', body: 'Ein klarer Kontrast: links federnd kurz, rechts weiter gesanglich.', piece: 'tschaikowski-lied', bars: [17, 24], tempo: 70 },
           { t: 'play', depth: 3, title: 'Vertiefung: Das ganze Stück', piece: 'tschaikowski-lied' },
-          { t: 'quiz', depth: 2, title: 'Kapitel-Check', qs: [
+          { t: 'quiz', depth: 2, title: 'Was ist hängen geblieben?', qs: [
             { q: 'Was ist der Leitton in a-Moll?', a: ['G', 'Gis', 'As'], c: 1 },
             { q: 'Wann trittst du beim Nachtreten das Pedal?', a: ['Vor dem Akkord', 'Kurz nach dem Akkord', 'Gleichzeitig mit dem Akkord'], c: 1 },
             { q: 'Welche Dur-Tonart gehört zu a-Moll?', a: ['A-Dur', 'C-Dur', 'G-Dur'], c: 1 },
@@ -231,7 +233,7 @@ export const UNITS_2: Unit[] = [
           { t: 'play', title: 'Takte 1 bis 8', piece: 'entertainer', bars: [0, 8], tempo: 60 },
           { t: 'play', depth: 2, title: 'Das ganze Thema', piece: 'entertainer', tempo: 75 },
           { t: 'drill', depth: 3, title: 'Vertiefung: Ragtime-Rhythmen', kind: 'rhythm', cfg: { time: [4, 4], tempo: 112, patterns: ['8 4 8 4 8 8~', '8 8 8 8~8 8 4', '8 4 8 2'].map((p) => p.replace(/~$/, '')) } },
-          { t: 'quiz', depth: 2, title: 'Kapitel-Check', qs: [
+          { t: 'quiz', depth: 2, title: 'Was ist hängen geblieben?', qs: [
             { q: 'Welche Töne enthält ein Shell Voicing?', a: ['Grundton und Quinte', 'Terz und Septime', 'Alle vier Töne'], c: 1 },
             { q: 'Wie heißt die ii–V–I-Verbindung in C-Dur?', a: ['Dm7–G7–Cmaj7', 'Em7–A7–Cmaj7', 'F7–G7–C7'], c: 0 },
             { q: 'Was ist die Blue Note in C?', a: ['Fis', 'E', 'A'], c: 0 },
@@ -319,7 +321,7 @@ export const UNITS_2: Unit[] = [
           { t: 'play', depth: 2, title: 'Exposition im Ganzen', piece: 'clementi', bars: [0, 14], tempo: 65 },
           { t: 'play', depth: 3, title: 'Vertiefung: Durchführung', piece: 'clementi', bars: [15, 22], tempo: 55 },
           { t: 'play', depth: 3, title: 'Vertiefung: Reprise', piece: 'clementi', bars: [23, 37], tempo: 55 },
-          { t: 'quiz', depth: 2, title: 'Kapitel-Check', qs: [
+          { t: 'quiz', depth: 2, title: 'Was ist hängen geblieben?', qs: [
             { q: 'Was ist eine Reprise?', a: ['Die Wiederkehr des Themas', 'Ein langsamer Satz', 'Ein Fingersatz'], c: 0 },
             { q: 'Wie lernst du Bachs Präludium am schnellsten?', a: ['Ton für Ton', 'Als Folge von Akkordgriffen', 'Nur nach Gehör'], c: 1 },
             { q: 'Was hilft bei schnellen Läufen?', a: ['Finger hoch heben', 'Handgelenk festhalten', 'Kleine Bewegungen nah an der Taste'], c: 2 },

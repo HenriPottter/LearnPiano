@@ -195,7 +195,8 @@ export function parseScore(def: PieceDef): Score {
     })
     pos += len
   }
-  const hands: Hand[] = lh ? ['R', 'L'] : ['R']
+  // Hat die rechte Hand nur Pausen, bleibt allein das Basssystem stehen
+  const hands: Hand[] = !lh ? ['R'] : bars.some((b) => b.R.some((v) => v.els.some((e) => e.pitches.length))) ? ['R', 'L'] : ['L']
   const events: NoteEvent[] = []
   let id = 0
   for (const hand of hands) {

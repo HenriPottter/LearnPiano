@@ -11,11 +11,21 @@ export interface KeyFig {
 
 export interface Question { q: string; a: string[]; c: number; why?: string }
 
-export interface NotesCfg { clef: 'treble' | 'bass' | 'both'; from: number; to: number; black?: boolean; count?: number }
+export interface NotesCfg {
+  clef: 'treble' | 'bass' | 'both'
+  from: number
+  to: number
+  black?: boolean
+  count?: number
+  /** Bedenkzeit je Note in Sekunden, nur im Test */
+  limit?: number
+}
 export interface RhythmCfg { time: [number, number]; tempo: number; patterns: string[]; swing?: boolean }
 export type EarMode = 'direction' | 'steps' | 'majmin' | 'intervals' | 'sevenths' | 'function'
 export interface EarCfg { mode: EarMode; count?: number }
 export interface ChordsCfg { names: string[]; inversions?: boolean; count?: number }
+/** Anschlag: laut gegen leise, anschwellen, drei Stärken */
+export interface DynCfg { mode: 'contrast' | 'swell' | 'levels'; rounds?: number }
 export interface JamDef {
   chords: string[]
   style: 'pop' | 'ballad' | 'blues' | 'swing'
@@ -36,6 +46,8 @@ export type Step = { depth?: Depth } & (
   | { t: 'drill'; title: string; body?: string; kind: 'rhythm'; cfg: RhythmCfg }
   | { t: 'drill'; title: string; body?: string; kind: 'ear'; cfg: EarCfg }
   | { t: 'drill'; title: string; body?: string; kind: 'chords'; cfg: ChordsCfg }
+  | { t: 'drill'; title: string; body?: string; kind: 'dynamics'; cfg: DynCfg }
+  | { t: 'pick'; title: string; body?: string; ids: string[]; tempo?: number }
   | { t: 'jam'; title: string; body: string; jam: JamDef }
   | { t: 'check'; title: string; body?: string; items: string[] }
 )

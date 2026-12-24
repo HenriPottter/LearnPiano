@@ -1,5 +1,5 @@
 import { ex, exL, type Unit } from './types.ts'
-import { scaleExercise, progression } from '../music/generate.ts'
+import { arpeggioExercise, scaleExercise, progression } from '../music/generate.ts'
 
 const C5 = { from: 60, to: 72 }
 
@@ -127,7 +127,7 @@ export const UNITS_1: Unit[] = [
         steps: [
           { t: 'play', title: 'Die linke Hand allein', body: 'Nur Grundton C und Quinte G. Sag beim Spielen den Tonnamen mit.', piece: 'haenschen-2', hands: 'L' },
           { t: 'play', title: 'Hänschen klein – beide Hände', body: 'Beginne im Übungsmodus. Erst wenn du ohne Stocken durchkommst, wechselst du in den Tempo-Modus.', piece: 'haenschen-2' },
-          { t: 'quiz', depth: 2, title: 'Kapitel-Check', qs: [
+          { t: 'quiz', depth: 2, title: 'Was ist hängen geblieben?', qs: [
             { q: 'Welche Linie umschließen die Punkte des Bassschlüssels?', a: ['Die F-Linie', 'Die G-Linie', 'Die C-Linie'], c: 0 },
             { q: 'Zwei Noten stehen genau untereinander. Sie werden …', a: ['nacheinander gespielt', 'gleichzeitig gespielt'], c: 1 },
             { q: 'Was passiert bei einem Kanon?', a: ['Alle spielen gleichzeitig dasselbe', 'Dieselbe Melodie setzt versetzt ein', 'Es gibt keine Melodie'], c: 1 },
@@ -285,7 +285,7 @@ export const UNITS_1: Unit[] = [
           { t: 'drill', title: 'Symbole lesen', kind: 'chords', cfg: { names: ['C', 'Am', 'F', 'G', 'Dm', 'Em', 'G7'], count: 10 } },
           { t: 'play', depth: 2, title: 'Mit Viertelpuls', piece: progression('lead-2', 'Viertelpuls', 'C', ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'C'], 'pop', 76) },
           { t: 'jam', depth: 3, title: 'Vertiefung: Melodie erfinden', body: 'Spiel über die Akkordfolge eine eigene Melodie. Die markierten Tasten passen immer. Wiederhole eine gute Idee, bevor du die nächste suchst.', jam: { chords: ['C', 'Am', 'F', 'G'], style: 'pop', tempo: 84, scale: [0, 2, 4, 7, 9], scaleName: 'C-Dur-Pentatonik', root: 0 } },
-          { t: 'quiz', depth: 2, title: 'Kapitel-Check', qs: [
+          { t: 'quiz', depth: 2, title: 'Was ist hängen geblieben?', qs: [
             { q: 'Was bedeutet „Am“?', a: ['A-Dur', 'a-Moll', 'As-Dur'], c: 1 },
             { q: 'Was spielt links beim einfachsten Leadsheet-Rezept?', a: ['Den Grundton', 'Die Melodie', 'Nichts'], c: 0 },
             { q: 'Welcher Akkord zieht am stärksten nach C zurück?', a: ['F', 'G7', 'Am'], c: 1 },
@@ -313,6 +313,7 @@ export const UNITS_1: Unit[] = [
         steps: [
           { t: 'play', title: 'Gegenbewegung', body: 'Der leichteste Weg: Beide Daumen starten auf demselben C und beide Hände haben denselben Fingersatz.', piece: scaleExercise('C', { contrary: true, tempo: 72 }) },
           { t: 'play', title: 'Parallel', body: 'Jetzt setzen die Daumen zu verschiedenen Zeiten unter. Merke: Der **dritte Finger** beider Hände trifft sich auf E und A.', piece: scaleExercise('C', { hands: 'both', tempo: 72 }) },
+          { t: 'play', title: 'Der Dreiklang dazu', body: 'Töne eins, drei, fünf und acht der Tonleiter, einer nach dem anderen. Rechts 1-2-3-5, links 5-3-2-1.', piece: arpeggioExercise('C') },
           { t: 'drill', depth: 2, title: 'Noten bis zum hohen C', kind: 'notes', cfg: { clef: 'treble', from: 60, to: 76, count: 16 } },
           { t: 'play', depth: 2, title: 'Tonleiter im Lied', piece: ex('Treppenlied', 'C', [4, 4], 88, 'c4/4@1 d4 e4 f4@1 | g4 a4 b4 c5@5 | b4/2@4 g4@2 | c5/1@5 | c5/4 b4 a4 g4 | f4@1 e4@3 d4 e4 | d4/2@2 b3@1 | c4/1@2', '[c3 e3]/1@5.3 | [c3 e3] | [b2 g3]@5.1 | [c3 g3] | [c3 g3] | [c3 a3]@5.1 | [b2 g3] | [c3 g3]', { chords: 'C | C | G | C | C | F | G | C' }) },
           { t: 'text', depth: 3, title: 'Vertiefung: So übst du Tonleitern', body: 'Fünf Minuten am Tag reichen, wenn du wechselst:\n\n- **Rhythmus:** lang-kurz, dann kurz-lang\n- **Dynamik:** aufwärts lauter, abwärts leiser\n- **Artikulation:** eine Hand legato, die andere staccato\n- **Gruppen:** nur bis zum Daumen, stoppen, weiter\n\nSo trainierst du Kontrolle statt bloßer Wiederholung.' },
@@ -324,6 +325,7 @@ export const UNITS_1: Unit[] = [
         steps: [
           { t: 'text', title: 'Ein Kreuz: Fis', body: 'Beginnst du das Dur-Muster auf G, brauchst du **Fis** statt F. Darum steht am Anfang jeder Zeile ein Kreuz auf der F-Linie: Das ist die **Tonart** G-Dur.\n\nVon jetzt an heißt jede Note auf F automatisch Fis, ohne dass ein Zeichen davorsteht.', kb: { from: 55, to: 67, keys: [55, 57, 59, 60, 62, 64, 66, 67].map((m, i) => ({ m, finger: [1, 2, 3, 1, 2, 3, 4, 5][i] })) } },
           { t: 'play', title: 'G-Dur-Tonleiter', piece: scaleExercise('G', { hands: 'both', tempo: 72 }) },
+          { t: 'play', title: 'G-Dur-Dreiklang', body: 'Nur weiße Tasten: G, H und D.', piece: arpeggioExercise('G') },
           { t: 'play', title: 'Amazing Grace', body: 'Links weite Griffe: Lass den fünften Finger los, bevor du den Daumen spannst.', piece: 'amazing-grace' },
           { t: 'play', depth: 2, title: 'Akkorde in G-Dur', piece: progression('g-akk', 'Akkorde in G', 'G', ['G', 'C', 'G', 'D', 'Em', 'C', 'D7', 'G'], 'half', 72) },
           { t: 'drill', depth: 3, title: 'Vertiefung: Welche Stufe klingt?', body: 'Du hörst zuerst den Grundakkord, dann einen zweiten. Ist es wieder die Eins, die Vier oder die Fünf?', kind: 'ear', cfg: { mode: 'function', count: 8 } },
@@ -335,8 +337,9 @@ export const UNITS_1: Unit[] = [
         steps: [
           { t: 'text', title: 'Ein B: der Ton B', body: 'F-Dur braucht ein **B** statt H. Und es gibt eine Besonderheit beim Fingersatz: Rechts spielst du **1-2-3-4**, dann den Daumen auf C. Der Daumen mag keine schwarzen Tasten.\n\nLinks bleibt alles wie in C-Dur.', kb: { from: 65, to: 77, keys: [65, 67, 69, 70, 72, 74, 76, 77].map((m, i) => ({ m, finger: [1, 2, 3, 4, 1, 2, 3, 4][i] })) } },
           { t: 'play', title: 'F-Dur-Tonleiter', piece: scaleExercise('F', { hands: 'both', tempo: 69 }) },
+          { t: 'play', title: 'F-Dur-Dreiklang', body: 'F, A und C. Das B kommt im Dreiklang nicht vor.', piece: arpeggioExercise('F') },
           { t: 'play', title: 'Der Mond ist aufgegangen', body: 'Hier geht der Bass eigene Wege, fast wie eine zweite Melodie. Übe ihn erst allein und sing die Oberstimme dazu.', piece: 'mond' },
-          { t: 'play', depth: 2, title: 'O Tannenbaum', body: 'Der Walzerbass aus Kapitel 4, jetzt in F-Dur.', piece: 'tannenbaum' },
+          { t: 'play', depth: 2, title: 'O Tannenbaum', body: 'Links Walzerbass: ein tiefer Ton auf eins, danach zwei leichte Akkorde.', piece: 'tannenbaum' },
           { t: 'play', depth: 3, title: 'Vertiefung: Auld Lang Syne', piece: 'auld-lang' },
           { t: 'quiz', depth: 3, title: 'Vertiefung: Tonarten', qs: [
             { q: 'Welches Vorzeichen hat G-Dur?', a: ['Fis', 'B', 'Cis'], c: 0 },
@@ -359,7 +362,7 @@ export const UNITS_1: Unit[] = [
       {
         id: 'u5-6', title: 'Menuett in G, Teil 1', goal: 'Du spielst die erste Hälfte des berühmten Menuetts.',
         steps: [
-          { t: 'text', title: 'Ein Klassiker aus Bachs Haushalt', body: 'Dieses Menuett steht im **Notenbüchlein für Anna Magdalena Bach** von 1725. Lange hielt man es für ein Werk Bachs, tatsächlich stammt es von **Christian Petzold**.\n\nEs ist das erste Originalstück im Kurs. Die Hände sind jetzt gleichberechtigt. Spiel Viertel leicht abgesetzt, Achtel gebunden.\n\nFingersatz zum Start: rechts D mit 5, dann G-A-H-C mit 1-2-3-4.' },
+          { t: 'text', title: 'Ein Klassiker aus Bachs Haushalt', body: 'Dieses Menuett steht im **Notenbüchlein für Anna Magdalena Bach** von 1725. Lange hielt man es für ein Werk Bachs, tatsächlich stammt es von **Christian Petzold**.\n\nEs ist ein Originalstück, nichts daran ist vereinfacht. Die Hände sind gleichberechtigt. Spiel Viertel leicht abgesetzt, Achtel gebunden.\n\nFingersatz zum Start: rechts D mit 5, dann G-A-H-C mit 1-2-3-4.' },
           { t: 'play', title: 'Takte 1 bis 8, rechts', piece: 'petzold-g', bars: [0, 7], hands: 'R', tempo: 70 },
           { t: 'play', title: 'Takte 1 bis 8, zusammen', piece: 'petzold-g', bars: [0, 7], tempo: 65 },
           { t: 'play', depth: 2, title: 'Takte 9 bis 16', piece: 'petzold-g', bars: [8, 15], tempo: 65 },

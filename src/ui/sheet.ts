@@ -81,6 +81,8 @@ export class Sheet {
     const W = Math.max(280, this.root.clientWidth - 8)
     const width = W / zoom
     const two = score.hands.length === 2
+    // Oberes und unteres System; bei einer Hand dasselbe
+    const [hi, lo] = two ? (['R', 'L'] as const) : [score.hands[0], score.hands[0]]
     const { def } = score
     const div = document.createElement('div')
     this.host.replaceChildren(div)
@@ -181,9 +183,10 @@ export class Sheet {
 
     const maxOf = (h: Hand) => Math.max(...score.events.filter((e) => e.hand === h).map((e) => e.midi), h === 'R' ? 77 : 57)
     const minOf = (h: Hand) => Math.min(...score.events.filter((e) => e.hand === h).map((e) => e.midi), h === 'R' ? 64 : 43)
-    const above = 26 + Math.max(0, (maxOf('R') - 77) * 3) + (o.fingers ? 21 : 0) + (o.chords && def.chords ? (o.fingers ? 30 : 18) : 0)
+    const [highest, lowest] = [hi === 'R' ? 77 : 57, lo === 'R' ? 64 : 43]
+    const above = 26 + Math.max(0, (maxOf(hi) - highest) * 3) + (o.fingers ? 21 : 0) + (o.chords && def.chords ? (o.fingers ? 30 : 18) : 0)
     const gap = 60 + (o.names && o.fingers ? 14 : 0) + Math.max(0, (64 - minOf('R')) * 2.6) + (two ? Math.max(0, (maxOf('L') - 57) * 2.6) : 0) + (o.names ? 14 : 0)
-    const below = 26 + Math.max(0, ((two ? 43 : 64) - minOf(two ? 'L' : 'R')) * 3) + (o.names ? 16 : 0) + (o.fingers && two && !o.names ? 12 : 0)
+    const below = 26 + Math.max(0, (lowest - minOf(lo)) * 3) + (o.names ? 16 : 0) + (o.fingers && lo === 'L' && !o.names ? 12 : 0)
     const sysH = above + 40 + (two ? gap + 40 : 0) + below
     const totalH = lines.length * sysH + 6
     renderer.resize(W, totalH * zoom)
@@ -228,7 +231,7 @@ export class Sheet {
           st.setContext(ctx)
           return st
         }
-        const top = mk(y0, 'treble')
+        const top = mk(y0, hi === 'R' ? 'treble' : 'bass')
         const bot = two ? mk(y0 + 40 + gap, 'bass') : null
         if (bot) {
           const sx = Math.max(top.getNoteStartX(), bot.getNoteStartX())
@@ -247,7 +250,7 @@ export class Sheet {
         const inner = top.getNoteEndX() - top.getNoteStartX() - 12
         b.fmt.format(b.voices, inner)
         b.byHand.R.forEach((v) => v.setStave(top).draw(ctx, top))
-        if (bot) b.byHand.L.forEach((v) => v.setStave(bot).draw(ctx, bot))
+        b.byHand.L.forEach((v) => v.setStave(bot ?? top).draw(ctx, bot ?? top))
         b.beams.forEach((x) => x.setContext(ctx).draw())
         b.tups.forEach((x) => x.setContext(ctx).draw())
         this.boxes.push({ x: xPos * zoom, w: w * zoom, sys: si })
@@ -265,7 +268,7 @@ export class Sheet {
             const hs = g ? [...g.querySelectorAll('.vf-notehead')] : []
             el.pitches.forEach((_, pi) => { if (!hs[pi]) return; if (ref.split('.')[1] === 'L') hs[pi].classList.add('left'); this.heads.set(`${ref}.${pi}`, [hs[pi]]) })
             if (o.names) {
-              const st = hand === 'R' ? top : bot!
+              const st = hand === hi ? top : bot!
               const ys = n.getYs()
               const base = Math.max(st.getYForLine(4) + 15, Math.max(...ys) + 17, n.getStemDirection() === -1 && el.base > 1 ? n.getStemExtents().topY + 11 : 0)
               const tied = this.isTiedInto(score, el, hand)
@@ -281,7 +284,7 @@ export class Sheet {
             const near = [...at.entries()].filter(([t]) => t >= c.tick - 2).sort((p, q) => p[0] - q[0])[0]
             const frac = (c.tick - bar.start) / bar.len
             const nx = top.getNoteStartX() + frac * (top.getNoteEndX() - top.getNoteStartX())
-            text(near && near[0] - c.tick < 3 ? near[1] - 6 : nx, y0 - (o.fingers ? 40 : 16) - Math.max(0, (maxOf('R') - 79) * 2.6), chordLabel(c.name, o.sys), 'sheet-chord')
+            text(near && near[0] - c.tick < 3 ? near[1] - 6 : nx, y0 - (o.fingers ? 40 : 16) - Math.max(0, (maxOf(hi) - highest - 2) * 2.6), chordLabel(c.name, o.sys), 'sheet-chord')
           }
         }
         for (const [tick, x] of at) this.xs.push({ tick, x: x * zoom, sys: si })
