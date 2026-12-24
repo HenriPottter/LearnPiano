@@ -207,9 +207,9 @@ export function TopicRun({ id, depths, start = 0, part, onStep, onFinish, onExit
   return (
     <div class="finished big" role="status">
       <h1>{topic.title} geschafft</h1>
-      <Saite w={stars as Weight} live={stars === 3} style={{ width: `${Math.max(10, avg ?? 100)}%` }} />
+      <Saite w={(avg === null ? 1 : stars) as Weight} live={avg !== null && stars === 3} style={{ width: `${Math.max(10, avg ?? 100)}%` }} />
       <p>{topic.goal}</p>
-      <p class="muted">{stars === 3 ? 'Das klingt schon richtig sicher.' : 'Wenn es sich noch wackelig anfühlt, nimm das Thema beim nächsten Mal noch einmal dran.'}</p>
+      <p class="muted">{avg === null ? 'Hier wurde nichts gemessen. Du entscheidest, ob es schon sitzt.' : stars === 3 ? 'Das klingt schon richtig sicher.' : 'Wenn es sich noch wackelig anfühlt, nimm das Thema beim nächsten Mal noch einmal dran.'}</p>
       <Foot>
         <button type="button" class={`btn${stars < 2 ? ' primary' : ''}`} onClick={() => save(true)}><Icon n="redo" s={20} />Nächstes Mal wiederholen</button>
         <button type="button" class={`btn${stars >= 2 ? ' primary' : ''}`} onClick={() => save(false)}>Sitzt, weitergehen<Icon n="next" s={20} /></button>

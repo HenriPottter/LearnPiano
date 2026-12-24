@@ -8,13 +8,17 @@ import { Player, type PlayMode, type Result } from '../practice/player.ts'
 import { setSettings, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
-import { Lauschsaite } from './saite.tsx'
+import { Lauschsaite, Saite, type Weight } from './saite.tsx'
 import { Icon, Md, Modal, Seg, Stars, Stepper, Switch, useMic, useWakeLock } from './kit.tsx'
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
 
 type HandSel = 'R' | 'L' | 'both'
 const RATE: [number, string, string][] = [[1, 'Holprig', 'Viele Stellen waren unsicher'], [2, 'Geht so', 'Mit kleinen Fehlern durchgekommen'], [3, 'Sitzt', 'Flüssig und sicher']]
+/** Selbsteinschätzung: Je sicherer es war, desto dicker die Saite */
+const Rate = ({ onPick }: { onPick: (n: number) => void }) => (
+  <div class="rate">{RATE.map(([n, t, d]) => <button type="button" class="card-btn" onClick={() => onPick(n)}><b>{t}</b><Stars n={n} /><small>{d}</small><Saite w={n as Weight} /></button>)}</div>
+)
 /** Punkte im Test bei Selbsteinschätzung */
 const SELF = [0, 45, 75, 100]
 /** Zwei Sterne reichen immer für 80 Punkte, sonst zählen Treffer zu 70 und Takt zu 30 Prozent */
@@ -306,7 +310,7 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
             <>
               <h3>Wie lief es?</h3>
               {micOn && <p class="muted">Ich habe dich kaum gehört. Schätz dich selbst ein.</p>}
-              <div class="rate">{RATE.map(([n, t, d]) => <button type="button" class="card-btn" onClick={() => { done(result, n); if (n > 1) chime() }}><Stars n={n} /><b>{t}</b><small>{d}</small></button>)}</div>
+              <Rate onPick={(n) => { done(result, n); if (n > 1) chime() }} />
             </>
           ) : (
             <>
@@ -444,7 +448,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
             <>
               <h3>Wie lief es?</h3>
               {micOn && <p class="muted">Ich habe dich kaum gehört. Schätz dich selbst ein.</p>}
-              <div class="rate">{RATE.map(([n, t, d]) => <button type="button" class="card-btn" onClick={() => rate({ ...res.r, selfRate: true }, n)}><Stars n={n} /><b>{t}</b><small>{d}</small></button>)}</div>
+              <Rate onPick={(n) => rate({ ...res.r, selfRate: true }, n)} />
             </>
           ) : (
             <>
