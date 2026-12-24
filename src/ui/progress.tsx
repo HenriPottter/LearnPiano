@@ -4,7 +4,7 @@ import { SKILL_IDS, TOP } from '../content/skills.ts'
 import { BADGES, levelOf, levelTitle, liveStreak } from '../state/game.ts'
 import { MODES } from '../state/session.ts'
 import { addDays, dayKey, useStore } from '../state/store.ts'
-import { Seg, plural } from './kit.tsx'
+import { Seg, plural, useWidth } from './kit.tsx'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 
 const DOW = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
@@ -21,10 +21,13 @@ function Minutes({ days }: { days: number }) {
   const max = Math.max(goal * 1.25, ...data.map((d) => d.v), 20)
   const step = max > 90 ? 30 : max > 45 ? 15 : 10
   const top = Math.ceil(max / step) * step
-  const W = 1000
-  const H = 300
-  const L = 34
-  const R = 84
+  // In echten Bildpunkten gezeichnet, damit die Beschriftung auf jedem Gerät gleich groß bleibt
+  const [ref, w] = useWidth<HTMLElement>()
+  const W = Math.max(280, w || 1000)
+  const wide = W > 620
+  const H = wide ? 300 : 250
+  const L = 28
+  const R = wide ? 84 : 52
   const T = 30
   const y = (v: number) => T + (H - T - 26) * (v / top)
   const slot = (W - L - R) / days
@@ -32,11 +35,11 @@ function Minutes({ days }: { days: number }) {
   const total = data.reduce((a, b) => a + b.v, 0)
   const most = data.reduce((a, b) => (b.v > a.v ? b : a))
   return (
-    <figure class="chart">
+    <figure class={`chart${wide ? '' : ' slim'}`} ref={ref}>
       <figcaption>{cur ? <><b>{plural(cur.v, 'Minute', 'Minuten')}</b> am {long(cur.k)}</> : <><b>{plural(total, 'Minute', 'Minuten')}</b> in {days} Tagen</>}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Übungsminuten der letzten ${days} Tage, insgesamt ${total}`} onPointerLeave={() => setSel(null)}>
         {Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step).map((v) => <g><line class={v ? 'grid' : 'pinblock'} x1={L} x2={W - R} y1={y(v)} y2={y(v)} />{v > 0 && <text class="ax" x={L - 8} y={y(v) + 4} text-anchor="end">{v}</text>}</g>)}
-        <line class="ref" x1={L} x2={W - R} y1={y(goal)} y2={y(goal)} /><text class="ax" x={W - R + 6} y={y(goal) + 4}>Ziel {goal} Min.</text>
+        <line class="ref" x1={L} x2={W - R} y1={y(goal)} y2={y(goal)} /><text class="ax" x={W - R + 6} y={y(goal) + 4}>Ziel {goal}{wide ? ' Min.' : ''}</text>
         {data.map((d, i) => {
           const x = L + slot * i + slot / 2
           const now = d.k === today

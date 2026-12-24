@@ -125,7 +125,7 @@ export function SessionScreen() {
         <button type="button" class="icon-btn" aria-label="Lektion pausieren oder beenden" onClick={() => setLeave(true)}><Icon n="x" /></button>
         <ol class="s-blocks">{run.blocks.map((x, i) => <li style={{ flexGrow: x.minutes }} class={i < run.index ? 'done' : i === run.index ? 'on' : ''} aria-current={i === run.index ? 'step' : undefined}><span>{blockName(x)}</span><Saite w={i < run.index ? 2 : i === run.index ? 1 : 0} live={i === run.index} /></li>)}</ol>
         <span class="s-time num" title="Übungszeit"><b>{Math.floor(run.seconds / 60)}</b> / {m.minutes} Min.</span>
-        <button type="button" class="btn small ghost" onClick={() => advance(false)}>{last ? 'Abschließen' : 'Abschnitt überspringen'}</button>
+        <button type="button" class="btn small ghost s-skip" aria-label={last ? 'Abschließen' : 'Abschnitt überspringen'} onClick={() => advance(false)}><span>{last ? 'Abschließen' : 'Abschnitt überspringen'}</span><Icon n={last ? 'check' : 'skip'} /></button>
       </header>
       {over && <div class="note"><Icon n="clock" s={20} /><span>Deine {m.minutes} Minuten sind um. Du kannst jetzt abschließen oder in Ruhe weitermachen.</span><button type="button" class="btn small" onClick={() => finish(false)}>Abschließen</button><button type="button" class="icon-btn" aria-label="Hinweis schließen" onClick={() => setLate(true)}><Icon n="x" s={20} /></button></div>}
       <BlockView key={`${run.startedAt}-${run.index}`} b={b} run={run} onDone={() => advance(true)} />

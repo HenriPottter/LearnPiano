@@ -1,8 +1,24 @@
-import type { ComponentChildren, JSX } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import type { ComponentChildren, JSX, RefObject } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { acquireMic, micState, onMicState, type MicState } from '../audio/mic.ts'
 import { unlock } from '../audio/engine.ts'
 import { useStore } from '../state/store.ts'
+
+/** Tatsächliche Breite eines Elements, für Zeichnungen in echten Bildpunkten */
+export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
+  const ref = useRef<T>(null)
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const on = () => setW(el.clientWidth)
+    const ro = new ResizeObserver(on)
+    ro.observe(el)
+    on()
+    return () => ro.disconnect()
+  }, [])
+  return [ref, w]
+}
 
 const P: Record<string, string> = {
   home: 'M4 11.5 12 5l8 6.5V20h-5.5v-5h-5v5H4z',
@@ -22,6 +38,7 @@ const P: Record<string, string> = {
   clock: 'M12 4.500a7.500 7.500 0 1 0 0 15 7.500 7.500 0 0 0 0-15zM12 8v4.300l3 1.800', plus: 'M12 6v12M6 12h12', minus: 'M6 12h12',
   drum: 'M5 9c0-1.700 3.100-3 7-3s7 1.300 7 3-3.100 3-7 3-7-1.300-7-3zM5 9v7c0 1.700 3.100 3 7 3s7-1.300 7-3V9', note: 'M9 17.500V6l9-1.800v11.300M9 17.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM18 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z',
   chord: 'M5 5h14v14H5zM9.700 5v8M14.300 5v8M8 13h3.300M12.700 13H16', wave: 'M4 12h2l2-5 3 11 3-13 2.500 9 1.500-2h2', lock: 'M7 11V8.500a5 5 0 0 1 10 0V11M5.500 11h13v8.500h-13z',
+  skip: 'M6 5.500 14 12l-8 6.500zM18 5.500v13',
   star: 'M12 4.500l2.300 4.800 5.200.7-3.800 3.700.9 5.300L12 16.500 7.400 19l.9-5.300L4.500 10l5.200-.7z', search: 'M10.500 5a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11zM14.700 14.700 19.500 19.500', redo: 'M18.500 12a6.500 6.500 0 1 1-2-4.700L18.500 9M18.500 5v4h-4',
   shield: 'M12 4l6.500 2.500v5c0 4-2.700 6.800-6.500 8.500-3.800-1.700-6.500-4.500-6.500-8.500v-5z', list: 'M8 7h11M8 12h11M8 17h11M4.500 7h.01M4.500 12h.01M4.500 17h.01',
 }

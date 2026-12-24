@@ -20,7 +20,7 @@ interface Skill { id: SkillId; level: number; /** Kreis vorher und nachher, 0..1
 interface Note { /** Index der Kompetenz */ s: number; /** 0..8 von der untersten Linie */ step: number; hand: 'R' | 'L' | 'n'; midi: number }
 interface Pin extends Skill { i: number; x: number; y: number; R: number; W: number; k: number; pts: number[][]; len: number[]; L: number; count: number }
 interface Flying extends Note { x0: number; y0: number; /** Anteil des Kreises, an dem die Note landet */ a: number; land: number }
-export interface Scene { W: number; H: number; xb: number; g: number; pins: Pin[]; notes: Flying[]; v: number; end: number; lines: number[]; slots: number[]; pad: number }
+export interface Scene { W: number; H: number; xb: number; g: number; pins: Pin[]; notes: Flying[]; v: number; end: number; lines: number[]; slots: number[]; pad: number; /** Beschriftung kleiner, Testknopf daneben statt darunter, dritte Zeile weglassen */ tight: boolean; beside: boolean; bare: boolean }
 
 const DIA = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]
 /** Lage im Notensystem, in den sichtbaren Bereich geklappt */
@@ -49,23 +49,29 @@ export function layout(W: number, H: number, gained: Gained[]): Scene {
   const skills: Skill[] = gained.map((g) => ({ id: g.skill, level: g.level, p0: g.from / 100, p1: g.to / 100, ...ring(g.level), cu: isCopper(g.level), dbl: isDouble(g.level) }))
   const list = flight(gained)
   const n = skills.length
-  const wide = W > H && W >= 760
+  const wide = W > H
   const phone = W < 600
   const top = wide ? 18 : phone ? 118 : 170
-  const bottom = wide ? 18 : 92
+  const rough = (H - top - (wide ? 18 : 92)) / n
+  const tight = wide ? rough < 116 : phone
+  const beside = wide && rough < 140
+  // Rechts unten liegt der Weiter-Knopf: Die letzte Beschriftung endet darüber
+  const half = (tight ? 36 : 44) + (gained[n - 1].to >= 100 && !beside ? 24 : 0)
+  const bottom = wide ? Math.max(18, H - top - ((H - (H > 700 ? 94 : 72) - half - top) * n) / (n - 0.5)) : 92
   const avail = H - top - bottom
   const gap = avail / n
   const maxR = Math.max(...skills.map((s) => s.r + s.w / 2)) + 6
   const k = Math.min(wide ? 1.35 : 0.95, (gap - 10) / (2 * maxR), (W * (phone ? 0.125 : 0.2)) / maxR)
   const xb = W * (wide ? 0.37 : phone ? 0.17 : 0.24)
-  const px = W * (wide ? 0.665 : phone ? 0.4 : 0.48)
-  const stag = wide ? W * 0.05 : 0
+  const px = W * (wide ? (n > 3 ? 0.6 : 0.665) : phone ? 0.4 : 0.48)
+  const stag = wide && W >= 760 ? W * (W < 900 ? 0.03 : 0.05) : 0
   const g = Math.min(28, gap * 0.3, phone ? 18 : 99)
   const yc = top + avail / 2
   const slots = n === 1 ? [2] : n === 2 ? [1, 3] : n === 3 ? [0, 2, 4] : n === 4 ? [0, 1, 3, 4] : Array.from({ length: n }, (_, i) => i * (4 / Math.max(4, n - 1)) * (n > 5 ? 1.25 : 1) - (n > 5 ? 0.5 : 0))
   const lineY = (slot: number) => yc + (slot - 2) * g
   const pins = skills.map((s, i): Pin => {
-    const x = px + (n > 2 ? (i % 2 ? stag : -stag * 0.4) : 0)
+    // Leicht versetzt, die äußeren Kreise näher am Notensystem: So kreuzen sich die Saiten nicht
+    const x = px + (n > 2 ? (Math.min(i, n - 1 - i) % 2 ? stag : -stag * 0.4) : 0)
     const y = top + (i + 0.5) * gap
     const R = s.r * k
     const y0 = lineY(slots[i])
@@ -95,7 +101,7 @@ export function layout(W: number, H: number, gained: Gained[]): Scene {
   })
   notes.sort((a, b) => a.land - b.land)
   const last = notes.length ? Math.max(1, notes[notes.length - 1].land) : 0
-  return { W, H, xb, g, pins, notes, v, end: last + (pins.some((p) => p.p1 >= 1) ? 1.1 : 0.5), lines: [0, 1, 2, 3, 4].map(lineY), slots, pad: phone ? 10 : 18 }
+  return { W, H, xb, g, pins, notes, v, end: last + (pins.some((p) => p.p1 >= 1) ? 1.1 : 0.5), lines: [0, 1, 2, 3, 4].map(lineY), slots, pad: tight ? 10 : 18, tight, beside, bare: gap < 62 }
 }
 
 const along = (p: Pin, s: number) => {
@@ -296,11 +302,10 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
   }, [ready])
 
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)
-  const tight = !!L && (size[1] / gained.length < 92 || size[0] < 600)
   const pins = useMemo(() => (L ? L.pins.map((p) => `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(4)})">${badgeSvg({ id: p.id, level: p.level, p: 0, uid: `f${p.i}` })}</g>`).join('') : ''), [L])
   const anyFull = gained.some((g) => g.to >= 100)
   return (
-    <div class={`finale${tight ? ' tight' : ''}`} ref={box} onPointerDown={() => { if (!view.done) skip() }}>
+    <div class={`finale${L?.tight ? ' tight' : ''}${L?.beside ? ' beside' : ''}${L?.bare ? ' bare' : ''}`} ref={box} onPointerDown={() => { if (!view.done) skip() }}>
       <header><h1>Deine Noten von heute</h1><p>{sub}</p></header>
       {L && <>
         <svg width={L.W} height={L.H} viewBox={`0 0 ${L.W} ${L.H}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pins }} />
@@ -310,10 +315,10 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
           const def = skillDef(g.skill)
           const full = g.to >= 100
           return (
-            <li key={g.skill} data-skill={g.skill} style={{ left: `${p.x + p.R + p.W + L.pad}px`, top: `${p.y}px` }}>
+            <li key={g.skill} data-skill={g.skill} class={full ? (view.done ? 'full over' : 'full') : ''} style={{ left: `${p.x + p.R + p.W + L.pad}px`, top: `${p.y}px` }}>
               <b>{def.name}</b>
               <span class="num">{view.now[i] !== pct(g.from / 100) || g.to > g.from ? <><i>{pct(g.from / 100)} → </i>{view.now[i]} %</> : `${view.now[i]} %`}</span>
-              <small>{full && view.full ? 'Kreis voll' : !full && g.to >= CAP_OPEN && g.to - g.from < 0.5 ? 'wartet auf ein neues Thema' : `bis Stufe ${g.level + 1}`}</small>
+              <small>{full && view.full ? 'Kreis voll' : !full && g.to >= CAP_OPEN && g.to - g.from < 0.5 ? 'es fehlt ein Thema' : `bis Stufe ${g.level + 1}`}</small>
               {full && <button type="button" class="btn primary small" style={{ visibility: view.done ? 'visible' : 'hidden' }} onClick={() => onTest(g.skill)}>Test starten</button>}
             </li>
           )
@@ -321,7 +326,7 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
       </>}
       <div class="finale-go">{view.done
         ? <button type="button" class={`btn big${anyFull ? '' : ' primary'}`} onClick={onDone}>{anyFull ? 'Später' : 'Weiter'}<Icon n="next" s={24} /></button>
-        : <button type="button" class="btn big" onClick={skip}>Überspringen</button>}</div>
+        : <button type="button" class="btn" onClick={skip}>Überspringen</button>}</div>
       <p class="sr" role="status">{view.done ? gained.map((g) => `${skillDef(g.skill).name} von ${pct(g.from / 100)} auf ${pct(g.to / 100)} Prozent`).join('. ') : ''}</p>
     </div>
   )

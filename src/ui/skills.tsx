@@ -1,5 +1,5 @@
-import type { ComponentChildren, RefObject } from 'preact'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
+import type { ComponentChildren } from 'preact'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { chime } from '../audio/engine.ts'
 import { SKILL_IDS, skillDef, TOP, topicById, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
 import { paceOf, testMinutes, testSteps } from '../content/tasks.ts'
@@ -10,26 +10,12 @@ import { AFTER_FAIL, canTrain, CAP_OPEN, FLOOR, isOpen, isReady, lockOf, nextTop
 import { store, useStore, type AppState } from '../state/store.ts'
 import { Badge, heft, ring } from './badge.tsx'
 import { useCredit } from './credit.ts'
-import { Foot, Icon, Modal, plural, Stars, useMic } from './kit.tsx'
+import { Foot, Icon, Modal, plural, Stars, useMic, useWidth } from './kit.tsx'
 import { back, go, usePlate } from './nav.ts'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 import { News } from './session.tsx'
 import { plainTitle, Runner, StepView, TopicRun } from './steps.tsx'
 
-function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
-  const ref = useRef<T>(null)
-  const [w, setW] = useState(0)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const on = () => setW(el.clientWidth)
-    const ro = new ResizeObserver(on)
-    ro.observe(el)
-    on()
-    return () => ro.disconnect()
-  }, [])
-  return [ref, w]
-}
 const pct = (points: number) => Math.floor(points + 1e-6)
 const stage = ([id, level]: [SkillId, number]) => `${skillDef(id).name} Stufe ${level}`
 const listing = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`)
@@ -237,21 +223,23 @@ function TrainEnd({ id, from, onAgain, onDone }: { id: SkillId; from: number; on
 
 // ------------------------------------------------------------ Test
 interface Outcome { ok: boolean; news: GameEvent[]; opened: SkillId[] }
+/** Ergebnis eines Schritts; `task` ist der Name der Aufgabe, zu der er gehört */
+interface Row extends TestScore { title: string; task: string }
 export function TestPage({ id }: { id: SkillId }) {
   // Stand beim Öffnen: Nach dem Aufstieg soll hier weiter der alte Test stehen
   const [at] = useState(() => ({ level: store.get().skills[id].level + 1, ready: isReady(store.get(), id), seed: roll() }))
   const tasks = useMemo(() => testSteps(id, at.level, at.seed), [])
   const [i, setI] = useState(-1)
-  const [scores, setScores] = useState<TestScore[]>([])
+  const [scores, setScores] = useState<Row[]>([])
   const [used, setUsed] = useState<string[]>([])
   const [res, setRes] = useState<Outcome | null>(null)
   const [leave, setLeave] = useState(false)
   useEffect(() => { if (!at.ready) go({ name: 'skill', id }, true) }, [])
   if (!at.ready) return null
-  if (res) return <TestResult id={id} level={at.level} res={res} rows={scores.map((x) => ({ ...x, title: plainTitle(tasks.find((t) => t.tag === x.tag)!.step.title) }))} />
+  if (res) return <TestResult id={id} level={at.level} res={res} rows={scores} />
   if (i < 0) return <TestIntro id={id} level={at.level} steps={tasks.map((t) => t.step)} onStart={() => { setI(0); scrollTo(0, 0) }} />
   const next = (score: number | null) => {
-    const list = score === null ? scores : [...scores, { tag: tasks[i].tag, score: Math.round(score) }]
+    const list = score === null ? scores : [...scores, { tag: tasks[i].tag, score: Math.round(score), title: plainTitle(tasks[i].step.title), task: plainTitle(tasks.find((t) => t.tag === tasks[i].tag)!.step.title) }]
     setScores(list)
     scrollTo(0, 0)
     if (i + 1 < tasks.length) { setI(i + 1); return }
@@ -299,7 +287,7 @@ function TestIntro({ id, level, steps, onStart }: { id: SkillId; level: number; 
   )
 }
 
-function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res: Outcome; rows: (TestScore & { title: string })[] }) {
+function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res: Outcome; rows: Row[] }) {
   usePlate()
   // Die schwingende Saite legt sich als feste Windung an den Wirbel
   const [laid, setLaid] = useState(false)
@@ -316,7 +304,7 @@ function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res:
       <Hero id={id} level={res.ok && laid ? level : level - 1} p={res.ok ? (laid ? 0 : 1) : AFTER_FAIL / 100}>
         <h1>{res.ok ? `Stufe ${level} geschafft` : 'Noch nicht ganz'}</h1>
         <p class="hero-s">{skillDef(id).name}<span> · {avg} Punkte im Schnitt</span></p>
-        <p>{res.ok ? can : low.length ? `Der Kreis geht auf ${AFTER_FAIL} % zurück. Die nächsten Lektionen üben vor allem: ${listing([...new Set(low.map((r) => r.title))])}.` : `Der Kreis geht auf ${AFTER_FAIL} % zurück.`}</p>
+        <p>{res.ok ? can : low.length ? `Der Kreis geht auf ${AFTER_FAIL} % zurück. Die nächsten Lektionen üben vor allem: ${listing([...new Set(low.map((r) => r.task))])}.` : `Der Kreis geht auf ${AFTER_FAIL} % zurück.`}</p>
         {res.opened.length > 0 && <p>Neu offen: {listing(res.opened.map((o) => { const n = store.get().skills[o].level; return n ? `${skillDef(o).name} Stufe ${n + 1}` : skillDef(o).name }))}.</p>}
       </Hero>
       <ul class="scores">{rows.map((r) => <li><span>{r.title}</span><b class="num">{r.score}</b><div class="score"><Saite w={r.score >= PASS ? 2 : 1} style={{ width: `${Math.max(2, r.score)}%` }} /><i style={{ left: `${PASS}%` }} /></div></li>)}</ul>
