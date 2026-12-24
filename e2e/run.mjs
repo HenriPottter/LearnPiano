@@ -278,21 +278,21 @@ const tests = {
     return p
   },
   async 'Mikrofon: leise und laut werden unterschieden'() {
-    const p = await open(listening({ ...at(3), topics: { ...at(3).topics } }), { name: 'train', id: 'ausdruck' }, { mic: true })
-    for (let i = 0; i < 8 && !(await p.locator('.touch').count()); i++) { await click(p, 'Schritt überspringen'); await p.waitForTimeout(100) }
-    await p.waitForSelector('.mic-chip.on'); await p.waitForTimeout(800)
-    const phases = await p.locator('.touch > div').count()
+    const p = await open(listening(ready('ausdruck', 0)), { name: 'test', id: 'ausdruck' }, { mic: true })
+    await click(p, 'Test beginnen')
+    /** Fünf Töne je Lautstärke spielen und die Punkte der Runde lesen */
     const round = async (vol) => {
-      await p.evaluate(([n, vol]) => window.piano(Array.from({ length: n * 5 }, (_, i) => ({ m: [60, 62, 64, 65, 67][i % 5], t: 0.2 + i * 0.6, d: 0.4, v: vol[Math.floor(i / 5)] }))), [phases, vol])
+      await p.waitForSelector('.mic-chip.on'); await p.waitForTimeout(700)
+      await p.evaluate((vol) => window.piano(vol.map((v, i) => ({ m: [60, 62, 64, 65, 67][i % 5], t: 0.2 + i * 0.6, d: 0.4, v }))), vol)
       await p.locator('.feedback', { hasText: 'von 100' }).waitFor({ timeout: 12000 })
       const t = await p.locator('.feedback').innerText()
       await p.getByRole('button', { name: /Nächste Runde|Weiter/ }).first().click()
-      await p.waitForTimeout(700)
       return +t.split(' ')[0]
     }
-    ok(phases === 2, `${phases} Lautstärken statt leise und laut`)
-    const far = await round([0.1, 0.8])
-    const same = await round([0.4, 0.4])
+    const five = (v) => Array(5).fill(v)
+    await title(p, 'Laut gegen leise')
+    const far = await round([...five(0.1), ...five(0.8)])
+    const same = await round([...five(0.4), ...five(0.4)])
     ok(far >= 80 && same <= 40, `deutlich ${far}, gleich ${same}`)
     return p
   },
