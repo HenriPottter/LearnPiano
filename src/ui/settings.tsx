@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks'
 import { applyVolume, playNote } from '../audio/engine.ts'
 import { applyMicSettings } from '../audio/mic.ts'
-import { dayKey, readState, setSettings, store, useStore } from '../state/store.ts'
+import { dayKey, readState, saveFailed, setSettings, store, useStore } from '../state/store.ts'
 import { Icon, Modal, Regler, Seg, Stepper, Switch } from './kit.tsx'
 import { go } from './nav.ts'
 
@@ -62,6 +62,7 @@ export function SettingsPage() {
           <button type="button" class="btn" onClick={() => go({ name: 'placement' })}>Einstufung wiederholen</button><button type="button" class="btn danger" onClick={() => setReset(true)}>Zurücksetzen</button></div>
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void importData(e.currentTarget.files?.[0])} />
         {msg && <p role="status">{msg}</p>}
+        {saveFailed && <p role="alert"><b>Dieser Browser speichert gerade nichts.</b> Sichere deinen Stand als Datei und gib Speicherplatz frei, sonst geht er beim Schließen verloren.</p>}
       </section>
       <section class="credits muted small"><p>Klavierklang: Salamander Grand Piano von Alexander Holm, CC BY 3.0, gekürzt und komprimiert. Klassische Notentexte: gemeinfreie Ausgaben des Mutopia Project, teils ohne Verzierungen und Wiederholungen. Notensatz: VexFlow mit der Schrift Bravura. Schrift: Archivo (SIL OFL).</p></section>
       {reset && <Modal title="Lernstand löschen?" onClose={() => setReset(false)}><p>Kompetenzen, Sterne, Punkte und Serie werden auf diesem Gerät gelöscht. Das lässt sich nur mit einer gesicherten Datei rückgängig machen.</p><div class="row end wrap"><button type="button" class="btn" onClick={() => setReset(false)}>Behalten</button><button type="button" class="btn danger" onClick={() => { store.reset(); setReset(false); go({ name: 'home' }, true) }}>Endgültig löschen</button></div></Modal>}

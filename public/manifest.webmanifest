@@ -1,7 +1,7 @@
 {
   "name": "Klavierstunde",
   "short_name": "Klavierstunde",
-  "description": "Klavier lernen mit echten Noten, Tagesplan und Mikrofon-Erkennung",
+  "description": "Klavier lernen mit täglichen Lektionen, zwölf Kompetenzen, echten Noten und Mikrofon-Erkennung",
   "lang": "de",
   "id": "./",
   "start_url": "./",

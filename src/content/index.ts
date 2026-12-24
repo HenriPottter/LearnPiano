@@ -9,7 +9,6 @@ export * from './types.ts'
 
 export const UNITS: Unit[] = [...UNITS_1, ...UNITS_2]
 export const LESSONS: (Lesson & { unit: Unit; no: number })[] = UNITS.flatMap((unit) => unit.lessons.map((l, i) => ({ ...l, unit, no: i + 1 })))
-export const lessonById = (id: string) => LESSONS.find((l) => l.id === id)
 
 export const PIECES = new Map<string, PieceDef>([...SONGS, ...CLASSICS].map((p) => [p.id, p]))
 
@@ -63,7 +62,6 @@ export const LIBRARY: LibraryItem[] = [
   { id: 'gymnopedie', genre: 'Klassik', level: 10, note: 'Original, langsame Sprünge' },
   { id: 'elise', genre: 'Klassik', level: 10, note: 'Original, alle Teile – anspruchsvoll' },
 ]
-export const libraryItem = (id: string) => LIBRARY.find((l) => l.id === id)
 
 /** Partituren sind teuer zu lesen: einmal je Definition und Ausschnitt */
 const cache = new WeakMap<PieceDef, Map<string, Score>>()

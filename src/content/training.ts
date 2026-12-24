@@ -1,5 +1,5 @@
 import { seeded, sightReading } from '../music/generate.ts'
-import type { ChordsCfg, EarCfg, EarMode, JamDef, NotesCfg, RhythmCfg } from './types.ts'
+import type { ChordsCfg, EarMode, JamDef, NotesCfg, RhythmCfg } from './types.ts'
 
 /** Alle Trainingsinhalte richten sich nach der Schwierigkeit (1–10) der jeweiligen Kompetenz */
 export function notesFor(unit: number, count?: number): NotesCfg {
@@ -39,13 +39,6 @@ export function rhythmFor(unit: number, seed: number): RhythmCfg {
   return { time: r.time, tempo: r.tempo, swing: r.swing, patterns }
 }
 
-const EAR: { mode: EarMode; min: number }[] = [
-  { mode: 'direction', min: 1 }, { mode: 'steps', min: 1 }, { mode: 'intervals', min: 3 }, { mode: 'majmin', min: 4 }, { mode: 'function', min: 5 }, { mode: 'sevenths', min: 8 },
-]
-export function earFor(unit: number, seed: number): EarCfg {
-  const ok = EAR.filter((e) => e.min <= unit).slice(-3)
-  return { mode: ok[seed % ok.length].mode, count: 8 }
-}
 export const EAR_MODES: { mode: EarMode; title: string; text: string; min: number }[] = [
   { mode: 'direction', title: 'Höher oder tiefer', text: 'Zwei Töne vergleichen', min: 1 },
   { mode: 'steps', title: 'Schritt oder Sprung', text: 'Benachbart oder weiter weg?', min: 1 },

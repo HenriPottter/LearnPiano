@@ -90,11 +90,6 @@ function emblem(id: SkillId, c: Pick<Pal, 'ps' | 'pc' | 'pcD' | 'pb' | 'pinTop'>
     case 'repertoire': return s('M-26 26V-28M-14 26V-38M-2 26V-28M10 26V-8M22 26V2', 2.4) + cu('M-38 27H38', 4.4) + cu('M-38 41V-24C-38 -42 -26 -49 -14 -48C4 -46 4 -28 10 -17C17 -4 38 -8 38 14V41Z', 5.4)
   }
 }
-/** Was die Zeichen darstellen, als Alternativtext */
-export const MOTIF: Record<SkillId, string> = {
-  noten: 'Notenlinien und eine Note', blatt: 'Ein Auge, dessen Pupille die Note ist', rhythmus: 'Eine Saite, halbiert und geviertelt', gehoer: 'Ein Ohr aus umsponnener Saite', technik: 'Fünf Finger wie Hämmer im Bogen', tonleitern: 'Acht Saiten als Treppe',
-  haende: 'Basssaiten liegen über Diskantsaiten', akkorde: 'Dreiklang, der Grundton in Kupfer', begleiten: 'Ein Bass, dann zwei Akkorde', impro: 'Eine Saite verlässt die Linien', ausdruck: 'Von leise nach laut', repertoire: 'Der Flügel von oben',
-}
 
 const full = (r: number) => `M0 ${n(-r)}A${n(r)} ${n(r)} 0 0 1 0 ${n(r)}A${n(r)} ${n(r)} 0 0 1 0 ${n(-r)}`
 function wire(d: string, w: number, copper: boolean, c: Pal, dbl = false) {

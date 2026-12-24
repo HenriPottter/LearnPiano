@@ -4,12 +4,13 @@ Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-P
 
 ## Was drin ist
 
-- **Lehrgang:** 10 Kapitel, 60 Lektionen. Technik, Noten, Rhythmus, Akkorde, Liedbegleitung, Klassik, Blues und Jazz.
+- **Kompetenzen:** Notenlesen, Blattspiel, Rhythmus, Gehör, Technik, Tonleitern, Beide Hände, Akkorde, Begleiten, Improvisieren, Ausdruck und Repertoire. Jede hat ein Abzeichen mit Fortschrittskreis. Ist der Kreis voll, entscheidet ein Test über den Aufstieg. Nach Stufe 5 geht es mit steigendem Tempo weiter.
+- **Tägliche Lektionen:** Express (15 Min.), Standard (30 Min.), In-Depth (50 Min.). Die App mischt Aufwärmen, neue Themen, Übungen und Repertoire, ein Schwerpunkt ist wählbar. Am Ende fliegen die gespielten Noten in die Kreise. Nach drei Express-Lektionen in Folge erscheint ein Hinweis.
+- **Themen:** 81 kurze Einheiten mit Erklärung, Übungen und Stücken, jederzeit nachlesbar.
 - **Repertoire:** 45 Stücke mit Noten, Vorspielen, Tempowahl, Schleifen und getrennten Händen.
-- **Übungseinheiten:** Express (15 Min.), Standard (30 Min.), In-Depth (50 Min.). Nach drei Express-Einheiten in Folge erscheint ein Hinweis.
 - **Training:** Notenlesen, Rhythmus, Gehör, Akkorde, Tonleitern, Blattspiel, Improvisation mit Begleitung.
 - **Werkzeuge:** Metronom, Akkordlexikon, Tonanzeige.
-- **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Abzeichen.
+- **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Erfolge.
 
 ## Starten
 
@@ -51,6 +52,8 @@ Nach dem ersten vollständigen Laden läuft die App offline.
 
 Der Stand liegt nur im Browser des Geräts. Unter **Einstellungen → Stand sichern** lässt er sich als Datei sichern und auf einem anderen Gerät laden.
 
+Bis Version 1 führte die App durch 60 feste Lektionen. Stände und Sicherungsdateien aus dieser Zeit rechnet sie automatisch in Kompetenzen um. Der alte Eintrag im Browser bleibt dabei als Sicherung liegen.
+
 ## Tests
 
 ```sh
@@ -59,7 +62,7 @@ npm run build && npm run e2e    # ganze App im Browser, braucht Playwright
 npm run e2e -- Mikrofon         # nur Tests, deren Name „Mikrofon“ enthält
 ```
 
-Die Mikrofontests spielen echte Klavieraufnahmen in die Erkennung ein.
+Die Browsertests brauchen Node.js ab Version 22.18. Die Mikrofontests spielen echte Klavieraufnahmen in die Erkennung ein.
 
 ## Quellen und Lizenzen
 

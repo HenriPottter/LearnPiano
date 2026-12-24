@@ -40,7 +40,7 @@ button:disabled { cursor: default; opacity: .4; }
 :focus-visible { outline: 3px solid var(--rh); outline-offset: 2px; }
 .icon { flex: none; display: block; }
 .muted { color: var(--muted); } .small { font-size: .9rem; } .num { font-variant-numeric: tabular-nums; }
-.row { display: flex; align-items: center; gap: 12px; } .wrap { flex-wrap: wrap; } .between { justify-content: space-between; } .center { justify-content: center; } .end { justify-content: flex-end; }
+.row { display: flex; align-items: center; gap: 12px; } .wrap { flex-wrap: wrap; } .between { justify-content: space-between; } .end { justify-content: flex-end; }
 .stack { display: flex; flex-direction: column; gap: 14px; } .grow { flex: 1; } .mid { align-self: center; } .mid-l { align-self: flex-start; margin-left: -14px; }
 .kick { font-weight: 600; font-stretch: 88%; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
