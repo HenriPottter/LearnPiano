@@ -178,6 +178,8 @@ button:disabled { cursor: default; opacity: .4; }
 .p-sheet { flex: 1; min-height: 150px; margin: 0 -8px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; border-top: 1px solid var(--line); }
 .practice > .lausch { width: auto; margin: -8px -24px; }
 .path { display: flex; gap: 4px; min-height: 46px; } .path li { display: grid; grid-template-rows: 1fr 14px; align-items: center; padding: 0 10px; color: var(--muted); font-weight: 600; white-space: nowrap; } .path .on { color: var(--ink); font-weight: 750; } .slim { display: none; } .p-status .mic-chip { margin-left: 0; }
+.version { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; } .version b { font-size: 2rem; line-height: 1.1; font-stretch: 110%; font-variant-numeric: tabular-nums; }
+.versions section { padding: 0 0 14px; } .versions h3 { font-size: 1.05rem; } .versions ul { margin: 4px 0 0; padding-left: 20px; list-style: disc; } .versions li { padding: 2px 0; }
 .mic-help { display: grid; justify-items: start; gap: 12px; }
 .stage { color: var(--muted); } .stage b { color: var(--ink); font-size: 1.15rem; margin-right: 6px; }
 .p-status { display: flex; align-items: center; gap: 10px; min-height: 48px; flex-wrap: wrap; }

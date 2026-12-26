@@ -1,0 +1,26 @@
+/**
+ * Versionen der App, die neueste zuerst. Der oberste Eintrag ist die laufende Version.
+ * Erste Zahl: großer Umbau. Zweite: neue Funktionen. Dritte: Korrekturen.
+ * Zu jeder Veröffentlichung kommt oben ein Eintrag dazu, package.json trägt dieselbe Nummer (tests/version.test.ts).
+ */
+export interface Version { nr: string; date: string; notes: string[] }
+
+export const VERSIONS: Version[] = [
+  { nr: '2.2.0', date: '2026-12-26', notes: ['Die Einstellungen zeigen, welche Version läuft und was sich geändert hat.'] },
+  { nr: '2.1.0', date: '2026-12-26', notes: [
+    'Ein gehaltener Ton zählt nur noch einmal, und nicht gespielte Töne werden viel seltener erkannt.',
+    'In Lektionen erst üben, dann mit „Ich bin bereit“ im Tempo vorspielen. Ab zwei Sternen geht es weiter.',
+    'Vor jedem zweihändigen Stück einer Lektion kommt jede Hand einzeln dran.',
+    'Die Noten laufen als eine Zeile im Tempo mit.',
+    'Das Mikrofon kommt nach einer Unterbrechung zurück und lässt sich in der Übung neu anfragen.',
+  ] },
+  { nr: '2.0.0', date: '2026-12-24', notes: ['Zwölf Kompetenzen mit Abzeichen, Stufen und Tests ersetzen den Lehrgang.', 'Nach der Lektion fliegen die gespielten Noten in die Kreise.', 'Alte Spielstände werden umgerechnet.'] },
+  { nr: '1.1.0', date: '2026-12-22', notes: ['Neue Oberfläche.'] },
+  { nr: '1.0.0', date: '2026-12-22', notes: ['Erste Version mit Lehrgang, Stücken, Training und Mikrofon-Erkennung.'] },
+]
+
+export const longDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })
+
+declare const __BUILD__: string
+/** Kürzel des Stands, aus dem die App gebaut wurde; leer, wenn unbekannt */
+export const BUILD = __BUILD__

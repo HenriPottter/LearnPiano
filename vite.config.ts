@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -21,8 +22,12 @@ function serviceWorker(): Plugin {
   }
 }
 
+/** Kürzel des letzten Commits, damit sich auch zwei Stände mit gleicher Nummer unterscheiden lassen */
+const build = () => { try { return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return '' } }
+
 export default defineConfig({
   base: './',
+  define: { __BUILD__: JSON.stringify(build()) },
   plugins: [serviceWorker()],
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
 })

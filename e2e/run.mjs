@@ -7,6 +7,7 @@ import { SKILL_IDS, skillDef, TOP, TOPICS, topicsOf } from '../src/content/skill
 import { place } from '../src/state/migrate.ts'
 import { DEFAULT_SETTINGS, initialState } from '../src/state/model.ts'
 import { beginSession, buildSession } from '../src/state/session.ts'
+import { readFileSync } from 'node:fs'
 
 let pw
 for (const from of [import.meta.url, '/usr/']) { try { pw = createRequire(from)('playwright'); break } catch { /* weiter suchen */ } }
@@ -545,6 +546,16 @@ const tests = {
     ok(s.running.blocks.map((b) => b.type).join() === 'train,topic,piece' && s.running.step === 1, JSON.stringify(s.running))
     ok(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).version === 1, OLD), 'Sicherung des alten Stands fehlt')
     await p.reload(); await p.getByText('2/', { exact: false }).first().waitFor()
+    return p
+  },
+  async 'Einstellungen zeigen die laufende Version'() {
+    const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    const p = await open(base, { name: 'settings' })
+    ok((await p.locator('.version b').innerText()) === version, 'falsche Versionsnummer')
+    ok(/vom \d+\. \w+ \d{4}, Stand [0-9a-f]{7}/.test(await p.locator('.version').innerText()), await p.locator('.version').innerText())
+    await p.locator('.versions summary').click()
+    ok(await p.locator('.versions h3').first().isVisible() && (await p.locator('.versions h3').first().innerText()).startsWith(version), 'Änderungen fehlen')
+    await noOverflow(p, 'Einstellungen')
     return p
   },
   async 'Sichern, Zurücksetzen, Laden'() {

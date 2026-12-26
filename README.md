@@ -25,6 +25,8 @@ npm run build     # fertige App in dist/
 npm run preview   # gebaute App ansehen
 ```
 
+Die laufende Version steht in der App unter **Einstellungen → Version**. Vor jeder Veröffentlichung kommt in `src/versions.ts` oben ein Eintrag dazu, und `package.json` bekommt dieselbe Nummer (`npm version 2.3.0 --no-git-tag-version`). Stimmen beide nicht überein, schlägt `npm test` fehl und es wird nichts veröffentlicht.
+
 Browser geben das Mikrofon nur über `https://` oder auf `localhost` frei. Für das Tablet muss die App deshalb veröffentlicht werden.
 
 ## Auf das Tablet bringen
