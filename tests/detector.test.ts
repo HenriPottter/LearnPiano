@@ -34,6 +34,22 @@ describe('Tonerkennung', () => {
     const o = detect(sig)
     expect(o.filter((x) => x.strength > 0.4).map((x) => x.midi)).toEqual(m)
   })
+  /** Drei Saiten je Ton, leicht gegeneinander verstimmt: Der Klang schwebt und schwillt beim Halten wieder an */
+  const strings = (out: Float32Array, midi: number, at: number, dur: number) => [0, 1.1, 2.3].forEach((c) => tone(out, midi, at, dur, 0.08, 440 * 2 ** (c / 1200)))
+  it('meldet eine gehaltene Taste nur einmal', () => {
+    for (const m of [48, 55, 60, 64, 67, 72, 76]) {
+      const sig = noise(4.5, 0.0015)
+      strings(sig, m, 0.4, 4)
+      expect(detect(sig).filter((x) => x.midi === m && x.strength > 0.3), `Ton ${m}`).toHaveLength(1)
+    }
+  })
+  it('zählt jeden Anschlag, wenn dieselbe Taste wiederholt wird', () => {
+    for (const m of [48, 60, 67, 76]) {
+      const sig = noise(4, 0.0015)
+      for (let i = 0; i < 6; i++) strings(sig, m, 0.4 + i * 0.5, 0.42)
+      expect(detect(sig).filter((x) => x.midi === m && x.strength > 0.3), `Ton ${m}`).toHaveLength(6)
+    }
+  })
   it('erkennt Akkorde', () => {
     for (const ch of [[60, 64, 67], [48, 60, 65, 69], [57, 60, 64]]) {
       const sig = noise(1.6, 0.0015)

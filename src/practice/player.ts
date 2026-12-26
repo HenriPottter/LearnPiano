@@ -62,7 +62,14 @@ const LOOKAHEAD = 0.18
 const inRange = (m: number) => m >= LOW && m <= HIGH
 /** Abstände, die häufig nur Obertöne eines richtigen Tons sind */
 const OVERTONE = new Set([12, 19, 24, 28, 31, 36])
+/** Töne, die so dicht beieinander liegen (s), gehören zu einem Griff */
+const TOGETHER = 0.11
+/** So lange (s) wartet ein möglicher Fehler, ob im selben Moment ein richtiger Ton kam */
+const JUDGE = 0.22
+/** Neben einem richtigen Ton muss ein falscher fast so laut sein, sonst ist es nur Klang des richtigen */
+const BESIDE = 0.8
 
+interface Doubt { midi: number; strength: number; time: number; near: number[]; bar: number | undefined; step: number }
 interface Expect { n: NoteEvent; t: number; off: number | null; done: boolean }
 
 export class Player {
@@ -77,6 +84,9 @@ export class Player {
   private pending = new Set<number>()
   private ahead = new Set<number>()
   private firstHitAt = 0
+  /** Vorher gehörte Töne können noch zum vorigen Schritt gehören */
+  private stepFrom = 0
+  private doubts: Doubt[] = []
   private lastHits: { midi: number; t: number }[] = []
   private stepWrong = false
   // Tempo-Modus
@@ -114,6 +124,9 @@ export class Player {
     this.hits = this.inTime = this.wrong = this.skipped = 0
     this.barErr.clear()
     this.lastHits = []
+    this.doubts = []
+    this.lastWrong.clear()
+    this.stepFrom = 0
     this.heard = false
     this.steps = stepsOf(this.score, o.hands, o.from, o.to)
     this.total = this.steps.reduce((s, x) => s + x.notes.length, 0)
@@ -154,10 +167,18 @@ export class Player {
     const s = this.step!
     if (this.stepWrong) this.barErr.set(s.bar, (this.barErr.get(s.bar) ?? 0) + 1)
     const now = this.io.now()
-    for (const n of s.notes) this.lastHits.push({ midi: n.midi, t: now })
-    this.lastHits = this.lastHits.slice(-14)
+    for (const n of s.notes) if (this.pending.has(n.midi)) this.remember(n.midi, now)
     this.i++
+    // Mitklingende Töne desselben Griffs dürfen nicht schon den nächsten Schritt erfüllen
+    const gap = this.step ? (this.step.tick - s.tick) * secondsPerTick(this.score.def) : 0
+    const at = Math.max(0, ...this.lastHits.map((h) => h.t))
+    this.stepFrom = at + Math.min(TOGETHER, gap / 2)
     this.enter()
+  }
+
+  private remember(midi: number, t: number) {
+    this.lastHits.push({ midi, t })
+    this.lastHits = this.lastHits.slice(-20)
   }
 
   /** Aktuellen Schritt ohne Prüfung weiterschalten */
@@ -187,13 +208,15 @@ export class Player {
     else if (this.o.mode === 'tempo') this.noteTempo(midi, strength, time, src)
   }
 
-  private noteWait(midi: number, strength: number, time: number, src: Source) {
+  private noteWait(midi: number, strength: number, time: number, src: Source, follow = false) {
     const s = this.step
     if (!s) return
+    if (src === 'mic' && !follow && time < this.stepFrom && this.lastHits.some((h) => this.stepFrom - h.t < 0.3 && (h.midi === midi || OVERTONE.has(midi - h.midi)))) return
     // Bei Einzeltönen muss der Ton deutlich sein, sonst zählt der Oberton einer falschen Taste
     const clear = s.notes.length > 1 || this.score.hands.length > 1 && this.o.hands.length > 1 ? 0.14 : 0.33
     if (this.pending.has(midi) && (src === 'tap' || strength >= clear)) {
       this.pending.delete(midi)
+      this.remember(midi, time)
       if (!this.firstHitAt) this.firstHitAt = time
       const n = s.notes.find((x) => x.midi === midi)!
       this.ev.mark(n.ref, this.stepWrong ? 'late' : 'hit')
@@ -211,27 +234,45 @@ export class Player {
         for (const n of s.notes) if (this.pending.has(n.midi)) { this.ev.mark(n.ref, 'late'); this.skipped++ }
         const got = [...this.ahead]
         this.advance()
-        for (const g of got) this.noteWait(g, 1, time, src)
+        for (const g of got) this.noteWait(g, 1, time, src, true)
       }
       return
     }
-    if (this.isWrong(midi, strength, time, src, s.notes.map((n) => n.midi))) {
-      this.wrong++
-      this.stepWrong = true
-      this.ev.wrong(midi)
-    }
+    this.suspect({ midi, strength, time, near: s.notes.map((n) => n.midi), bar: s.bar, step: this.i }, src)
   }
 
-  private isWrong(midi: number, strength: number, time: number, src: Source, near: number[]): boolean {
-    if (src === 'tap') return true
-    const min = this.o.strict === 'genau' ? 0.3 : this.o.strict === 'normal' ? 0.42 : 0.6
-    if (strength < min) return false
-    const recent = this.lastHits.filter((h) => time - h.t < 1.2).map((h) => h.midi)
-    for (const m of [...near, ...recent]) if (m === midi || OVERTONE.has(Math.abs(m - midi))) return false
-    // Dieselbe falsche Taste nicht mehrfach zählen
-    if (time - (this.lastWrong.get(midi) ?? -9) < 0.35) return false
-    this.lastWrong.set(midi, time)
-    return true
+  /** Unerwarteter Ton: getippte zählen sofort, gehörte erst nach kurzer Bedenkzeit */
+  private suspect(d: Doubt, src: Source) {
+    if (src === 'tap') { this.fault(d); return }
+    if (d.strength >= (this.o.strict === 'genau' ? 0.3 : this.o.strict === 'normal' ? 0.42 : 0.6)) this.doubts.push(d)
+  }
+  private judge(now: number) {
+    if (!this.doubts.length) return
+    const due = this.doubts.filter((d) => now - d.time >= JUDGE)
+    this.doubts = this.doubts.filter((d) => now - d.time < JUDGE)
+    for (const d of due) {
+      const rung = this.lastHits.filter((h) => h.t - d.time < JUDGE && d.time - h.t < 2)
+      if ([...d.near, ...rung.map((h) => h.midi)].some((m) => m === d.midi || OVERTONE.has(Math.abs(m - d.midi)))) continue
+      // Kam im selben Moment ein richtiger Ton, ist ein leiserer daneben meist nur sein Klang,
+      // es sei denn, ein verlangter Ton fehlt: Dann war es wohl die falsche Taste
+      if (this.o.strict !== 'genau' && d.strength < BESIDE && !this.lacking(d) && rung.some((h) => Math.abs(h.t - d.time) < TOGETHER)) continue
+      // Dieselbe falsche Taste nicht mehrfach zählen
+      if (d.time - (this.lastWrong.get(d.midi) ?? -9) < 0.35) continue
+      this.lastWrong.set(d.midi, d.time)
+      this.fault(d)
+    }
+  }
+  /** Fehlt zur Zeit dieses Tons noch einer, der verlangt war? */
+  private lacking(d: Doubt): boolean {
+    if (this.o.mode === 'wait') return d.step === this.i && this.pending.size > 0 && this.pending.size < this.step!.notes.length
+    const at = d.time - this.median()
+    return this.expects.some((e) => !e.done && Math.abs(e.t - at) < this.window)
+  }
+  private fault(d: Doubt) {
+    this.wrong++
+    if (this.o.mode === 'wait' && d.step === this.i) this.stepWrong = true
+    else if (d.bar !== undefined) this.barErr.set(d.bar, (this.barErr.get(d.bar) ?? 0) + 1)
+    this.ev.wrong(d.midi)
   }
 
   /** Schritt abschließen, wenn genug Töne da sind */
@@ -344,18 +385,12 @@ export class Player {
       this.hits++
       this.ev.mark(best.n.ref, Math.abs(best.off - med) <= this.tight ? 'hit' : 'late')
       this.ev.right(midi, best.n.hand)
-      this.lastHits.push({ midi, t: time })
-      this.lastHits = this.lastHits.slice(-14)
+      this.remember(midi, time)
       return
     }
     if (time < this.t0 - w) return
     const near = this.expects.filter((e) => Math.abs(e.t - time) < 0.6).map((e) => e.n.midi)
-    if (this.isWrong(midi, strength, time, src, near)) {
-      this.wrong++
-      const bar = [...this.expects].reverse().find((e) => e.t <= time)?.n.bar
-      if (bar !== undefined) this.barErr.set(bar, (this.barErr.get(bar) ?? 0) + 1)
-      this.ev.wrong(midi)
-    }
+    this.suspect({ midi, strength, time, near, bar: [...this.expects].reverse().find((e) => e.t <= time)?.n.bar, step: this.i }, src)
   }
 
   private get tight() { return this.o.strict === 'genau' ? 0.07 : this.o.strict === 'normal' ? 0.105 : 0.15 }
@@ -364,6 +399,7 @@ export class Player {
   tick() {
     if (!this.running) return
     const now = this.io.now()
+    this.judge(now)
     if (this.o.mode === 'wait') { this.settle(); return }
     while (this.schedI < this.sched.length && this.sched[this.schedI].t <= now + LOOKAHEAD) this.sched[this.schedI++].f()
     if (!this.running) return
@@ -388,6 +424,7 @@ export class Player {
   }
 
   private finish() {
+    this.judge(Infinity)
     this.running = false
     const o = this.o
     const audible = this.o.mode === 'tempo' ? this.expects.filter((e) => inRange(e.n.midi)).length : this.total
@@ -395,11 +432,12 @@ export class Player {
     let accuracy = 100
     let timing = 100
     if (o.mode === 'tempo') {
+      // Wer alle Töne trifft, behält zwei Sterne: Zusatztöne können auch aus dem Raum kommen
       const off = this.expects.filter((e) => e.off !== null).map((e) => e.off!)
       const s = off.slice().sort((a, b) => a - b)
       const med = s.length ? Math.max(-0.08, Math.min(0.2, s[s.length >> 1])) : 0
       this.inTime = off.filter((x) => Math.abs(x - med) <= this.tight).length
-      accuracy = Math.max(0, Math.min(100, ((this.hits - Math.min(this.wrong * 0.4, this.hits * 0.3)) / total) * 100))
+      accuracy = Math.max(0, Math.min(100, ((this.hits - Math.min(this.wrong * 0.4, this.hits * 0.2)) / total) * 100))
       timing = off.length ? (this.inTime / off.length) * 100 : 0
     } else if (o.mode === 'wait') {
       accuracy = Math.max(0, 100 * (1 - (this.wrong * 0.7 + this.skipped * 0.5) / total))

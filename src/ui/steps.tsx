@@ -10,7 +10,7 @@ import { store, useStore, type Part } from '../state/store.ts'
 import type { Result } from '../practice/player.ts'
 import { ChordsDrill, DynamicsDrill, EarDrill, Gate, Jam, NotesDrill, RhythmDrill } from './drills.tsx'
 import { Fig } from './figs.tsx'
-import { Foot, Icon, Md, Stars } from './kit.tsx'
+import { Foot, Icon, Md, Stars, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
 import { ExamPlay, Practice, useSheet } from './practice.tsx'
 import { Antwort, Saite, Zeile, type Weight } from './saite.tsx'
@@ -161,6 +161,7 @@ export function Runner({ steps, start = 0, name = 'Übung', onStep, onEnd, onExi
   steps: Step[]; start?: number; name?: string; onStep?: (n: number, done?: StepResult) => void; onEnd: () => void; onExit?: () => void; side?: ComponentChildren
 }) {
   const [i, setI] = useState(Math.min(start, steps.length - 1))
+  useMic()
   useEffect(() => { void loadSamples() }, [])
   const move = (n: number, done?: StepResult) => {
     onStep?.(n, done)

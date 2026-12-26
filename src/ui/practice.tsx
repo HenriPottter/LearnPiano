@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { audioCtx, chime, click, loadSamples, playNote, stopAll, unlock } from '../audio/engine.ts'
-import { onFrame } from '../audio/mic.ts'
+import { onFrame, type MicState } from '../audio/mic.ts'
 import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
@@ -9,7 +9,7 @@ import { setSettings, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite, Saite, type Weight } from './saite.tsx'
-import { Icon, Md, Modal, Seg, Stars, Stepper, Switch, useMic, useWakeLock } from './kit.tsx'
+import { Icon, Md, MIC_TEXT, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useMic, useWakeLock } from './kit.tsx'
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
 
@@ -467,11 +467,11 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
   )
 }
 
-export function MicChip({ state, level }: { state: string; level?: number }) {
+export function MicChip({ state, level }: { state: MicState; level?: number }) {
   const use = useStore((s) => s.settings.useMic)
   const [info, setInfo] = useState(false)
   const on = state === 'on'
-  const text = !use ? 'Mikrofon aus' : on ? 'Hört zu' : state === 'starting' ? 'Startet' : state === 'denied' ? 'Kein Zugriff' : 'Mikrofon aus'
+  const text = use ? MIC_TEXT[state] : MIC_TEXT.off
   return (
     <>
       <button type="button" class={`mic-chip${on ? ' on' : ''}`} onClick={() => setInfo(true)} aria-label={`Mikrofon: ${text}`}>
@@ -481,9 +481,7 @@ export function MicChip({ state, level }: { state: string; level?: number }) {
       {info && (
         <Modal title="Mikrofon" onClose={() => setInfo(false)}>
           <div class="stack">
-            <Switch label="Klavier über das Mikrofon erkennen" hint="Der Ton bleibt auf deinem Gerät und wird nicht gespeichert." on={use} onChange={(useMic) => setSettings({ useMic })} />
-            {use && state === 'denied' && <p>Der Browser verweigert den Zugriff. Erlaube das Mikrofon in den Einstellungen für diese Seite und lade die App neu. Bis dahin kannst du ohne Mikrofon weiterüben.</p>}
-            {use && state === 'unavailable' && <p>Auf diesem Gerät wurde kein Mikrofon gefunden.</p>}
+            <MicSwitch hint="Der Ton bleibt auf deinem Gerät und wird nicht gespeichert." />
             {!use && <p>Ohne Mikrofon tippst du nach jedem Schritt auf „Gespielt, weiter“ und bewertest dich am Ende selbst.</p>}
             <p class="muted small">Werden Töne schlecht erkannt? Unter Einstellungen findest du die Mikrofon-Einrichtung.</p>
           </div>

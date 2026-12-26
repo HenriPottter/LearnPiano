@@ -73,7 +73,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
   }, [step, mic])
   useEffect(() => { if (step === 3 && TESTL === TEST.length) { chime('win'); setStep(4) } }, [TESTL, step])
 
-  const problem = step > 0 && (mic === 'denied' || mic === 'unavailable')
+  const problem = step > 0 && (mic === 'denied' || mic === 'lost' || mic === 'unavailable')
   const ask = async () => { setSettings({ useMic: true }); if (await startMic()) setStep(1); else setStep(1) }
   return (
     <div class="setup">
@@ -88,7 +88,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
       {problem && <>
         <div class="setup-in">
           <h1>Kein Zugriff auf das Mikrofon</h1>
-          <p>{mic === 'denied' ? 'Erlaube das Mikrofon in den Browser-Einstellungen für diese Seite und versuch es noch einmal.' : 'Auf diesem Gerät wurde kein Mikrofon gefunden, oder die Seite läuft nicht über HTTPS.'} Alle Übungen funktionieren auch ohne.</p>
+          <p>{mic === 'denied' ? 'Das Mikrofon ist nicht freigegeben. Versuch es noch einmal. Kommt keine Nachfrage, schließ die App ganz und öffne sie neu.' : mic === 'lost' ? 'Das Gerät gibt das Mikrofon gerade nicht her, vielleicht nutzt es eine andere App.' : 'Auf diesem Gerät wurde kein Mikrofon gefunden, oder die Seite läuft nicht über HTTPS.'} Alle Übungen funktionieren auch ohne.</p>
         </div>
         <Foot><button type="button" class="btn" onClick={() => void startMic()}>Noch einmal versuchen</button><button type="button" class="btn primary big" onClick={() => { setSettings({ useMic: false }); (onSkip ?? onDone)() }}>Ohne Mikrofon weiter</button></Foot>
       </>}

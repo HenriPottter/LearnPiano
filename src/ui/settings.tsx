@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks'
 import { applyVolume, playNote } from '../audio/engine.ts'
 import { applyMicSettings } from '../audio/mic.ts'
 import { dayKey, readState, saveFailed, setSettings, store, useStore } from '../state/store.ts'
-import { Icon, Modal, Regler, Seg, Stepper, Switch } from './kit.tsx'
+import { Icon, MicSwitch, Modal, Regler, Seg, Stepper, Switch } from './kit.tsx'
 import { go } from './nav.ts'
 
 export function SettingsPage() {
@@ -33,7 +33,7 @@ export function SettingsPage() {
     <div class="page narrow">
       <header class="page-head"><h1>Einstellungen</h1></header>
       <section class="group"><h2>Mikrofon</h2>
-        <Switch label="Klavier über das Mikrofon erkennen" hint="Läuft vollständig auf deinem Gerät." on={s.useMic} onChange={(useMic) => setSettings({ useMic })} />
+        <MicSwitch hint="Läuft vollständig auf deinem Gerät." />
         <Switch label="Ich übe mit Kopfhörern" hint="Dann darf die App mitspielen, während sie zuhört." on={s.headphones} onChange={(headphones) => setSettings({ headphones })} />
         <div class="field"><span>Stimmung des Klaviers</span><Stepper label="Stimmung" value={s.a4} min={415} max={466} step={0.5} onChange={(a4) => { setSettings({ a4 }); applyMicSettings() }} fmt={(v) => `${v.toLocaleString('de-DE')} Hz`} /></div>
         <div class="field"><span>Empfindlichkeit</span><Stepper label="Empfindlichkeit" value={-s.gate} min={38} max={72} step={2} onChange={(v) => { setSettings({ gate: -v }); applyMicSettings() }} fmt={(v) => (v < 48 ? 'gering' : v < 60 ? 'mittel' : 'hoch')} /></div>

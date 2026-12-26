@@ -7,10 +7,21 @@ const MAX_HZ = 5200
 /** So lange muss ein Anschlag bestehen bleiben, bevor er zählt */
 const CONFIRM = 0.055
 const MIN_STRENGTH = 0.14
+/** Kurzes Fenster (43 ms) für die Anschlagsprüfung und die Abstände, mit denen verglichen wird */
+const SHORT = 2048
+const BACK = [2048, 3072, 4096, 5120]
+/** So viel lauter (dB) muss der mittlere Teilton durch einen Anschlag werden. Nachklang und Schwebungen schaffen 1 bis 4. */
+const STRIKE = 7
+/** Eine Wiederholung erreicht mindestens diesen Anteil des vorigen Anschlags (gemessen: ab 0,45; Nachschwingen bis 0,28) */
+const AGAIN = 0.36
+/** So lange (s) gilt ein gesehener Anschlag */
+const STRUCK = 0.12
+/** Leiser als dieser Anteil der letzten Anschläge: Raumgeräusch oder Klopfen der Mechanik */
+const QUIET = 0.17
 /** [Abstand in Halbtönen, Faktor]: schwächer als Faktor × Nachbar = Artefakt */
 const GHOSTS: [number, number][] = [
-  [-1, 0.45], [1, 0.45], [-2, 0.2], [2, 0.2],
-  [-12, 0.3], [12, 0.25], [-19, 0.3], [-24, 0.3], [-28, 0.3], [-31, 0.3], [24, 0.15],
+  [-1, 0.6], [1, 0.6], [-2, 0.2], [2, 0.2],
+  [-12, 0.3], [12, 0.25], [-19, 0.3], [-24, 0.18], [-28, 0.3], [-31, 0.3], [24, 0.15],
 ]
 
 export interface Onset {
@@ -38,7 +49,9 @@ export interface DetectorOptions {
 /**
  * Mehrstimmige Tonerkennung: Das Spektrum wird als nichtnegative Mischung
  * von Klavierton-Schablonen erklärt (NMF mit festen Schablonen). Ein Anschlag
- * gilt als erkannt, wenn die Aktivierung einer Taste deutlich ansteigt.
+ * gilt als erkannt, wenn die Aktivierung einer Taste deutlich ansteigt und
+ * ihre Teiltöne dabei gemeinsam sprunghaft lauter werden. Ohne die zweite
+ * Bedingung zählt ein gehaltener Ton mehrfach, weil sein Nachklang schwankt.
  */
 export class Detector {
   readonly size = 8192
@@ -49,6 +62,16 @@ export class Detector {
   private win = hann(8192)
   private bins: number
   private mag: Float32Array
+  private fftS = new FFT(SHORT)
+  private winS = hann(SHORT)
+  /** Kurze Spektren des aktuellen Puffers: das neueste und die früheren, erst bei Bedarf berechnet */
+  private late = new Float32Array(SHORT / 2)
+  private early = BACK.map(() => new Float32Array(SHORT / 2))
+  private fresh = false
+  private floor = 0
+  /** Stärke der letzten Anschläge, langsam vergessend */
+  private ref = 0
+  private refT = 0
   private spec: Float32Array
   private approx: Float32Array
   private ratio: Float32Array
@@ -60,6 +83,10 @@ export class Detector {
   private hist: Float32Array[] = []
   private histT: number[] = []
   private last = new Float64Array(NP).fill(-1)
+  /** Stärke des letzten Anschlags jeder Taste */
+  private top = new Float32Array(NP)
+  /** Zeitpunkt, zu dem zuletzt ein Anschlag dieser Taste zu sehen war */
+  private hit = new Float64Array(NP).fill(-1)
   private cand = new Map<number, { time: number; top: number }>()
 
   constructor(sampleRate: number, opts: DetectorOptions = {}) {
@@ -83,8 +110,10 @@ export class Detector {
     this.hist = []
     this.histT = []
     this.last.fill(-1)
+    this.hit.fill(-1)
     this.h.fill(0)
     this.cand.clear()
+    this.ref = 0
   }
 
   private buildTemplates() {
@@ -165,11 +194,14 @@ export class Detector {
       }
     }
     const act = h.slice()
-    const onsets = this.findOnsets(act, time)
+    const onsets = this.findOnsets(act, time, buf)
     return { time, level, act, onsets }
   }
 
-  private findOnsets(act: Float32Array, time: number): Onset[] {
+  private findOnsets(act: Float32Array, time: number, buf: Float32Array): Onset[] {
+    this.fresh = false
+    this.ref *= Math.exp((this.refT - time) / 15)
+    this.refT = time
     this.hist.push(act)
     this.histT.push(time)
     while (this.histT.length > 2 && this.histT[0] < time - 0.26) {
@@ -192,12 +224,20 @@ export class Detector {
         this.cand.delete(p)
         const s = v / max
         if (s < MIN_STRENGTH || v < 0.55 * c.top) continue
-        if (this.isGhost(act, p)) continue
+        if (this.isGhost(act, p) || v < QUIET * this.ref) continue
+        // Schwebende Saiten schwellen beim Halten noch einmal an, bleiben aber viel leiser als der Anschlag davor
+        const since = c.time - this.last[p]
+        if (this.last[p] >= 0 && v < AGAIN * this.top[p] * Math.exp(-since / 6)) continue
+        this.top[p] = v
+        if (v > this.ref) this.ref = v
         this.last[p] = c.time
         out.push({ midi: LOW + p, time: c.time, strength: s })
         continue
       }
-      if (v < 0.12 * max || v < 0.8 || time - this.last[p] < 0.11) continue
+      if (v < 0.12 * max || v < 0.8 || v < 0.5 * QUIET * this.ref || time - this.last[p] < 0.11) continue
+      // Der Sprung der Teiltöne ist oft einige Bilder vor dem Anstieg der Aktivierung zu sehen
+      if (this.struck(p, buf, time)) this.hit[p] = time
+      const struck = this.hit[p] > this.last[p] && time - this.hit[p] < STRUCK
       let min = Infinity
       let peak = 0
       const fresh = this.last[p] > this.histT[0] - 0.04
@@ -207,9 +247,47 @@ export class Detector {
         // Kurz nach einem Anschlag wächst die Aktivierung noch: erst ab dem Gipfel zählen
         if (fresh && x >= peak) { peak = x; min = x } else if (x < min) min = x
       }
-      if (min < Infinity && v > 1.35 * min + 0.07 * max) this.cand.set(p, { time, top: v })
+      if (min < Infinity && (struck ? v > 1.2 * min + 0.05 * max : v > 4 * min + 0.5 * max)) this.cand.set(p, { time, top: v })
     }
     return out
+  }
+
+  /**
+   * Wurde die Taste wirklich angeschlagen? Der Hammer macht alle Teiltöne auf
+   * einmal lauter. Schwebungen heben nur einzelne an, und das langsam. Neue
+   * Töne daneben treffen nur die Teiltöne, die sie gemeinsam haben.
+   */
+  private struck(p: number, buf: Float32Array, time: number): boolean {
+    const { late, early } = this
+    if (!this.fresh) {
+      this.fresh = true
+      const at = this.size - SHORT
+      this.fftS.magnitudes(buf.subarray(at), this.winS, late)
+      BACK.forEach((d, i) => this.fftS.magnitudes(buf.subarray(at - d, at - d + SHORT), this.winS, early[i]))
+      let top = 0
+      for (let i = 3; i < late.length; i++) if (late[i] > top) top = late[i]
+      this.floor = (top * 0.004) ** 2
+    }
+    const midi = LOW + p
+    const f0 = this.a4 * 2 ** ((midi - 69) / 12)
+    const B = 0.00018 * 2 ** (Math.max(0, midi - 45) / 11)
+    const bin = this.sampleRate / SHORT
+    const energy = (m: Float32Array, b: number) => m[b - 1] ** 2 + m[b] ** 2 + m[b + 1] ** 2 + this.floor
+    // Der vorige Anschlag derselben Taste darf nicht noch einmal zählen
+    const since = this.last[p] < 0 ? Infinity : (time - this.last[p]) * this.sampleRate
+    for (let i = 0; i < BACK.length; i++) {
+      if (BACK[i] + SHORT > since) break
+      const d: number[] = []
+      for (let k = 1; k <= 8; k++) {
+        const f = k * f0 * Math.sqrt(1 + B * k * k)
+        if (f > MAX_HZ - 40) break
+        const b = Math.max(1, Math.round(f / bin))
+        d.push(10 * Math.log10(energy(late, b) / energy(early[i], b)))
+      }
+      d.sort((x, y) => x - y)
+      if (d[d.length >> 1] >= STRIKE) return true
+    }
+    return false
   }
 
   /** Obertöne und Nachbartöne eines viel stärkeren Tons aussortieren */

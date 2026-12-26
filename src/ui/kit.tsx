@@ -1,6 +1,6 @@
 import type { ComponentChildren, JSX, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { acquireMic, micState, onMicState, type MicState } from '../audio/mic.ts'
+import { acquireMic, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
 import { unlock } from '../audio/engine.ts'
 import { useStore } from '../state/store.ts'
 
@@ -124,6 +124,28 @@ export function useMic(enabled = true): MicState {
   useEffect(() => onMicState(set), [])
   useEffect(() => { if (want) return acquireMic() }, [want])
   return want ? st : 'off'
+}
+
+export const MIC_TEXT: Record<MicState, string> = { off: 'Mikrofon aus', starting: 'Startet', on: 'Hört zu', denied: 'Kein Zugriff', lost: 'Mikrofon weg', unavailable: 'Kein Mikrofon' }
+/** Schalter für das Mikrofon und, wenn es fehlt, der Weg zurück */
+export function MicSwitch({ hint }: { hint: string }) {
+  const use = useStore((s) => s.settings.useMic)
+  const [st, set] = useState<MicState>(micState())
+  useEffect(() => onMicState(set), [])
+  const [asked, setAsked] = useState(false)
+  const ask = () => { void retryMic().then((ok) => setAsked(!ok)) }
+  return (
+    <>
+      <Switch label="Klavier über das Mikrofon erkennen" hint={hint} on={use} onChange={switchMic} />
+      {use && (st === 'denied' || st === 'lost' || st === 'unavailable') && (
+        <div class="mic-help" role="status">
+          <p>{st === 'denied' ? 'Das Mikrofon ist gerade nicht freigegeben.' : st === 'lost' ? 'Das Gerät hat der App das Mikrofon weggenommen, zum Beispiel für einen Anruf oder eine andere App.' : 'Auf diesem Gerät wurde kein Mikrofon gefunden.'}</p>
+          <button type="button" class="btn primary" onClick={ask}><Icon n="mic" s={20} />{st === 'denied' ? 'Zugriff erneut anfragen' : 'Mikrofon wieder einschalten'}</button>
+          {asked && <p class="muted small">Kommt keine Nachfrage, schließ die App ganz und öffne sie neu. Hilft das nicht, erlaube das Mikrofon in den Einstellungen deines Geräts für den Browser. Bis dahin kannst du ohne Mikrofon weiterüben.</p>}
+        </div>
+      )}
+    </>
+  )
 }
 
 /** Bildschirm während des Übens nicht abdunkeln */

@@ -27,8 +27,35 @@ describe('Übungsmodus', () => {
     r.p.note(66, 0.2, r.at()) // zu leise
     expect(r.out.wrong).toEqual([])
     r.p.note(66, 0.9, r.at())
+    r.add(0.3) // kurze Bedenkzeit
     expect(r.out.wrong).toEqual([66])
     expect(r.out.next).toEqual([60])
+  })
+  it('zählt einen Anschlag nicht für mehrere gleiche Noten hintereinander', () => {
+    const r = rig(piece('c4/4 c4 c4 d4'))
+    r.add(0.4); r.p.note(60, 0.9, r.at())
+    r.add(0.06); r.p.note(60, 0.6, r.at()) // derselbe Anschlag, noch einmal gemeldet
+    expect(r.p.step!.index).toBe(1)
+    r.add(0.4); r.p.note(60, 0.9, r.at())
+    expect(r.p.step!.index).toBe(2)
+  })
+  it('wertet mitklingende Töne neben dem richtigen nicht als Fehler', () => {
+    const r = rig(piece('c4/4 e4 g4 c4'))
+    r.add(0.4)
+    r.p.note(66, 0.6, r.at()) // kommt sogar kurz vor dem richtigen Ton an
+    r.add(0.04); r.p.note(60, 0.9, r.at())
+    r.add(0.04); r.p.note(61, 0.6, r.at())
+    r.add(0.5)
+    expect(r.out.wrong).toEqual([])
+    r.p.note(66, 0.6, r.at()) // allein gespielt ist es ein Fehler
+    r.add(0.3)
+    expect(r.out.wrong).toEqual([66])
+  })
+  it('erkennt den Fehlgriff in einem Akkord, weil ein verlangter Ton fehlt', () => {
+    const r = rig(piece('[c4 e4]/2 g4'))
+    r.add(0.4); r.p.note(60, 0.9, r.at()); r.p.note(65, 0.6, r.at())
+    r.add(0.3)
+    expect(r.out.wrong).toEqual([65])
   })
   it('lässt bei großen Akkorden einen überhörten Ton durchgehen, streng aber nicht', () => {
     for (const [strict, passes] of [['normal', true], ['genau', false]] as const) {
@@ -79,6 +106,19 @@ describe('Tempo-Modus', () => {
     const m = play(() => 0, (i) => i % 3 === 0).res!
     expect(m.accuracy).toBeLessThan(70)
     expect(m.stars).toBeLessThan(2)
+  })
+  it('lässt fehlerfreies Spiel nicht an Zusatztönen scheitern', () => {
+    const r = rig(score, { mode: 'tempo' })
+    const t0 = 10 + 0.25 + 4 * 960 * spt
+    let k = 0
+    r.run(200, (now) => {
+      while (k < score.events.length && t0 + score.events[k].start * spt <= now) {
+        r.p.note(score.events[k++].midi, 0.8, now)
+        r.p.note(40 + (k * 5) % 13, 0.95, now) // laute fremde Töne aus dem Raum
+      }
+    })
+    expect(r.out.wrong.length).toBeGreaterThan(10)
+    expect(r.out.res!.stars).toBe(2)
   })
   it('fragt nach Selbsteinschätzung, wenn nichts zu hören war', () => {
     expect(play(() => 0, () => true).res).toMatchObject({ selfRate: true })

@@ -234,6 +234,7 @@ export function TestPage({ id }: { id: SkillId }) {
   const [used, setUsed] = useState<string[]>([])
   const [res, setRes] = useState<Outcome | null>(null)
   const [leave, setLeave] = useState(false)
+  useMic(at.ready)
   useEffect(() => { if (!at.ready) go({ name: 'skill', id }, true) }, [])
   if (!at.ready) return null
   if (res) return <TestResult id={id} level={at.level} res={res} rows={scores} />

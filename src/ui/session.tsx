@@ -7,7 +7,7 @@ import { beginSession, blockSteps, closeBlock, collect, creditSession, EXPRESS_L
 import { canTrain, gradeOf, isOpen } from '../state/skills.ts'
 import { store, useStore, type Mode, type RunningSession } from '../state/store.ts'
 import { Finale } from './finale.tsx'
-import { Foot, Icon, Modal, Stars, plural } from './kit.tsx'
+import { Foot, Icon, Modal, Stars, plural, useMic } from './kit.tsx'
 import { go, usePlate } from './nav.ts'
 import { Practice } from './practice.tsx'
 import { Saite, Zeile, type Weight } from './saite.tsx'
@@ -84,6 +84,8 @@ export function SessionScreen() {
   const [done, setDone] = useState<Done | null>(null)
   const [seen, setSeen] = useState(false)
   const [late, setLate] = useState(false)
+  // Über die ganze Lektion halten, sonst gibt das Gerät es nach längeren Gehörübungen nicht mehr her
+  useMic(!!run && !done)
   useEffect(() => { collect(true); return () => collect(false) }, [])
   useEffect(() => { if (!run && !done) go({ name: 'home' }, true) }, [])
   if (done) {
