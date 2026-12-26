@@ -68,7 +68,7 @@ export function PiecePage({ id }: { id: string }) {
         <button type="button" class="icon-btn" aria-label="Zurück" onClick={() => back({ name: 'library' })}><Icon n="back" /></button>
         <h1 class="step-title">{def.title} <span class="muted small">{def.composer ? `${def.composer} · ` : ''}{keyName(def.key, sys)} · {def.time.join('/')}-Takt</span></h1>
       </div>
-      <Practice score={score} onResult={(r, st) => { bookResult(def, r, st, true, true); credit(starPoints(st), Math.max(1, (seconds(id) / 60) * 1.4)) }} />
+      <Practice score={score} onResult={(r, st, h) => { bookResult(def, r, st, true, h === 'both'); credit(starPoints(st), Math.max(1, (seconds(id) / 60) * 1.4)) }} />
     </div>
   )
 }

@@ -6,8 +6,10 @@ Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-P
 
 - **Kompetenzen:** Notenlesen, Blattspiel, Rhythmus, Gehör, Technik, Tonleitern, Beide Hände, Akkorde, Begleiten, Improvisieren, Ausdruck und Repertoire. Jede hat ein Abzeichen mit Fortschrittskreis. Ist der Kreis voll, entscheidet ein Test über den Aufstieg. Nach Stufe 5 geht es mit steigendem Tempo weiter.
 - **Tägliche Lektionen:** Express (15 Min.), Standard (30 Min.), In-Depth (50 Min.). Die App mischt Aufwärmen, neue Themen, Übungen und Repertoire, ein Schwerpunkt ist wählbar. Am Ende fliegen die gespielten Noten in die Kreise. Nach drei Express-Lektionen in Folge erscheint ein Hinweis.
+- **Erst üben, dann vorspielen:** Jede Spielübung einer Lektion beginnt mit einem Übungsplatz. Mit „Ich bin bereit“ spielst du einmal im Tempo vor, ab zwei Sternen geht es weiter. Vor jedem zweihändigen Stück kommt erst jede Hand einzeln dran.
+- **Laufende Notenzeile:** Die Noten gleiten im Tempo mit, die nächsten Takte sind immer zu sehen. Auf Wunsch gibt es sie auch als Seite.
 - **Themen:** 81 kurze Einheiten mit Erklärung, Übungen und Stücken, jederzeit nachlesbar.
-- **Repertoire:** 45 Stücke mit Noten, Vorspielen, Tempowahl, Schleifen und getrennten Händen.
+- **Repertoire:** 45 Stücke mit Noten, Vorspielen, Tempowahl, Schleifen und freier Wahl der Hand.
 - **Training:** Notenlesen, Rhythmus, Gehör, Akkorde, Tonleitern, Blattspiel, Improvisation mit Begleitung.
 - **Werkzeuge:** Metronom, Akkordlexikon, Tonanzeige.
 - **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Erfolge.

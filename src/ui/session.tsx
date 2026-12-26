@@ -9,7 +9,8 @@ import { store, useStore, type Mode, type RunningSession } from '../state/store.
 import { Finale } from './finale.tsx'
 import { Foot, Icon, Modal, Stars, plural, useMic } from './kit.tsx'
 import { go, usePlate } from './nav.ts'
-import { Practice } from './practice.tsx'
+import { handPart } from '../practice/hands.ts'
+import { Practice, type PracticeProps } from './practice.tsx'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 import { bookResult, Runner, starPoints, TopicRun, type StepResult } from './steps.tsx'
 
@@ -37,9 +38,12 @@ export function PiecePicker({ onPick, current }: { onPick: (id: string) => void;
   )
 }
 
-function Piece({ b, onDone }: { b: Extract<Block, { type: 'piece' }>; onDone: () => void }) {
+function Piece({ b, from, onDone }: { b: Extract<Block, { type: 'piece' }>; from: number; onDone: () => void }) {
   const [pick, setPick] = useState(false)
   const [best, setBest] = useState<number | null>(null)
+  const [turn] = useState(() => store.get().sessions.length)
+  // Erst jede Hand einzeln, dann zusammen; die Station übersteht eine Pause
+  const gate: PracticeProps['gate'] = { open: false, onPass: () => {}, path: ['R', 'L', 'both'], part: handPart(b.piece, undefined, turn), from, onStation: (step) => store.set((s) => (s.running ? { ...s, running: { ...s.running, step } } : s)) }
   const def = PIECES.get(b.piece)!
   const choose = (id: string) => {
     setPick(false)
@@ -50,15 +54,14 @@ function Piece({ b, onDone }: { b: Extract<Block, { type: 'piece' }>; onDone: ()
       if (!r) return s
       const { also: _, ...rest } = b
       const both = !!defOf(id).lh && isOpen(s, 'haende') && canTrain(s, 'haende')
-      return { ...s, running: { ...r, blocks: r.blocks.map((x, i) => (i === r.index ? { ...rest, piece: id, ...(both ? { also: 'haende' as const } : {}) } : x)) } }
+      return { ...s, running: { ...r, step: 0, blocks: r.blocks.map((x, i) => (i === r.index ? { ...rest, piece: id, ...(both ? { also: 'haende' as const } : {}) } : x)) } }
     })
   }
   return (
     <div class="step fill">
-      <h1 class="step-title">{def.title}{def.composer && <span class="muted small"> {def.composer}</span>}</h1>
-      <Practice key={b.piece} score={scoreOf(b.piece)} onResult={(r, st) => { setBest((x) => Math.max(x ?? 0, st)); bookResult(def, r, st, true, true) }}
-        next={{ label: 'Weiter', go: () => { noteStep(starPoints(best)); onDone() } }}
-        extra={<button type="button" class="btn small" onClick={() => setPick(true)}>Anderes Stück</button>} />
+      <div class="row between"><h1 class="step-title">{def.title}{def.composer && <span class="muted small"> {def.composer}</span>}</h1><button type="button" class="btn small ghost" onClick={() => setPick(true)}>Anderes Stück</button></div>
+      <Practice key={b.piece} score={scoreOf(b.piece)} onResult={(r, st, h) => { if (h === 'both') setBest((x) => Math.max(x ?? 0, st)); bookResult(def, r, st, true, h === 'both') }}
+        gate={gate} next={{ label: 'Weiter', go: () => { noteStep(starPoints(best)); onDone() } }} />
       {pick && <Modal title="Stück wählen" onClose={() => setPick(false)}><PiecePicker current={b.piece} onPick={choose} /></Modal>}
     </div>
   )
@@ -70,7 +73,7 @@ function BlockView({ b, run, onDone }: { b: Block; run: RunningSession; onDone: 
     if (done) noteStep(done.score, done.skipped)
     store.set((s) => (s.running ? { ...s, running: { ...s.running, step: n } } : s))
   }
-  if (b.type === 'piece') return <Piece b={b} onDone={onDone} />
+  if (b.type === 'piece') return <Piece b={b} from={run.step} onDone={onDone} />
   if (b.type === 'topic') return <TopicRun id={b.topic} depths={b.depths} start={run.step} part={run.part} onStep={mark} onFinish={onDone} />
   return <Runner steps={steps} start={run.step} onStep={mark} onEnd={onDone} />
 }
@@ -121,13 +124,15 @@ export function SessionScreen() {
   }
   const over = run.seconds > m.minutes * 60 && !late && run.index < run.blocks.length - 1
   const last = run.index + 1 >= run.blocks.length
+  // Abschnitte mit Stücken enden erst, wenn alles einmal im Tempo gelungen ist
+  const bound = b.type === 'piece' || blockSteps(b).some((x) => x.t === 'play')
   return (
     <div class="session">
       <header class="s-top">
         <button type="button" class="icon-btn" aria-label="Lektion pausieren oder beenden" onClick={() => setLeave(true)}><Icon n="x" /></button>
         <ol class="s-blocks">{run.blocks.map((x, i) => <li style={{ flexGrow: x.minutes }} class={i < run.index ? 'done' : i === run.index ? 'on' : ''} aria-current={i === run.index ? 'step' : undefined}><span>{blockName(x)}</span><Saite w={i < run.index ? 2 : i === run.index ? 1 : 0} live={i === run.index} /></li>)}</ol>
         <span class="s-time num" title="Übungszeit"><b>{Math.floor(run.seconds / 60)}</b> / {m.minutes} Min.</span>
-        <button type="button" class="btn small ghost s-skip" aria-label={last ? 'Abschließen' : 'Abschnitt überspringen'} onClick={() => advance(false)}><span>{last ? 'Abschließen' : 'Abschnitt überspringen'}</span><Icon n={last ? 'check' : 'skip'} /></button>
+        {(last || !bound) && <button type="button" class="btn small ghost s-skip" aria-label={last ? 'Abschließen' : 'Abschnitt überspringen'} onClick={() => advance(false)}><span>{last ? 'Abschließen' : 'Abschnitt überspringen'}</span><Icon n={last ? 'check' : 'skip'} /></button>}
       </header>
       {over && <div class="note"><Icon n="clock" s={20} /><span>Deine {m.minutes} Minuten sind um. Du kannst jetzt abschließen oder in Ruhe weitermachen.</span><button type="button" class="btn small" onClick={() => finish(false)}>Abschließen</button><button type="button" class="icon-btn" aria-label="Hinweis schließen" onClick={() => setLate(true)}><Icon n="x" s={20} /></button></div>}
       <BlockView key={`${run.startedAt}-${run.index}`} b={b} run={run} onDone={() => advance(true)} />

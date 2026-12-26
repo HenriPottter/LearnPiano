@@ -60,7 +60,7 @@ export const NEW_TOPICS: Lesson[] = [
     id: 'blatt-1', title: 'Nicht anhalten', goal: 'Du spielst eine neue Zeile bis zum Ende durch.',
     steps: [
       { t: 'text', title: 'Was Blattspiel ist', body: 'Blattspiel heißt: Noten sehen und sofort spielen, ohne sie vorher zu üben. Hier zählt nicht jeder Ton. Es zählt, dass du **im Takt bleibst**.\n\n- Schau vor dem Start auf Schlüssel, Taktart und ersten Ton\n- Leg die Hand in Lage und zähl einen ganzen Takt vor\n- Falscher Ton? **Weiterspielen.** Zurückgehen gilt nicht\n- Schau auf die Noten, nicht auf die Hände' },
-      { t: 'play', title: 'Neue Zeile, rechte Hand', body: 'Wähl „Im Tempo“ und ein langsames Tempo, das du halten kannst.', piece: line(1, 1, 'R', 'Neue Zeile'), tempo: 80 },
+      { t: 'play', title: 'Neue Zeile, rechte Hand', body: 'Geh die Zeile erst in Ruhe durch. Beim Vorspielen zählt, dass du nicht anhältst, auch wenn ein Ton danebengeht.', piece: line(1, 1, 'R', 'Neue Zeile'), tempo: 80 },
       { t: 'play', title: 'Neue Zeile, Hände im Wechsel', piece: line(4, 1, 'both', 'Neue Zeile'), tempo: 80 },
       { t: 'play', depth: 2, title: 'Noch eine Zeile', piece: line(9, 2, 'both', 'Neue Zeile'), tempo: 80 },
       { t: 'check', depth: 2, title: 'Ehrlich geantwortet', items: ['Ich habe vor dem Start einen Takt vorgezählt', 'Nach einem Fehler bin ich nicht zurückgegangen', 'Meine Augen waren fast immer auf den Noten'] },

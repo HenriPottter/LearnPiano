@@ -7,19 +7,20 @@ import { secondsPerTick, swingTick, type PieceDef, type Score } from '../music/s
 import { addXp, checkBadges, progressQuest, recordPiece } from '../state/game.ts'
 import { hear } from '../state/session.ts'
 import { store, useStore, type Part } from '../state/store.ts'
+import { handPart, handPath, twoHands, type HandSel } from '../practice/hands.ts'
 import type { Result } from '../practice/player.ts'
 import { ChordsDrill, DynamicsDrill, EarDrill, Gate, Jam, NotesDrill, RhythmDrill } from './drills.tsx'
 import { Fig } from './figs.tsx'
 import { Foot, Icon, Md, Stars, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
-import { ExamPlay, Practice, useSheet } from './practice.tsx'
+import { ExamPlay, Practice, useSheet, type PracticeProps } from './practice.tsx'
 import { Antwort, Saite, Zeile, type Weight } from './saite.tsx'
 
 /** Ergebnis eines gespielten Stücks verbuchen */
 export function bookResult(def: PieceDef, r: Result, stars: number, whole: boolean, allHands: boolean) {
   addXp(r.mode === 'tempo' ? stars * 5 : stars * 2)
   if (def.id.startsWith('scale-') && stars >= 1) progressQuest('scale')
-  if (r.mode === 'tempo' && stars >= 1 && whole) progressQuest('piece')
+  if (r.mode === 'tempo' && stars >= 1 && whole && allHands) progressQuest('piece')
   if (whole && allHands && PIECES.has(def.id)) {
     // Drei Sterne gibt es nur im Tempo-Modus
     recordPiece(def.id, { accuracy: r.selfRate ? stars * 30 : r.accuracy, tempo: r.mode === 'tempo' ? r.tempo : 0, stars: r.mode === 'tempo' ? (r.tempo >= 80 ? stars : Math.min(2, stars)) : Math.min(2, stars) })
@@ -95,8 +96,10 @@ export interface StepProps {
   onDone: (score: number | null) => void
   /** Im Test: ohne Hilfen, mit fester Zahl von Versuchen */
   exam?: { tries: number; used: string[]; onPiece: (id: string) => void }
+  /** Spielschritte geben den Weg erst nach einem gelungenen Durchgang im Tempo frei */
+  gate?: PracticeProps['gate']
 }
-export function StepView({ step, onDone, exam }: StepProps) {
+export function StepView({ step, onDone, exam, gate }: StepProps) {
   const [last, setLast] = useState<number | null>(null)
   const [piece, setPiece] = useState<string | null>(null)
   const [played, setPlayed] = useState(false)
@@ -108,14 +111,18 @@ export function StepView({ step, onDone, exam }: StepProps) {
     const hands = step.t === 'play' ? step.hands : undefined
     const def = defOf(src)
     const score = scoreOf(src, bars)
-    const all = !hands || hands === 'both' || score.hands.length === 1
-    const book = (r: Result, stars: number) => { setPlayed(true); setLast((x) => Math.max(x ?? 0, stars)); bookResult(def, r, stars, !bars, all) }
+    const all = !hands || hands === 'both' || !twoHands(score)
+    const book = (r: Result, stars: number, h: HandSel = 'both') => {
+      setPlayed(true)
+      if (h === (hands ?? 'both')) setLast((x) => Math.max(x ?? 0, stars))
+      bookResult(def, r, stars, !bars, all && h === 'both')
+    }
     return (
       <div class="step fill">
         {step.t === 'play' ? head : <div class="row between"><h1 class="step-title">{def.title}{def.composer && <span class="muted small"> {def.composer}</span>}</h1>{!played && <button type="button" class="btn small ghost" onClick={() => setPiece(null)}>Anderes Stück</button>}</div>}
         {exam || step.t === 'pick'
           ? <ExamPlay key={def.id} score={score} hands={hands} tempo={step.tempo} tries={exam?.tries} onResult={book} onDone={(p) => { if (step.t === 'pick') exam?.onPiece(def.id); onDone(p) }} />
-          : <Practice key={step.title} score={score} hands={hands} tempo={step.tempo ?? 100} body={step.body} onResult={book} next={{ label: 'Weiter', go: () => onDone(starPoints(last)) }} />}
+          : <Practice key={step.title} score={score} hands={hands} tempo={step.tempo ?? 100} body={step.body} onResult={book} gate={gate} next={{ label: 'Weiter', go: () => onDone(starPoints(last)) }} />}
       </div>
     )
   }
@@ -163,7 +170,14 @@ export function Runner({ steps, start = 0, name = 'Übung', onStep, onEnd, onExi
   const [i, setI] = useState(Math.min(start, steps.length - 1))
   useMic()
   useEffect(() => { void loadSamples() }, [])
+  // Was einmal geschafft ist, bleibt offen, auch beim Zurückblättern
+  const [far, setFar] = useState(i)
+  const [passed, setPassed] = useState<number[]>([])
+  const step = steps[i]
+  const [turn] = useState(() => store.get().sessions.length)
+  const open = step.t !== 'play' || i < far || passed.includes(i)
   const move = (n: number, done?: StepResult) => {
+    setFar(Math.max(far, n))
     onStep?.(n, done)
     scrollTo(0, 0)
     if (n >= steps.length) onEnd()
@@ -176,10 +190,10 @@ export function Runner({ steps, start = 0, name = 'Übung', onStep, onEnd, onExi
         <button type="button" class="icon-btn" aria-label="Voriger Schritt" disabled={i === 0} onClick={() => move(i - 1)}><Icon n="back" /></button>
         <div class="dots" role="progressbar" aria-label="Schritte" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={i + 1}>{steps.map((_, k) => <i class={k < i ? 'done' : k === i ? 'on' : ''} />)}</div>
         <span class="num">{i + 1}/{steps.length}</span>
-        <button type="button" class="icon-btn" aria-label="Schritt überspringen" onClick={() => move(i + 1, { score: null, skipped: true })}><Icon n="next" /></button>
+        <button type="button" class="icon-btn" aria-label="Schritt überspringen" disabled={!open} title={open ? undefined : 'Spiel es erst einmal im Tempo mit zwei Sternen'} onClick={() => move(i + 1, { score: null, skipped: true })}><Icon n="next" /></button>
         {side}
       </div>
-      <StepView key={i} step={steps[i]} onDone={(score) => move(i + 1, { score, skipped: false })} />
+      <StepView key={i} step={step} gate={{ open, onPass: () => setPassed([...passed, i]), path: handPath(steps, i), part: step.t === 'play' ? handPart(step.piece, step.bars, turn) : undefined }} onDone={(score) => move(i + 1, { score, skipped: false })} />
     </div>
   )
 }

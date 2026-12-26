@@ -51,7 +51,7 @@ const scale = (tag: string, from: string, keys: string[], octaves: 1 | 2, tempo:
 const duos = (tag: string, from: string, title: string, kinds: DuoKind[], body: string) => task(tag, from, 3, (r, x) => play(title, duo(r, pick(r, kinds)), x, { body }))
 /** Vier bis acht Takte aus einem echten Stück */
 const part = (tag: string, from: string, title: string, list: [string, number, number][], tempo: number, body?: string) =>
-  task(tag, from, 3, (r, x) => { const [id, a, b] = pick(r, list); return play(title, id, x, { bars: [a, b], tempo, body }) })
+  task(tag, from, 4, (r, x) => { const [id, a, b] = pick(r, list); return play(title, id, x, { bars: [a, b], tempo, body }) })
 
 type Song = [key: string, names: string[]]
 const prog = (tag: string, from: string, title: string, list: Song[], patterns: Pattern[], tempo: number, body?: string) =>

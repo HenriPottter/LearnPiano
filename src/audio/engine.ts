@@ -32,6 +32,15 @@ export function audioCtx(): AudioContext {
   return ctx
 }
 
+let drift = 0
+/** Klangzeit für bewegte Bilder: Manche Geräte zählen sie nur in groben Schritten weiter, das würde ruckeln */
+export function smoothNow(): number {
+  const wall = performance.now() / 1000
+  const d = audioCtx().currentTime - wall
+  drift = Math.abs(d - drift) > 0.06 ? d : drift + (d - drift) * 0.04
+  return wall + drift
+}
+
 export function applyVolume() {
   if (!ctx) return
   piano.gain.value = store.get().settings.volume * 1.6

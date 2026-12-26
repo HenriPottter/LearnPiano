@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
-import type { ComponentChildren } from 'preact'
-import { audioCtx, chime, click, loadSamples, playNote, stopAll, unlock } from '../audio/engine.ts'
+import { audioCtx, chime, click, loadSamples, playNote, smoothNow, stopAll, unlock } from '../audio/engine.ts'
 import { onFrame, type MicState } from '../audio/mic.ts'
 import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
+import { twoHands, type HandSel } from '../practice/hands.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
 import { setSettings, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
@@ -13,7 +13,7 @@ import { Icon, Md, MIC_TEXT, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useM
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
 
-type HandSel = 'R' | 'L' | 'both'
+const HAND: Record<HandSel, string> = { R: 'Rechte Hand', L: 'Linke Hand', both: 'Beide Hände' }
 const RATE: [number, string, string][] = [[1, 'Holprig', 'Viele Stellen waren unsicher'], [2, 'Geht so', 'Mit kleinen Fehlern durchgekommen'], [3, 'Sitzt', 'Flüssig und sicher']]
 /** Selbsteinschätzung: Je sicherer es war, desto dicker die Saite */
 const Rate = ({ onPick }: { onPick: (n: number) => void }) => (
@@ -24,19 +24,24 @@ const SELF = [0, 45, 75, 100]
 /** Zwei Sterne reichen immer für 80 Punkte, sonst zählen Treffer zu 70 und Takt zu 30 Prozent */
 export const examScore = (r: Pick<Result, 'accuracy' | 'timing' | 'stars' | 'selfRate'>, rated: number) =>
   r.selfRate ? SELF[rated] : Math.round(Math.max(r.accuracy * 0.7 + r.timing * 0.3, [0, 0, 80, 92][r.stars]))
+/** Tempo in Prozent, ab dem ein Durchgang zum Weitergehen zählt: wie bei den Sternen ab 80, sonst das Tempo der Übung */
+export const gateTempo = (tempo: number) => Math.min(80, tempo)
 /** So lange wartet die Hilfe auf der Klaviatur, je nach Stufe in Notenlesen */
 const HINT_MS = [0, 1500, 3000, 5000]
 
 /** Notenblatt, das sich bei Größen- und Einstellungsänderungen neu setzt */
-export function useSheet(score: Score, opts: { names: boolean; fingers: boolean; zoom?: number; maxBars?: number }) {
+export function useSheet(score: Score, opts: { names: boolean; fingers: boolean; zoom?: number; maxBars?: number; flow?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const sheet = useRef<Sheet | null>(null)
   const [ready, setReady] = useState(0)
   const s = useStore((x) => x.settings)
   const [w, setW] = useState(0)
+  // Nur große Änderungen der Höhe zählen: Neu setzen beginnt das Üben von vorn
+  const [h, setH] = useState(0)
+  const flow = !!opts.flow && s.layout !== 'page'
   useEffect(() => {
     const el = ref.current!
-    const ro = new ResizeObserver(() => setW(el.clientWidth))
+    const ro = new ResizeObserver(() => { setW(el.clientWidth); setH((x) => (Math.abs(el.clientHeight - x) > x * 0.2 ? el.clientHeight : x)) })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -46,11 +51,11 @@ export function useSheet(score: Score, opts: { names: boolean; fingers: boolean;
       if (!live || !ref.current || !ref.current.clientWidth) return
       sheet.current ??= new Sheet(ref.current)
       const small = ref.current.clientWidth < 700
-      sheet.current.render(score, { names: opts.names, fingers: opts.fingers, chords: true, zoom: (opts.zoom ?? s.zoom) * (small ? 0.82 : 1), sys: s.names, maxBars: opts.maxBars })
+      sheet.current.render(score, { names: opts.names, fingers: opts.fingers, chords: true, zoom: (opts.zoom ?? s.zoom) * (small ? 0.82 : 1), sys: s.names, maxBars: opts.maxBars, flow })
       setReady((n) => n + 1)
     })
     return () => { live = false }
-  }, [score, opts.names, opts.fingers, opts.zoom ?? s.zoom, s.names, w])
+  }, [score, opts.names, opts.fingers, opts.zoom ?? s.zoom, s.names, w, flow, flow ? h : 0])
   return { ref, sheet, ready }
 }
 
@@ -60,26 +65,50 @@ export interface PracticeProps {
   /** Startwert in Prozent */
   tempo?: number
   body?: string
-  onResult?: (r: Result, stars: number) => void
+  /** `hands`: womit dieser Durchgang gespielt wurde, bei einhändigen Stücken immer 'both' */
+  onResult?: (r: Result, stars: number, hands: HandSel) => void
   /** Beschriftung und Aktion des Weiter-Knopfs */
   next?: { label: string; go: () => void }
+  /** Weiter geht es erst nach einem ganzen Durchgang im Tempo mit mindestens zwei Sternen */
+  gate?: {
+    open: boolean
+    onPass: () => void
+    /** Stationen, zum Beispiel erst jede Hand einzeln; jede braucht ihren eigenen Durchgang */
+    path?: HandSel[]
+    /** Abschnitt für die einzelnen Hände, wenn das ganze Stück dafür zu lang ist */
+    part?: Score
+    /** Station, bei der es losgeht */
+    from?: number
+    onStation?: (n: number) => void
+  }
   /** Neue Zeile vom Blatt: keine Tonnamen, Hilfe erst nach kurzer Zeit */
   sight?: boolean
-  extra?: ComponentChildren
 }
 
-export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, next, sight, extra }: PracticeProps) {
+export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onResult, next, gate, sight }: PracticeProps) {
   const set = useStore((s) => s.settings)
   const reading = useStore((s) => s.skills.noten.level)
   const mic = useMic()
   const micOn = mic === 'on'
   useWakeLock()
 
-  const two = score.hands.length === 2 && score.events.some((e) => e.hand === 'L')
-  const hasR = score.events.some((e) => e.hand === 'R')
-  const [hands, setHands] = useState<HandSel>(h0 && two ? h0 : !hasR ? 'L' : two ? 'both' : 'R')
+  const two = twoHands(whole)
+  const path: HandSel[] = two && gate?.path?.length ? gate.path : [two ? h0 ?? 'both' : whole.events.some((e) => e.hand === 'R') ? 'R' : 'L']
+  const [at, setAt] = useState(gate?.open ? path.length - 1 : Math.min(gate?.from ?? 0, path.length - 1))
+  const asked = path[at]
+  const final = at === path.length - 1
+  const score = (!final && gate?.part) || whole
+  const [hands, setHands] = useState<HandSel>(asked)
   const [mode, setMode] = useState<PlayMode>('wait')
   const [pct, setPct] = useState(t0)
+  // Vorspielen nach „Ich bin bereit“: ganzes Stück im Tempo, zum Weitergehen nötig
+  const [stage, setStage] = useState(false)
+  const [goal, setGoal] = useState(t0)
+  const [fails, setFails] = useState(0)
+  const [passed, setPassed] = useState(!gate || gate.open)
+  /** Diese Station ist geschafft, es fehlen aber noch welche */
+  const [cleared, setCleared] = useState(false)
+  const least = gateTempo(t0)
   const [metro, setMetro] = useState(true)
   const [loop, setLoop] = useState<[number, number] | null>(null)
   const [ramp, setRamp] = useState(false)
@@ -101,11 +130,12 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
   const mayAccomp = !micOn || set.headphones
   const accompany = accomp ?? mayAccomp
 
-  const { ref, sheet, ready } = useSheet(score, { names, fingers: set.fingers })
+  const { ref, sheet, ready } = useSheet(score, { names, fingers: set.fingers, flow: true })
   const player = useRef<Player | null>(null)
   const S = useRef({ marks: new Map<number, KeyMark>(), timers: [] as number[], next: [] as NoteEvent[] })
-  const live = useRef({ mode, pct, loop, ramp, running })
-  live.current = { mode, pct, loop, ramp, running }
+  const now: PlayMode = stage ? 'tempo' : mode
+  const live = useRef({ mode: now, pct, loop, ramp, running })
+  live.current = { mode: now, pct: stage ? goal : pct, loop, ramp, running }
 
   const range = useMemo(() => {
     const ms = score.events.map((e) => e.midi)
@@ -143,7 +173,7 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
         clearTimers()
         S.current.next = ns
         setPrompt(ns)
-        sheet.current?.setCursor(ns[0].start)
+        sheet.current?.setCursor(ns[0].start, true, false)
         setHint(delay === 0)
         showNext(ns, delay === 0)
         if (delay > 0 && delay < Infinity) later(() => { setHint(true); showNext(ns, true) }, delay)
@@ -187,8 +217,25 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
     setRated(stars)
     // Ohne Erkennung gelten die Noten des Blatts als gespielt
     if (r.selfRate && r.mode === 'tempo') for (const e of score.events.slice(0, 24)) hear(e.midi, e.hand)
-    onResult?.(r, stars)
+    onResult?.(r, stars, two ? hands : 'both')
+    if (passed || cleared || r.mode !== 'tempo' || live.current.loop) return
+    if (stars >= 2 && hands === asked && live.current.pct >= least) { if (final) { setPassed(true); gate?.onPass() } else setCleared(true) } else if (stage) setFails((n) => n + 1)
   }
+  /** Übungsplatz verlassen und einmal vorspielen */
+  const perform = () => { void unlock(); setResult(null); setLoop(null); setHands(asked); setGoal(Math.max(least, Math.min(t0, pct))); setStage(true) }
+  const onward = () => {
+    if (final) { next?.go(); return }
+    gate?.onStation?.(at + 1)
+    setAt(at + 1)
+    setHands(path[at + 1])
+    setCleared(false)
+    setStage(false)
+    setFails(0)
+    setResult(null)
+    setLoop(null)
+    setMode('wait')
+  }
+  const leaveStage = () => { setStage(false); setResult(null) }
   const finish = (r: Result) => {
     clearTimers()
     setRunning(false)
@@ -229,7 +276,7 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
     let raf = 0
     const draw = () => {
       const p = player.current
-      if (p?.running && live.current.mode !== 'wait') sheet.current?.setCursor(p.position())
+      if (p?.running && live.current.mode !== 'wait') sheet.current?.setCursor(p.position(smoothNow()))
       raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
@@ -237,13 +284,14 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
   }, [running, again])
 
   // Übungsmodus startet von selbst, sobald die Noten stehen
-  const key = `${ready}|${hands}|${mode}|${micOn}|${loop?.join('-')}|${accompany}|${set.strict}|${set.keyHints}`
+  const key = `${ready}|${hands}|${stage ? 'show' : mode}|${micOn}|${loop?.join('-')}|${accompany}|${set.strict}|${set.keyHints}`
   useEffect(() => {
     if (!ready) return
     sheet.current?.setLoop(loop ? loop[0] : null, loop?.[1])
+    sheet.current?.focus(two && hands !== 'both' ? hands : null)
     halt()
     setResult(null)
-    if (mode === 'wait') { begin('wait'); setAgain((n) => n + 1) }
+    if (stage) { begin('tempo'); setAgain((n) => n + 1) } else if (mode === 'wait') { begin('wait'); setAgain((n) => n + 1) }
   }, [key])
   useEffect(() => {
     // Haken für die automatischen Tests (e2e/run.mjs)
@@ -253,8 +301,10 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
   useLayoutEffect(() => { if (sheet.current) sheet.current.onBar = pickBar })
 
   const pickBar = (b: number) => {
+    if (stage) return
     setLoop((l) => (!l || l[0] !== l[1] ? [b, b] : b === l[0] ? null : [Math.min(l[0], b), Math.max(l[0], b)]))
   }
+  const replay = (p?: number) => { begin(now, p ? { pct: p } : {}); setAgain((n) => n + 1) }
   const start = () => { void unlock(); if (running && mode !== 'wait') halt(); else { begin(mode); setAgain((n) => n + 1) } }
   const tap = (m: number) => {
     touch()
@@ -262,45 +312,59 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
   }
 
   const num = (i: number) => score.bars[i].number
+  const span = `Takt ${Math.max(1, num(0))} bis ${num(score.bars.length - 1)}`
   const weak = result?.weakBars.filter((b) => score.bars[b]) ?? []
+  const slower = stage ? least : Math.max(40, pct - 15)
+  // Was fehlt noch zum Weitergehen?
+  const free = passed || cleared
+  const onLabel = final ? next?.label : `Weiter: ${HAND[path[at + 1]]}`
+  const still = free || result?.mode !== 'tempo' || loop ? '' : rated < 2 ? 'Ab zwei Sternen geht es weiter.' : `Zum Weitergehen zählt es ${hands === asked ? '' : asked === 'both' ? 'mit beiden Händen und ' : 'mit der verlangten Hand und '}ab ${least} % Tempo.`
 
   return (
     <div class="practice">
       {body && <div class="tip"><Md text={body} /></div>}
-      <div class="p-tools">
+      {stage ? (
+        <div class="p-tools">
+          <button type="button" class="btn go" onClick={leaveStage}><Icon n="back" s={20} />Zurück zum Üben</button>
+          <span class="stage"><b>Vorspielen</b> {two ? `${HAND[asked]}, ` : ''}{score === whole ? '' : `${span}, `}{goal} % Tempo{free ? '' : ', ab zwei Sternen geht es weiter'}</span>
+        </div>
+      ) : <div class="p-tools">
         <Seg label="Modus" value={mode} onChange={setMode} options={[['listen', <><Icon n="ear" s={20} /><span>Anhören</span></>, 'Anhören'], ['wait', <><Icon n="target" s={20} /><span>Üben</span></>, 'Üben, die App wartet auf dich'], ['tempo', <><Icon n="metro" s={20} /><span>Im Tempo</span></>, 'Im Tempo spielen']]} />
         <button type="button" class="btn primary go" onClick={start}>
           {running && mode !== 'wait' ? <><Icon n="stop" s={20} />Stopp</> : mode === 'wait' ? <><Icon n="redo" s={20} />Von vorn</> : <><Icon n="play" s={20} fill />Start</>}
         </button>
-        {two && hasR && <Seg label="Hände" value={hands} onChange={setHands} options={[['L', 'Links'], ['both', 'Beide'], ['R', 'Rechts']]} />}
+        {two && (final
+          ? <Seg label="Hände" value={hands} onChange={setHands} options={[['L', <><span class="wide">Linke Hand</span><span class="slim">Links</span></>, 'Nur die linke Hand üben'], ['both', 'Beide', 'Beide Hände üben'], ['R', <><span class="wide">Rechte Hand</span><span class="slim">Rechts</span></>, 'Nur die rechte Hand üben']]} />
+          : <ol class="path" aria-label="Stationen">{path.map((h, i) => <li class={i === at ? 'on' : ''} aria-current={i === at ? 'step' : undefined}><span>{HAND[h]}</span><Saite w={i < at || (i === at && cleared) ? 2 : i === at ? 1 : 0} /></li>)}</ol>)}
         {mode !== 'wait' && <Stepper label="Tempo" value={pct} min={40} max={120} step={5} onChange={(v) => { setPct(v); if (running) halt() }} fmt={(v) => `${v} %`} />}
         {mode === 'tempo' && <button type="button" class={`icon-btn${metro ? ' on' : ''}`} aria-pressed={metro} aria-label="Metronom" onClick={() => setMetro(!metro)}><Icon n="metro" /></button>}
         <button type="button" class="icon-btn" aria-label="Ansicht und Hilfen" onClick={() => setShow(true)}><Icon n="eye" /></button>
-        <MicChip state={mic} />
-        {extra}
-      </div>
+      </div>}
       <div class="p-sheet" ref={ref} aria-busy={!ready} />
       <Lauschsaite on={micOn} level={level} />
       {count > 0 && <div class="count" key={count} aria-hidden="true">{count}</div>}
       <div class="p-status">
+        <MicChip state={mic} />
         {loop
           ? <span class="chip loop"><Icon n="loop" s={18} />{loop[0] === loop[1] ? `Takt ${num(loop[0])} – tippe auf den letzten Takt` : `Takt ${num(loop[0])} bis ${num(loop[1])}`}
             <button type="button" aria-label="Schleife aufheben" onClick={() => setLoop(null)}><Icon n="x" s={18} /></button></span>
-          : <span class="muted small hint-loop">Tippe auf einen Takt, um ihn einzeln zu üben.</span>}
+          : <span class="muted small hint-loop">{stage ? '' : free ? 'Tippe auf einen Takt, um ihn einzeln zu üben.' : score === whole ? 'Übe in Ruhe, auch einzelne Takte: einfach antippen. Wenn es sitzt, spiel es einmal im Tempo vor.' : `Heute ${span}. Wenn es sitzt, spiel es einmal im Tempo vor.`}</span>}
         {loop && mode === 'tempo' && <label class="check"><input type="checkbox" checked={ramp} onChange={(e) => setRamp(e.currentTarget.checked)} />Tempo steigern</label>}
         <span class="grow" />
-        {mode === 'wait' && running && prompt.length > 0 && (
+        {now === 'wait' && running && prompt.length > 0 && (
           <span class="now" aria-live="polite">
             {hint
               ? prompt.slice().sort((a, b) => a.midi - b.midi).map((n) => <b class={n.hand === 'R' ? 'rh' : 'lh'}>{pitchName(n.pitch, set.names)}</b>)
               : <button type="button" class="btn small" onClick={() => { setHint(true); showNext(S.current.next, true) }}>Hilfe</button>}
           </span>
         )}
-        {mode === 'wait' && running && <>
+        {now === 'wait' && running && <>
           <button type="button" class="icon-btn" aria-label="Einen Schritt zurück" onClick={() => player.current?.back()}><Icon n="back" /></button>
           <button type="button" class={`btn ${micOn ? '' : 'primary'}`} onClick={() => { touch(); if (!micOn) S.current.next.forEach((n) => hear(n.midi, n.hand)); player.current?.skip() }}>{micOn ? 'Überspringen' : 'Gespielt, weiter'}</button>
         </>}
-        {next && !result && <button type="button" class="btn" onClick={next.go}>{next.label}<Icon n="next" s={20} /></button>}
+        {next && !result && (free
+          ? <button type="button" class="btn" onClick={onward}>{onLabel}<Icon n="next" s={20} /></button>
+          : !stage && <button type="button" class="btn" disabled={!ready} onClick={perform}>Ich bin bereit<Icon n="next" s={20} /></button>)}
       </div>
       <Keys from={range[0]} to={range[1]} marks={marks} onTap={tap} />
 
@@ -315,20 +379,24 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
           ) : (
             <>
               <Stars n={rated} s={34} />
-              <h3>{rated === 3 ? 'Sehr gut gespielt' : rated === 2 ? 'Gut, fast geschafft' : rated === 1 ? 'Ein Anfang ist gemacht' : 'Langsamer versuchen'}</h3>
+              <h3>{rated === 3 ? 'Sehr gut gespielt' : rated === 2 ? 'Gut gespielt' : stage ? 'Noch nicht ganz' : rated === 1 ? 'Ein Anfang ist gemacht' : 'Langsamer versuchen'}</h3>
               {!result.selfRate && (
                 <p class="muted">
                   {result.accuracy} % Treffer{result.mode === 'tempo' ? `, davon ${result.timing} % im Takt` : ''}{result.wrong > 0 ? `, ${result.wrong} falsche ${result.wrong === 1 ? 'Taste' : 'Tasten'}` : ''}
                   {weak.length > 0 && <><br />Knifflig: {weak.map((b) => `Takt ${num(b)}`).join(' und ')}</>}
                 </p>
               )}
-              {!(loop && mode === 'tempo' && !result.selfRate) && (
+              {still && <p>{still}</p>}
+              {!(loop && now === 'tempo' && !result.selfRate) && (
                 <div class="row wrap">
-                  {weak.length > 0 && <button type="button" class="btn" onClick={() => { setResult(null); setLoop([Math.max(0, weak[0] - 1), Math.min(score.bars.length - 1, weak[0] + 1)]) }}><Icon n="loop" s={20} />Takt {num(weak[0])} üben</button>}
-                  {result.mode === 'wait' && rated >= 2 && !loop && <button type="button" class="btn" onClick={() => { setResult(null); setMode('tempo') }}><Icon n="metro" s={20} />Jetzt im Tempo</button>}
-                  {result.mode === 'tempo' && rated <= 1 && pct > 50 && <button type="button" class="btn" onClick={() => { const p = Math.max(40, pct - 15); setPct(p); setResult(null); begin('tempo', { pct: p }); setAgain((n) => n + 1) }}>Mit {Math.max(40, pct - 15)} % Tempo</button>}
-                  <button type="button" class="btn" onClick={() => { begin(mode); setAgain((n) => n + 1) }}><Icon n="redo" s={20} />Noch einmal</button>
-                  {next && <button type="button" class="btn primary" onClick={next.go}>{next.label}<Icon n="next" s={20} /></button>}
+                  {weak.length > 0 && <button type="button" class="btn" onClick={() => { leaveStage(); setLoop([Math.max(0, weak[0] - 1), Math.min(score.bars.length - 1, weak[0] + 1)]) }}><Icon n="loop" s={20} />Takt {num(weak[0])} üben</button>}
+                  {result.mode === 'wait' && rated >= 2 && !loop && free && <button type="button" class="btn" onClick={() => { setResult(null); setMode('tempo') }}><Icon n="metro" s={20} />Jetzt im Tempo</button>}
+                  {stage && fails > 1 && !free && !result.selfRate && <button type="button" class="btn" onClick={() => { setRated(0); setResult({ ...result, selfRate: true }) }}>Mikrofon lag falsch</button>}
+                  {result.mode === 'tempo' && rated <= 1 && (stage ? goal > least : pct > 50) && <button type="button" class="btn" onClick={() => { if (stage) setGoal(slower); else setPct(slower); replay(slower) }}>Mit {slower} % Tempo</button>}
+                  {stage && !free && <button type="button" class="btn" onClick={leaveStage}>Zurück zum Üben</button>}
+                  <button type="button" class={`btn${stage && !free ? ' primary' : ''}`} onClick={() => replay()}><Icon n="redo" s={20} />Noch einmal</button>
+                  {next && free && <button type="button" class="btn primary" onClick={onward}>{onLabel}<Icon n="next" s={20} /></button>}
+                  {next && !free && !stage && <button type="button" class="btn primary" onClick={perform}>Ich bin bereit<Icon n="next" s={20} /></button>}
                 </div>
               )}
             </>
@@ -343,6 +411,7 @@ export function Practice({ score, hands: h0, tempo: t0 = 100, body, onResult, ne
             <Switch label="Fingersatz anzeigen" on={set.fingers} onChange={(fingers) => setSettings({ fingers })} />
             <Switch label="Tasten vorsagen" hint="Mit jeder Stufe in Notenlesen wartet die Hilfe etwas länger." on={set.keyHints} onChange={(keyHints) => setSettings({ keyHints })} />
             {two && <Switch label="Andere Hand mitspielen" hint={micOn && !set.headphones ? 'Mit Mikrofon nur sinnvoll, wenn du Kopfhörer trägst.' : 'Die App spielt die Hand, die du nicht übst.'} on={accompany} onChange={(v) => { setAccomp(v); if (v && micOn) setSettings({ headphones: true }) }} />}
+            <div class="field"><span>Notenbild</span><Seg label="Notenbild" value={set.layout} onChange={(layout) => setSettings({ layout })} options={[['line', 'Laufende Zeile'], ['page', 'Seite']]} /></div>
             <div class="field"><span>Notengröße</span><Stepper label="Notengröße" value={Math.round(set.zoom * 100)} min={70} max={170} step={10} onChange={(v) => setSettings({ zoom: v / 100 })} fmt={(v) => `${v} %`} /></div>
             <div class="field"><span>Genauigkeit der Bewertung</span><Seg label="Genauigkeit" value={set.strict} onChange={(strict) => setSettings({ strict })} options={[['locker', 'Locker'], ['normal', 'Normal'], ['genau', 'Genau']]} /></div>
           </div>
@@ -368,7 +437,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
   const [count, setCount] = useState(0)
   const [level, setLevel] = useState(-90)
   const [marks, setMarks] = useState<Map<number, KeyMark>>(new Map())
-  const { ref, sheet, ready } = useSheet(score, { names: false, fingers: false })
+  const { ref, sheet, ready } = useSheet(score, { names: false, fingers: false, flow: true })
   const player = useRef<Player | null>(null)
   const timers = useRef<number[]>([])
   const later = (f: () => void, ms: number) => { timers.current.push(window.setTimeout(f, ms)) }
@@ -422,10 +491,11 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     if (!running) return
     const iv = window.setInterval(() => player.current?.tick(), 20)
     let raf = 0
-    const go = () => { if (player.current?.running) sheet.current?.setCursor(player.current.position()); raf = requestAnimationFrame(go) }
+    const go = () => { if (player.current?.running) sheet.current?.setCursor(player.current.position(smoothNow())); raf = requestAnimationFrame(go) }
     raf = requestAnimationFrame(go)
     return () => { clearInterval(iv); cancelAnimationFrame(raf) }
   }, [running])
+  useEffect(() => { if (ready) sheet.current?.focus(h0 && h0 !== 'both' && twoHands(score) ? h0 : null) }, [ready])
   useEffect(() => { void loadSamples(); return () => { timers.current.forEach(clearTimeout); player.current?.stop(); stopAll() } }, [])
   useEffect(() => { (window as unknown as { __score?: unknown }).__score = Object.assign(() => score.events, { def: score.def }) }, [score])
 

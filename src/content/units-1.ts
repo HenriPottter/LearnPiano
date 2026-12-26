@@ -126,7 +126,7 @@ export const UNITS_1: Unit[] = [
         id: 'u2-5', title: 'Hänschen klein mit Bass', goal: 'Dein erstes vollständiges Lied mit beiden Händen.',
         steps: [
           { t: 'play', title: 'Die linke Hand allein', body: 'Nur Grundton C und Quinte G. Sag beim Spielen den Tonnamen mit.', piece: 'haenschen-2', hands: 'L' },
-          { t: 'play', title: 'Hänschen klein – beide Hände', body: 'Beginne im Übungsmodus. Erst wenn du ohne Stocken durchkommst, wechselst du in den Tempo-Modus.', piece: 'haenschen-2' },
+          { t: 'play', title: 'Hänschen klein – beide Hände', body: 'Links kennst du jetzt. Spiel die rechte Hand noch einmal allein, danach kommen beide zusammen.', piece: 'haenschen-2' },
           { t: 'quiz', depth: 2, title: 'Was ist hängen geblieben?', qs: [
             { q: 'Welche Linie umschließen die Punkte des Bassschlüssels?', a: ['Die F-Linie', 'Die G-Linie', 'Die C-Linie'], c: 0 },
             { q: 'Zwei Noten stehen genau untereinander. Sie werden …', a: ['nacheinander gespielt', 'gleichzeitig gespielt'], c: 1 },

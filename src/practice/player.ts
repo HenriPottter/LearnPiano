@@ -347,10 +347,10 @@ export class Player {
   }
 
   /** Aktuelle Notenposition in Ticks (negativ/null während des Vorzählers) */
-  position(): number | null {
+  position(now = this.io.now()): number | null {
     if (!this.running) return null
     if (this.o.mode === 'wait') return this.step?.tick ?? null
-    const el = (this.io.now() - this.t0) / this.spt
+    const el = (now - this.t0) / this.spt
     if (el < 0) return this.startTick
     const raw = this.startTick + el
     if (!this.score.def.swing) return raw

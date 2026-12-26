@@ -53,6 +53,7 @@ export function SettingsPage() {
       <section class="group"><h2>Darstellung</h2>
         <div class="field"><span>Farbschema</span><Seg label="Farbschema" value={s.theme} onChange={(theme) => setSettings({ theme })} options={[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']]} /></div>
         <div class="field"><span>Tonnamen</span><Seg label="Tonnamen" value={s.names} onChange={(names) => setSettings({ names })} options={[['de', 'Deutsch (H, B)'], ['int', 'International (B, B♭)']]} /></div>
+        <div class="field"><span>Notenbild</span><Seg label="Notenbild" value={s.layout} onChange={(layout) => setSettings({ layout })} options={[['line', 'Laufende Zeile'], ['page', 'Seite']]} /></div>
         <div class="field"><span>Notengröße</span><Stepper label="Notengröße" value={Math.round(s.zoom * 100)} min={70} max={170} step={10} onChange={(v) => setSettings({ zoom: v / 100 })} fmt={(v) => `${v} %`} /></div>
         <div class="field"><span>Tagesziel</span><Stepper label="Tagesziel" value={s.goalMinutes} min={5} max={120} step={5} onChange={(goalMinutes) => setSettings({ goalMinutes })} fmt={(v) => `${v} Min.`} /></div>
       </section>

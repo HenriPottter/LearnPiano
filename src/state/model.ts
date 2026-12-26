@@ -23,6 +23,8 @@ export interface Settings {
   fingers: boolean
   keyHints: boolean
   zoom: number
+  /** Noten als eine laufende Zeile oder als Seite mit Zeilenumbruch */
+  layout: 'line' | 'page'
   goalMinutes: number
 }
 
@@ -121,7 +123,7 @@ export interface AppState {
 
 export const DEFAULT_SETTINGS: Settings = {
   names: 'de', theme: 'auto', useMic: true, headphones: false, a4: 440, gate: -58, strict: 'normal', volume: 0.8, clickVolume: 0.35, effects: true,
-  noteNames: 'auto', fingers: true, keyHints: true, zoom: 1.2, goalMinutes: 30,
+  noteNames: 'auto', fingers: true, keyHints: true, zoom: 1.2, layout: 'line', goalMinutes: 30,
 }
 
 export const emptySkills = () => Object.fromEntries(SKILL_IDS.map((id) => [id, { level: 0, points: 0, last: 0, tries: 0 }])) as Record<SkillId, SkillRecord>

@@ -105,13 +105,14 @@ export function buildSession(s: AppState, mode: Mode, seed = s.sessions.length, 
 
   const open = mode === 'express' ? undefined : openDepth(s).find((t) => t.id !== main?.id)
   if (main) {
-    topic(main, { express: 9, standard: 14, deep: 20 }[mode] + (mode === 'express' ? spare : 0), [1, 2, 3].filter((d) => d <= depth))
-    if (mode === 'express') piece(3)
+    topic(main, { express: 8, standard: 13, deep: 19 }[mode] + (mode === 'express' ? spare : 0), [1, 2, 3].filter((d) => d <= depth))
+    // Stücke brauchen Zeit: erst jede Hand einzeln, dann zusammen
+    if (mode === 'express') piece(4)
     else {
       if (mode === 'deep') side(6)
       if (open) topic(open, 6, [2], true)
       else side(mode === 'deep' ? 6 : 5 + spare)
-      piece(mode === 'deep' ? 8 : open ? 6 : 7)
+      piece(mode === 'deep' ? 9 : open ? 7 : 8)
       if (mode === 'deep') side(4 + spare)
     }
   } else {

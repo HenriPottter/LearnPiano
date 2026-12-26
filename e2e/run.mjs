@@ -71,7 +71,16 @@ function pianoMic() {
   const d = hiss.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.0012
   const n = ac.createBufferSource(); n.buffer = hiss; n.loop = true; n.connect(dest); n.start()
-  navigator.mediaDevices.getUserMedia = async () => dest.stream
+  // Jede Anfrage bekommt eine eigene Spur, die das System auch wieder wegnehmen kann
+  let track
+  window.asked = 0
+  navigator.mediaDevices.getUserMedia = async () => {
+    window.asked++
+    if (window.refuse) throw new DOMException('Permission denied', 'NotAllowedError')
+    track = dest.stream.getAudioTracks()[0].clone()
+    return new MediaStream([track])
+  }
+  window.loseMic = () => { track.stop(); track.dispatchEvent(new Event('ended')) }
   window.piano = async (events) => {
     const near = (m) => 27 + Math.round((m - 27) / 3) * 3
     await Promise.all(events.map((e) => load(near(e.m))))
@@ -121,7 +130,7 @@ async function act(p, rate = 3) {
     const end = by(/^Sitzt, weitergehen/) ?? $('.finished .btn.primary') ?? by(/^Verstanden, weiter/)
     if (end) return tap(end, 'weiter')
     if (document.querySelector('.exam')) { const b = by(/^(Vorspielen|Noch einmal)/); return b ? tap(b, 'vorspielen') : 'warte' }
-    if (document.querySelector('.practice')) { const b = by(/^Gespielt, weiter/); return b ? tap(b, 'spielen') : 'warte' }
+    if (document.querySelector('.practice')) { const b = by(/^Ich bin bereit/); return b ? tap(b, 'bereit') : 'warte' }
     const row = $('.quiz .zeile') ?? $('.tick:not(.on)')
     if (row) return tap(row, 'wählen')
     const pad = document.querySelector('.pad')
@@ -252,6 +261,35 @@ const tests = {
     ok((await p.locator('.now').innerText()) === first, 'ist weitergesprungen')
     return p
   },
+  async 'Mikrofon: ein gehaltener Ton zählt nur einmal'() {
+    // Die Ode beginnt mit zweimal E
+    const p = await open(listening(base), { name: 'piece', id: 'ode-rh' }, { mic: true })
+    await p.waitForSelector('.mic-chip.on'); await p.waitForSelector('.now')
+    const hits = () => p.locator('.m-hit').count()
+    await p.evaluate(() => window.piano([{ m: 64, t: 0.3, d: 3 }]))
+    await p.waitForTimeout(3600)
+    ok((await hits()) === 1, `ein Anschlag, ${await hits()} Noten gezählt`)
+    await p.evaluate(() => window.piano([{ m: 64, t: 0.2, d: 0.5 }]))
+    await p.waitForTimeout(1200)
+    ok((await hits()) === 2, `zweiter Anschlag, ${await hits()} Noten gezählt`)
+    return p
+  },
+  async 'Mikrofon: kommt nach Verlust und nach einem Nein zurück'() {
+    const p = await open(listening(base), { name: 'piece', id: 'ode-rh' }, { mic: true })
+    await p.waitForSelector('.mic-chip.on')
+    const hears = async (where) => { await p.waitForTimeout(500); await p.evaluate(() => window.piano([{ m: 64, t: 0.3, d: 0.5 }])); await p.locator('.m-hit').first().waitFor({ timeout: 4000 }).catch(() => { throw new Error(`${where}: hört nichts`) }) }
+    // Das System nimmt der App das Mikrofon weg, etwa nach langem Abspielen
+    // Gleich nach dem Start holt es der nächste Fingertipp zurück, später kommt es von selbst wieder
+    await p.evaluate(() => window.loseMic()); await p.locator('.mic-chip:not(.on)').waitFor()
+    await p.locator('.step-title').click(); await p.waitForSelector('.mic-chip.on'); ok(await p.evaluate(() => window.asked) === 2, 'Tipp fragt nicht neu an'); await hears('nach dem Fingertipp')
+    await p.waitForTimeout(8000)
+    await p.evaluate(() => window.loseMic()); await p.waitForFunction(() => window.asked === 3, null, { timeout: 4000 }); await p.waitForSelector('.mic-chip.on')
+    // Einmal abgelehnt: aus der Übung heraus erneut fragen
+    await p.evaluate(() => { window.refuse = true; window.loseMic() }); await p.locator('.mic-chip:not(.on)').waitFor()
+    await p.locator('.mic-chip').click(); await p.getByRole('button', { name: 'Zugriff erneut anfragen' }).waitFor(); await p.evaluate(() => { window.refuse = false })
+    await click(p, 'Zugriff erneut anfragen'); await p.waitForSelector('.mic-chip.on')
+    return p
+  },
   async 'Mikrofon: im Tempo gespielt und bewertet'() {
     const p = await open(listening(at(1)), { name: 'piece', id: 'ode-rh' }, { mic: true })
     await p.waitForSelector('.mic-chip.on')
@@ -315,7 +353,7 @@ const tests = {
   },
 
   async 'Express-Lektion ohne Mikrofon von Anfang bis Ende'() {
-    const p = await open(at(1), { name: 'home' }, { speed: 10 })
+    const p = await open(at(1), { name: 'home' }, { speed: 20 })
     await p.getByRole('radio', { name: /Express/ }).click(); await click(p, 'Lektion starten')
     await until(p, '.finale')
     const { s, li } = await endOfFlight(p, 'Express')
@@ -327,7 +365,7 @@ const tests = {
     return p
   },
   async 'Standard-Lektion mit Schwerpunkt füllt den Kreis und führt zum Test'() {
-    const p = await open(near({ ...at(2), focus: 'rhythmus' }, 'rhythmus', 97), { name: 'home' }, { speed: 10 })
+    const p = await open(near({ ...at(2), focus: 'rhythmus' }, 'rhythmus', 97), { name: 'home' }, { speed: 20 })
     await p.getByText('Schwerpunkt Rhythmus').waitFor(); await click(p, 'Lektion starten')
     await until(p, '.finale', { secs: 90 })
     const { s, li } = await endOfFlight(p, 'Standard')
@@ -337,7 +375,7 @@ const tests = {
     return p
   },
   async 'In-Depth-Lektion von Anfang bis Ende'() {
-    const p = await open(at(6), { name: 'home' }, { speed: 10 })
+    const p = await open(at(6), { name: 'home' }, { speed: 20 })
     await p.getByRole('radio', { name: /In-Depth/ }).click(); await click(p, 'Lektion starten')
     await until(p, '.finale', { secs: 120 })
     const { s, li } = await endOfFlight(p, 'In-Depth')
@@ -529,15 +567,80 @@ const tests = {
   async 'Schleife, Hände und Bildschirmtasten'() {
     const p = await open(base, { name: 'piece', id: 'ode' })
     await p.waitForSelector('.now')
-    const box = await p.locator('.sheet-host').boundingBox()
+    const box = await p.locator('.p-sheet').boundingBox()
     await p.mouse.click(box.x + box.width * 0.5, box.y + 60); await p.getByText(/tippe auf den letzten Takt/).waitFor()
     await p.mouse.click(box.x + box.width * 0.75, box.y + 60); await p.getByText(/Takt \d+ bis \d+/).waitFor()
-    await click(p, 'Rechts', { exact: true }); await click(p, 'Schleife aufheben')
+    await click(p, 'Nur die rechte Hand üben'); await click(p, 'Schleife aufheben')
     await p.waitForSelector('.now .rh')
     const before = await p.locator('.sheet-cursor').getAttribute('style')
     await p.locator('.key[data-midi="64"]').dispatchEvent('pointerdown')
     await p.waitForTimeout(300)
+    ok(!(await p.locator('.now .lh').count()), 'linke Hand wird mit abgefragt')
     ok((await p.locator('.m-hit').count()) > 0 && before !== (await p.locator('.sheet-cursor').getAttribute('style')), 'Taste hat nicht weitergeschaltet')
+    return p
+  },
+  async 'Weiter erst nach einem Durchgang im Tempo, vorher jede Hand einzeln'() {
+    const blocks = [{ id: '0-p', type: 'piece', skill: 'repertoire', piece: 'winter-ade', review: false, minutes: 4, title: 'Repertoire' }, { id: '1-t', type: 'train', skill: 'technik', level: 1, seed: 1, tasks: ['technik.1.rechts'], minutes: 3, title: 'Technik' }]
+    const s0 = at(3)
+    const p = await open({ ...s0, running: { mode: 'express', startedAt: Date.now(), seconds: 60, xpStart: 0, index: 0, step: 0, blocks, mark: 0, part: { sum: 0, n: 0, done: 0, skipped: 0 }, gain: {}, heard: {} } }, { name: 'session' }, { speed: 20 })
+    const shut = async (where) => ok(!(await p.getByRole('button', { name: /^Weiter|überspringen$/ }).count()), `${where}: es geht schon weiter`)
+    const perform = async (rate) => { await click(p, 'Ich bin bereit'); await p.locator('.rate').waitFor({ timeout: 20000 }); await click(p, rate) }
+    const on = (name) => p.locator('.path .on', { hasText: name }).waitFor({ timeout: 6000 })
+    await on('Rechte Hand'); await shut('am Anfang')
+    // Üben allein öffnet den Weg nicht
+    for (let i = 0; i < 60 && !(await p.locator('.result').count()); i++) await click(p, 'Gespielt, weiter').catch(() => {})
+    await click(p, /Sitzt/); await shut('nach dem Üben')
+    await perform(/Holprig/); await p.getByText('Ab zwei Sternen geht es weiter.').waitFor(); await shut('mit einem Stern')
+    await click(p, 'Mit 80 % Tempo'); await p.locator('.rate').waitFor({ timeout: 20000 }); await click(p, /Geht so/)
+    await click(p, 'Weiter: Linke Hand'); await on('Linke Hand'); await shut('vor der linken Hand')
+    // Die Station übersteht ein Neuladen
+    ok((await state(p)).running.step === 1, 'Station nicht gemerkt')
+    await p.reload(); await on('Linke Hand')
+    await perform(/Sitzt/); ok(!(await state(p)).pieces['winter-ade'], 'eine Hand zählt schon als ganzes Stück')
+    await click(p, 'Weiter: Beide Hände'); await p.waitForSelector('.now .rh'); await shut('vor beiden Händen')
+    // Hier darf man frei wählen, aber eine Hand allein reicht nicht
+    await click(p, 'Nur die linke Hand üben'); await click(p, 'Im Tempo spielen'); await click(p, 'Start'); await p.locator('.rate').waitFor({ timeout: 20000 }); await click(p, /Sitzt/)
+    await p.getByText('Zum Weitergehen zählt es mit beiden Händen').waitFor(); await shut('mit nur einer Hand')
+    await perform(/Sitzt/)
+    ok((await state(p)).pieces['winter-ade']?.plays === 1, 'Stück nicht genau einmal gezählt')
+    await click(p, 'Weiter', { exact: true })
+    await p.waitForFunction((k) => JSON.parse(localStorage.getItem(k)).running?.index === 1, KEY)
+    return p
+  },
+  async 'Notenzeile läuft im Tempo gleichmäßig mit'() {
+    await Promise.all([[1180, 820], [390, 844]].map(async (size) => {
+      const p = await open(base, { name: 'piece', id: 'ode' }, { size })
+      const where = size.join('x')
+      await p.waitForSelector('.now'); await click(p, 'Im Tempo spielen'); await click(p, 'Start')
+      const seen = await p.evaluate(() => new Promise((done) => {
+        const out = []; const view = document.querySelector('.p-sheet').getBoundingClientRect(); const t0 = performance.now()
+        const step = () => {
+          const t = performance.now() - t0
+          const x = document.querySelector('.sheet-host').getBoundingClientRect().left; const c = document.querySelector('.sheet-cursor').getBoundingClientRect(); const h = document.querySelector('.sheet-head').getBoundingClientRect()
+          out.push({ t, x, c: (c.left + c.width / 2 - view.left) / view.width, on: c.width > 0, head: h.left - view.left })
+          if (t < 14000) requestAnimationFrame(step); else done(out)
+        }
+        step()
+      }))
+      const run = seen.filter((x) => x.t > 6000)
+      ok(run[0].x - run.at(-1).x > 200, `${where}: Zeile steht still`)
+      ok(run.every((x, i) => !i || x.x <= run[i - 1].x + 0.5), `${where}: Zeile springt zurück`)
+      // Der Zeiger bleibt im linken Drittel: rechts davon sind die nächsten Takte zu sehen
+      ok(run.every((x) => !x.on || (x.c > 0.1 && x.c < 0.5)), `${where}: Zeiger wandert bis ${Math.max(...run.map((x) => x.c)).toFixed(2)}`)
+      ok(Math.max(...seen.map((x) => x.head)) - Math.min(...seen.map((x) => x.head)) < 1, `${where}: Schlüssel bleibt nicht stehen`)
+      // Weg je halbe Sekunde: kein Halten, kein Sprung
+      const at = (t) => run.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
+      const v = Array.from({ length: 14 }, (_, i) => { const a = at(6200 + i * 500); const b = at(6700 + i * 500); return (a.x - b.x) / (b.t - a.t) })
+      ok(Math.max(...v) < Math.min(...v) * 2.2, `${where}: ungleichmäßig ${v.map((x) => (x * 1000).toFixed(0))}`)
+      await close(p)
+    }))
+  },
+  async 'Notenbild als Seite bleibt wählbar'() {
+    const p = await open(base, { name: 'piece', id: 'ode' })
+    await p.waitForSelector('.sheet.flow')
+    await click(p, 'Ansicht und Hilfen'); await click(p, 'Seite', { exact: true })
+    await p.waitForFunction(() => document.querySelector('.p-sheet.sheet:not(.flow) svg'))
+    ok((await state(p)).settings.layout === 'page', 'nicht gespeichert')
     return p
   },
   async 'Rhythmus klopfen wird bewertet'() {
@@ -600,10 +703,10 @@ async function inTime(p, spare) {
   await p.locator('.result').waitFor({ timeout: (len + spare) * 1000 })
 }
 
-const PARTS = 4
+const PARTS = 8
 // Alle Schritte aller Themen einmal öffnen, auf mehrere Seiten verteilt
 for (let part = 0; part < PARTS; part++) tests[`Themen vollständig (${part + 1}/${PARTS})`] = async () => {
-  const p = await open(at(3), { name: 'home' })
+  const p = await open(at(3), { name: 'home' }, { speed: 40 })
   let steps = 0
   for (const { id } of TOPICS.filter((_, i) => i % PARTS === part)) {
     await visit(p, { name: 'topic', id, depth: 3 })
@@ -615,11 +718,15 @@ for (let part = 0; part < PARTS; part++) tests[`Themen vollständig (${part + 1}
       await noOverflow(p, `${id} ${name}`)
       if (p.errs.length) throw new Error(`${id} „${name}“: ${p.errs[0]}`)
       steps++
-      await p.getByRole('button', { name: 'Schritt überspringen' }).click()
+      // Spielschritte öffnen sich erst nach einem gelungenen Durchgang im Tempo
+      const skip = p.getByRole('button', { name: 'Schritt überspringen' })
+      const end = Date.now() + 60000
+      while (await skip.isDisabled()) { ok(Date.now() < end, `${id} „${name}“: Weg bleibt zu`); await act(p) }
+      await skip.click()
     }
     ok(await p.getByRole('button', { name: /Sitzt/ }).count(), `${id}: kein Abschluss`)
   }
-  ok(steps > 60, `nur ${steps} Schritte`)
+  ok(steps > 40, `nur ${steps} Schritte`)
   return p
 }
 // Jeden Test auf jeder Stufe bis zum Ergebnis bringen, dazu eine Stufe jenseits der fünften

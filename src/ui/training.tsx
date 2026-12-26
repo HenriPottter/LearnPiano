@@ -119,7 +119,7 @@ function Scales({ two, credit }: { two: boolean; credit: Credit }) {
         <Seg label="Art" value={kind} onChange={setKind} options={[['scale', 'Tonleiter'], ['contrary', 'Gegenbewegung'], ['arp', 'Dreiklang']]} />
         {kind === 'scale' && <Seg label="Umfang" value={oct} onChange={setOct} options={[['1', '1 Oktave'], ['2', '2 Oktaven']]} />}
       </div>
-      <Practice key={def.id} score={score} onResult={(r, st) => { bookResult(def, r, st, false, true); credit(starPoints(st), 1.5) }} />
+      <Practice key={def.id} score={score} onResult={(r, st, h) => { bookResult(def, r, st, false, h === 'both'); credit(starPoints(st), 1.5) }} />
     </>
   )
 }
