@@ -1,0 +1,244 @@
+# Plan: Trompete in der Musikstunde
+
+## Kontext
+
+Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete, Anfang bei null). Klavier und Trompete sollen in derselben App gelernt werden: Gleiches gemeinsam, fachlich Verschiedenes sauber getrennt. Der Klavierteil funktioniert danach genauso wie vorher, und kein gespeicherter Fortschritt geht verloren.
+
+**Nach der Freigabe:** Plan als `TROMPETE_PLAN.md` im Projekt speichern, lokal committen, mit M1 beginnen. Nach jedem Meilenstein dort Stand, Probleme und Entscheidungen festhalten. Kein Push ohne ausdrückliches Go.
+
+## 1. Entscheidungen und Annahmen
+
+**Entscheidungen**
+
+| Thema | Entscheidung |
+|---|---|
+| Lernweg | eigene Kompetenzen mit Kreis, Stufen und Tests, Reihenfolge nach 6 Stationen |
+| Kompetenzen | Ton und Ansatz, Griffe und Noten, Zunge und Bindung, Tonleitern, Ausdruck, Repertoire |
+| Gemeinsam | Rhythmus und Gehör haben einen Stand für beide Instrumente |
+| Version 1 | Stationen 1 bis 3; Tonleitern und Ausdruck blass mit „kommt später“ |
+| Einstieg | Umschalter auf „Heute“, je Instrument bleibt eine angefangene Lektion erhalten |
+| Statistik | Tagesziel, Serie und Level gemeinsam, Minuten zusätzlich je Instrument |
+| Hinweis | Zeile auf „Heute“, wenn ein Instrument mehr als 3 Tage liegen blieb, nur wenn beide begonnen sind |
+| Mikrofon | eigene einstimmige Erkennung mit Cent-Anzeige ab Version 1 |
+| Lieder | gleiche Noten wie am Klavier, klingend einen Ganzton tiefer, Begleitung passt sich an |
+| Lektionen | 15, 30 und 50 Minuten, Blasen im Wechsel mit lippenfreien Übungen und Pausen |
+| Sperre | wie am Klavier: erst mit zwei Sternen weiter |
+| Notenlesen | eine Frage beim ersten Wechsel zur Trompete |
+| Klang | freie Aufnahmen; Quelle, Lizenz und Größe vorher zeigen |
+| Name | „Musikstunde“ |
+| Aussehen | eigene Bildsprache der Trompete, Rohrwindungen statt Saiten |
+
+**Annahmen**
+1. Im Notentext steht der notierte Ton. Der klingende entsteht beim Einlesen an einer zentralen Stelle; Klang, Mikrofon und Bewertung arbeiten nur damit.
+2. Ein gemeinsames Thema, das an einem Instrument erledigt ist, gilt auch am anderen als erledigt, bleibt aber jederzeit offen.
+3. Schrift, gelbe Fläche und weiße Übungsansicht bleiben. Neu sind Kreise, Balken und Zeichen der Trompete, erst als Entwurf. Rhythmus und Gehör zeigen die Bildsprache des gewählten Instruments.
+4. „Mikrofon lag falsch“ gibt es auch an der Trompete, dazu einen Pausenhinweis nach mehreren Versuchen.
+5. Das Mikrofon beurteilt nur die Tonhöhe. Griffe prüft die App nur beim Antippen der Ventile.
+6. Hört das Mikrofon zu, begleitet die App nur mit Kopfhörern.
+7. Jede Trompetenübung geht auch ohne Mikrofon, mit Selbsteinschätzung.
+8. Klavierdaten bleiben, wo sie sind. Alte Stände und Dateien bleiben ladbar.
+9. Stimmung und Empfindlichkeit werden je Instrument gespeichert.
+10. Die Kreise der Trompete enden vorerst bei der letzten Stufe mit Inhalten.
+11. Neue Melodien nur gemeinfrei oder selbst geschrieben.
+12. Keine neue Bibliothek.
+
+**Festlegungen aus der Planung**
+- Rhythmus- und Gehörthemen erscheinen an der Trompete nur mit Trompetenfassung: in Version 1 die 6 Themen der Stufen 1 und 2. Für höhere verweist die App aufs Klavier.
+- Neuer Speichereintrag `learnpiano-v3`; `learnpiano-v2` bleibt unverändert als Sicherung, `v1` ebenso.
+- Als erster Ton zählt c' oder g' (beide Griff 0). Die App sagt, welcher es war.
+- „Ode an die Freude“ in Version 1 nur Takte 1 bis 8, danach braucht die Melodie das tiefe g.
+
+## 2. Kombinieren oder trennen
+
+| Bereich | Entscheidung | Umsetzung |
+|---|---|---|
+| Notentext, Notenbild, Notenzeile | gemeinsam | Violinschlüssel allein geht schon (`src/ui/sheet.ts`) |
+| Lieder | gemeinsam | gleicher Text, beim Einlesen einen Ganzton tiefer (`parseScore` in `src/music/score.ts`) |
+| Ablauf beim Üben, Sterne, Sperre | gemeinsam | `Player` bekommt Tonumfang und Oktavregel als Einstellung |
+| Mikrofonzugriff, iOS-Umwege | gemeinsam | `mic.ts` wählt nur die passende Erkennung |
+| Tonerkennung | getrennt | `detector.ts` bleibt unberührt |
+| Stimmung, Empfindlichkeit | getrennt | je Instrument gespeichert |
+| Klang | getrennt | eigene Aufnahmen, gleiche Abspieltechnik |
+| Klaviatur und Ventile | getrennt | neue Ventilanzeige |
+| Rhythmus, Gehör | gemeinsam | Tests gleich, nur Spielübungen und Lösungsbild wechseln |
+| Übrige Kompetenzen | getrennt | 10 am Klavier, 6 an der Trompete |
+| Kreise, Stufen, Tests | gemeinsam | gleiche Regeln und Punkte (`src/state/skills.ts`) |
+| Lektionsplaner | gemeinsam | zusätzliche Regel für Blasen und Pausen |
+| Tagesziel, Serie, Level, Punkte | gemeinsam | Minuten zusätzlich je Instrument |
+| Schwerpunkt, angefangene Lektion, Stückstände, Notenstatistik | getrennt | eigener Bereich im Spielstand |
+| Abzeichen, Balken, Zeichen | getrennt | Rohrwindungen statt Saiten |
+
+## 3. Navigation und neue Screens
+
+Sechs Wörter der Navigation und die Adresse bleiben. Wechsel nur über `go()`. Alle Ansichten richten sich nach dem gewählten Instrument.
+
+| Ansicht | Änderung |
+|---|---|
+| Heute | Umschalter, Plan des gewählten Instruments, Hinweiszeile ab dem 4. Tag |
+| Kompetenzen | Trompete: 8 Kreise, davon 2 blass mit „kommt später“ |
+| Repertoire | Trompete: nur spielbare Stücke, mit oder ohne Begleitung |
+| Training | Trompete: Griff-Trainer, lange Töne, Stimmanzeige, Grifftabelle, Metronom |
+| Fortschritt | gemeinsame Zahlen, Minuten aufgeteilt |
+| Einstellungen | Stimmung und Empfindlichkeit je Instrument |
+
+**Neue Bausteine:** Frage zum Notenlesen beim ersten Wechsel, Ventilanzeige (ansehen und antippen), Grifftabelle, Griff-Trainer (zugleich Lippenpause), Stimmanzeige in Cent, Pausenschritt.
+
+**Rückmeldung bei falschem Ton**
+- gleicher Griff: „Dieser Ton hat denselben Griff. Achte auf Luft und Ansatz.“
+- anderer Griff: richtigen Griff zeigen, nie behaupten, welcher gedrückt war
+
+## 4. Datenmodell und Migration
+
+Alle bisherigen Felder behalten Namen und Bedeutung. `skills` und `topics` bekommen zusätzliche Einträge mit `t-` am Anfang.
+
+```ts
+version: 3
+instrument: 'piano' | 'trumpet'
+trumpet: {
+  begun: string            // Tag der ersten Übung
+  reads: boolean | null    // Antwort zum Notenlesen
+  focus, running, pieces, noteStats
+  activity                 // Sekunden je Tag, nur Trompete
+  a4, gate                 // Stimmung, Empfindlichkeit
+}
+```
+
+`activity` bleibt die gemeinsame Zeit, die Klavierzeit ist die Differenz.
+
+1. `v1` → `v2` wie bisher, `v2` → `v3` ergänzt nur leere Trompetenfelder.
+2. Alte `.json`-Dateien laufen durch dieselbe Umrechnung.
+3. Eine ältere App-Version lehnt eine neue Datei ab, statt Trompetendaten still zu verwerfen.
+4. Vorhandene Schwachstelle in `read()` (`src/state/store.ts`): Ein unlesbarer neuester Stand wird heute durch den nächstälteren überschrieben. Künftig wird sein Text vorher aufgehoben.
+
+**Tonhöhen**
+- `src/music/trumpet.ts` enthält als einzige Datei den Versatz und die Grifftabelle.
+- `parseScore` setzt daraus den klingenden Ton, auch für die Begleitung. Der Zwischenspeicher von `scoreOf` gilt je Instrument.
+- `sheet.ts` rechnet an drei Stellen (Zeilen 130, 131, 429) mit dem klingenden Ton; dort muss der notierte stehen.
+
+**Grifftabelle, notierte Töne (0 = kein Ventil)**
+
+F#3 123, G3 13, G#3 23, A3 12, A#3 1, B3 2, C4 0, C#4 123, D4 13, D#4 23, E4 12, F4 1, F#4 2, G4 0, G#4 23, A4 12, A#4 1, B4 2, C5 0, C#5 12, D5 1, D#5 2, E5 0, F5 1, F#5 2, G5 0, G#5 23, A5 12, A#5 1, B5 2, C6 0
+
+## 5. Lektionsübersicht
+
+**Version 1: 15 Trompetenthemen**
+
+| Nr. | Thema | Kompetenz, Stufe | Lernziel | Übungstyp | Neue Töne |
+|---|---|---|---|---|---|
+| | **Station 1** | | | | |
+| 1 | Haltung und Atmung | Ton 1 | locker stehen, tief atmen | Text, Atmen im Takt, Selbstcheck | – |
+| 2 | Die Lippen summen | Ton 1 | gleichmäßig summen, auch im Mundstück | Anleitung, Selbsteinschätzung | – |
+| 3 | Der erste Ton | Ton 1 | ein Ton spricht an | Mikrofon, Stimmanzeige | c' oder g' |
+| 4 | Einen Ton halten | Ton 2 | 4, dann 8 Schläge ruhig | lange Töne in Cent | – |
+| | **Station 2** | | | | |
+| 5 | Die drei Ventile | Griffe 1 | Finger und Nummern kennen | Ventile antippen | – |
+| 6 | C, D und E | Griffe 1 | drei Töne greifen und spielen | Griff-Trainer, Spielen | c', d', e' |
+| 7 | F und G | Griffe 1 | fünf Töne greifen und spielen | Griff-Trainer, Spielen | f', g' |
+| 8 | Fünf Töne lesen | Griffe 2 | Note sehen, Griff wissen | Griff-Trainer auf Zeit | – |
+| 9 | Gleicher Griff, anderer Ton | Ton 2 | zwischen c' und g' wechseln | Mikrofon | – |
+| | **Station 3** | | | | |
+| 10 | Der Zungenstoß | Zunge 1 | Töne klar beginnen | Spielen auf einem Ton | – |
+| 11 | Ganze, halbe, Viertel | Zunge 1 | Tonlängen aushalten | Klopfen, dann Spielen | – |
+| 12 | Achtel und gleiche Töne | Zunge 2 | Wiederholungen sauber trennen | Klopfen, Spielen im Tempo | – |
+| 13 | Fünf Töne auf und ab | Griffe 2 | Griff und Zunge zusammen | Spielen im Tempo | – |
+| 14 | Melodien mit drei bis fünf Tönen | Repertoire 1 | erste ganze Melodien | Spielen mit Sperre | – |
+| 15 | Mit dem Klavier zusammen | Repertoire 2 | im Takt der Begleitung bleiben | Spielen mit Begleitung | – |
+
+- **6 gemeinsame Themen:** `u1-3`, `u1-4`, `u3-1`, `u3-2` (Rhythmus), `gehoer-1`, `u3-4` (Gehör, an der Trompete nur hören).
+- **Lieder:** Hänschen klein, Winter ade, Jingle Bells, When the Saints, Ode an die Freude (Takte 1 bis 8), alle zwischen c' und g'. Für Thema 14 kommen selbst geschriebene Melodien mit drei Tönen dazu.
+- **Notenlesen überspringen:** Lesehilfen entfallen, Griffe bleiben.
+- **Lippen:** Nach wenigen Minuten Blasen folgt immer etwas ohne Blasen.
+
+**Später, je Station ein eigener Meilenstein**
+
+| Station | Inhalt | Neue Töne |
+|---|---|---|
+| 4 | Tonraum bis c'', erste Tonleitern, Bindungen | a', b', h', c'', dazu fis' |
+| 5 | tiefe Töne, Vorzeichen, Dynamik, längere Stücke | fis bis h, cis', es', as' |
+| 6 | Lieder und Stücke mit Begleitung | – |
+
+## 6. Meilensteine
+
+Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach Eintrag im Protokoll.
+
+### M1: Klavierteil absichern
+- **Inhalt:** Tests und Browsertests als Ausgangswert laufen lassen. Heutiges Verhalten festschreiben: Töne aller 45 Stücke, Lektionspläne für feste Spielstände, Bewertung, Umrechnung alter Stände. Messwerte der Klaviererkennung und Bilder der Klavieransichten sichern.
+- **Dateien:** neu `tests/klavier.test.ts`, `tests/fixtures/` (Stände in `v1` und `v2`). Kein App-Code.
+- **Abnahme:** Alles grün. Absichtlich eingebaute Fehler lassen die neuen Tests fehlschlagen.
+- **Version:** bleibt.
+
+### M2: Erste Trompetenlektion
+- **Vorab zur Abnahme:** Entwurf der Ventilanzeige; Quelle, Lizenz und Größe der Aufnahmen.
+- **Inhalt:** Umschalter, neuer Spielstand, Transposition, Grifftabelle, Trompetenerkennung, Trompetenklang. Probelektion: kurz Haltung, Ventile antippen, erster Ton mit Stimmanzeige, kleine Melodie aus c', d', e'.
+- **Neue Dateien:** `src/music/trumpet.ts`, `src/audio/mono.ts`, `src/ui/valves.tsx`, `src/content/trumpet.ts`
+- **Geänderte Dateien:** `score.ts`, `sheet.ts`, `player.ts`, `mic.ts`, `engine.ts`, `practice.tsx`, `steps.tsx`, `home.tsx`, `setup.tsx`, `model.ts`, `migrate.ts`, `store.ts`, `content/index.ts`, `e2e/helpers.mjs`
+- **Tests:** Transposition (notiert c' klingt b, Begleitung gleich versetzt, Klavier unverändert); Grifftabelle mit allen 31 Tönen; Migration (`v1`, `v2`, `v3`, beschädigter Stand, alte Datei); Erkennung (gehalten, wiederholt, gebunden, verstimmt, falsch, mit Metronom).
+- **Abnahme:** Lektion mit und ohne Mikrofon vollständig spielbar. In der Simulation bis 45 Cent Abweichung keine falschen Töne, Wiederholungen mit 40 ms Lücke erkannt. Tests aus M1 unverändert grün.
+- **Version:** 2.4.0
+
+### M3: Kompetenzen, Planer und Station 1
+- **Vorab zur Abnahme:** Entwürfe für sechs Abzeichen und die Rohrwindungen, hell und dunkel.
+- **Inhalt:** acht Kreise, Stufentests, Themen 1 bis 4, Planer mit Blaspausen, je Instrument eine angefangene Lektion, eigener Schwerpunkt.
+- **Dateien:** `content/skills.ts`, `content/tasks.ts`, `content/trumpet.ts`, `state/skills.ts`, `state/session.ts`, `state/game.ts`, `ui/skills.tsx`, `ui/session.tsx`, `ui/finale.tsx`, `ui/badge.tsx`, neu `ui/rohr.tsx`
+- **Tests:** Pläne aller drei Längen halten Zeit und Pausen ein; Trompetenlektionen enthalten nie Klavierübungen; Instrumentwechsel erhält beide angefangenen Lektionen.
+- **Abnahme:** Express, Standard und In-Depth laufen von Anfang bis Ende, mit Kreisen und Test.
+- **Version:** 2.5.0
+
+### M4: Griffe und Noten, Station 2
+- **Inhalt:** Themen 5 bis 9, Griff-Trainer, Grifftabelle, Trainingsseite, Weg ohne Notenlesen.
+- **Dateien:** neu `ui/drills/valves.tsx`; `content/trumpet.ts`, `content/tasks.ts`, `content/training.ts`, `ui/training.tsx`, `ui/steps.tsx`
+- **Tests:** Griff-Trainer wertet jeden Griff richtig; bei gleichem Griff kommt der Hinweis auf Luft und Ansatz.
+- **Abnahme:** Station 2 geht auch ohne Mikrofon; kein Text behauptet, den Griff gehört zu haben.
+- **Version:** 2.6.0
+
+### M5: Rhythmus, Melodien und Lieder, Station 3
+- **Inhalt:** Themen 10 bis 15, 6 gemeinsame Themen, Trompetenrepertoire, Klavierbegleitung mit Kopfhörer-Hinweis.
+- **Dateien:** `content/trumpet.ts`, `content/skills.ts`, `content/index.ts`, `ui/drills/ear.tsx`, `ui/drills/rhythm.tsx`, `ui/practice.tsx`, `ui/pages.tsx`, `practice/player.ts`
+- **Tests:** Kein Stück verlässt den gelernten Tonraum; gemeinsame Themen zählen an beiden Instrumenten; mit Mikrofon und ohne Kopfhörer bleibt die Begleitung still.
+- **Abnahme:** Station 1 bis 3 lassen sich mit allen Tests abschließen.
+- **Version:** 2.7.0
+
+### M6: Zusammenführen
+- **Inhalt:** Minuten je Instrument, Hinweis ab dem 4. Tag, Name „Musikstunde“, Texte zu Level und Erfolgen, die nur vom Klavier sprechen.
+- **Dateien:** `ui/progress.tsx`, `ui/home.tsx`, `ui/settings.tsx`, `state/timer.ts`, `state/game.ts`, `index.html`, `public/manifest.webmanifest`, `README.md`
+- **Tests:** Zeitaufteilung; Hinweis an Tag 3, 4 und nach dem Üben; Sichern und Laden mit beiden Instrumenten.
+- **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
+- **Version:** 3.0.0
+
+**Veröffentlichung:** Empfohlen schon nach M2, nur mit ausdrücklichem Go, damit die Erkennung an der echten Trompete geprüft wird, bevor die Inhalte darauf aufbauen.
+
+## 7. Risiken und was nicht gebaut wird
+
+| Risiko | Umgang |
+|---|---|
+| Erkennung bisher nur mit künstlichen Tönen gemessen | Aufnahmen in den Tests, danach Rückmeldung nach M2 |
+| Anfängertöne sind luftig und verstimmt | großzügig werten, „Mikrofon lag falsch“, Selbsteinschätzung |
+| Laute Trompete übersteuert das Mikrofon | beim Einrichten prüfen, mehr Abstand empfehlen |
+| Begleitung stört die Erkennung | nur mit Kopfhörern, sonst ohne Begleitung |
+| Sperre verleitet zu langem Blasen | Pausenhinweis nach mehreren Versuchen |
+| Freie Aufnahmen passen nicht | Kandidat VSCO 2 CE (laut Hersteller CC0); Lizenztext, Tonumfang und Größe noch ungeprüft |
+| Alter Name bleibt unter dem Symbol auf dem iPad | Symbol nicht ohne vorherige Sicherung löschen |
+| Umbau verändert das Klavier | Tests aus M1 nach jedem Meilenstein |
+
+**Bewusst nicht gebaut:** weitere Instrumente oder eine allgemeine Instrumenten-Schnittstelle; Erkennung von Griffen, Ansatz oder Atmung über das Mikrofon; Akkorde, Bassschlüssel oder zwei Hände für die Trompete; Stationen 4 bis 6 in Version 1; neue Bibliotheken, Konten oder Online-Speicher; Änderungen an der Klaviererkennung und am Aussehen des Klavierteils.
+
+**CLAUDE.md:** Nach M3 und M6 passen einige Regeln nicht mehr (Saiten, Name). Dann konkrete Änderungen vorschlagen, erst nach Okay einbauen.
+
+## Prüfung
+
+- Nach jeder Änderung `npm run check`, einzelne Tests mit `npx vitest run tests/<datei>`.
+- Am Ende jedes Meilensteins `npm run build`, dann `npm run e2e -- --kurz` im Hintergrund.
+- Klaviererkennung vor und nach Änderungen an `mic.ts` und `player.ts` messen und vergleichen.
+- Ansichten bei 1180×820, 820×1180, 390×844 und 800×480 ansehen, hell und dunkel.
+- Echtes iPad und echte Trompete sind hier nicht testbar. Das steht in jedem Bericht.
+
+## Protokoll
+
+| Meilenstein | Stand | Probleme | Entscheidungen |
+|---|---|---|---|
+| M1 | offen | | |
+| M2 | offen | | |
+| M3 | offen | | |
+| M4 | offen | | |
+| M5 | offen | | |
+| M6 | offen | | |
