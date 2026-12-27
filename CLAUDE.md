@@ -13,18 +13,32 @@ Web-App zum Klavierlernen vom Anfang bis zum mittleren Niveau, für ein Tablet i
 - Neue Abzeichen oder ein neues Aussehen erst als Entwurf zeigen und nach der Abnahme einbauen.
 - Ehrlich sagen, was nur simuliert ist. Echtes iPad, echtes Klavier und AirPods lassen sich hier nicht testen.
 
+## Ordner
+
+- `src/audio/` – Klang, Mikrofon, Tonerkennung
+- `src/content/` – Lerninhalte: Stücke, Themen, Kompetenzen, Aufgaben; `units-1.ts` und `units-2.ts` sind groß, gezielt suchen
+- `src/music/` – Notentext, Tonhöhen, Akkorde, erzeugte Übungen
+- `src/practice/` – Ablauf und Bewertung beim Spielen
+- `src/state/` – Spielstand, Umrechnung alter Stände, Lektionsplan, Punkte
+- `src/ui/` – Ansichten; `practice.tsx` Üben am Stück, `sheet.ts` Notenbild, `drills/` je Übungsart eine Datei
+- `tests/` – Rechentests
+- `e2e/` – Browsertests: `mic.mjs` Mikrofon, `app.mjs` Abläufe, `content.mjs` alle Themen und Tests, `helpers.mjs` Gemeinsames, `run.mjs` Start
+- Für Claude gesperrt (`.claude/settings.json`): `dist/`, `package-lock.json`, `public/samples/`
+
 ## Befehle
 
 Node ab 22.18.
 
 - `npm ci` – installieren
 - `npm run dev` – Entwicklung, Port 5173
+- `npm run check` – Rechentests, Typprüfung und Bau mit kurzer Ausgabe; der Normalfall nach einer Änderung
 - `npm run typecheck` – nur Typen prüfen
 - `npm test` – Rechentests, etwa 10 s; einzeln: `npx vitest run tests/mic.test.ts`
 - `npm run build` – Typprüfung und Bau nach `dist/`
 - `npm run preview` – gebaute App, Port 4173
 - `npm run e2e -- "Offline"` – Browsertests, deren Name den Text enthält; mehrere Texte möglich
 - `npm run e2e` – alle Browsertests, etwa 6 Minuten, deshalb im Hintergrund starten und nebenher nichts Rechenintensives laufen lassen
+- `npm run e2e -- --kurz` – zeigt nur Fehlschläge und die Summe, auch zusammen mit Namen
 - Die Browsertests prüfen `dist/`: vorher immer `npm run build`, sonst testen sie den alten Stand.
 - Playwright steht nicht in `package.json`. In der Cloud-Umgebung ist es vorinstalliert, dort nichts nachinstallieren.
 - Nach einem Push Lauf und Veröffentlichung prüfen: `gh api "repos/HenriPottter/LearnPiano/actions/runs?head_sha=$(git rev-parse HEAD)"`. Die Live-Seite ist aus der Cloud-Umgebung gesperrt.
@@ -77,7 +91,7 @@ Node ab 22.18.
 - Neue Klassikstücke nur aus CC0- oder gemeinfreien Ausgaben, Quellen in `README.md` und in den Einstellungen nennen.
 
 **Code**
-- Importe mit Endung `.ts`/`.tsx` und `import type` für Typen: Node führt die Quellen in `e2e/run.mjs` direkt aus.
+- Importe mit Endung `.ts`/`.tsx` und `import type` für Typen: Node führt die Quellen für die Tests in `e2e/` direkt aus.
 - Zustandstypen gehören in `src/state/model.ts`, nicht in `store.ts`, sonst importieren sich `store.ts` und `migrate.ts` gegenseitig.
 
 **Tests**
@@ -93,3 +107,4 @@ Node ab 22.18.
 - Tests für geänderte Teile einmal ausführen, die gesamte Testsuite einmal am Schluss. Bestandene Tests nicht wiederholen.
 - Bei riskanten Änderungen oder schwer nachstellbaren Fehlern so viel prüfen wie nötig.
 - Keine Pull Requests und keine anderen Branches, außer es wird verlangt.
+- Wenn eine Regel in der CLAUDE.md veraltet ist oder ich dich zum zweiten Mal gleich korrigiere, schlag mir am Ende der Aufgabe eine konkrete Änderung an der Datei vor. Ändere sie erst nach meinem Okay.
