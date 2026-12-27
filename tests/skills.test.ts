@@ -4,7 +4,7 @@ import { SKILL_IDS, SKILLS, TOP, topicById, TOPICS, topicsOf, type SkillId } fro
 import { piecesFor, planTasks, TASKS, taskSteps, testMinutes, testSteps } from '../src/content/tasks.ts'
 import { parseChord } from '../src/music/chords.ts'
 import { barTicks, parseScore, stepsOf } from '../src/music/score.ts'
-import { rhythmDef } from '../src/ui/drills.tsx'
+import { rhythmDef } from '../src/ui/drills/rhythm.tsx'
 
 /** Jeder Schritt muss sich ohne Fehler zeigen und spielen lassen */
 function checkStep(s: Step, where = '') {

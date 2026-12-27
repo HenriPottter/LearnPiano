@@ -5,7 +5,7 @@ import { chordLabel, chordNoteNames, parseChord, voicing } from '../src/music/ch
 import { arpeggioExercise, scaleExercise } from '../src/music/generate.ts'
 import { keyName, midiName, parsePitch, pitchName } from '../src/music/pitch.ts'
 import { barTicks, parseScore, PPQ, stepsOf, swingTick, type PieceDef } from '../src/music/score.ts'
-import { rhythmDef } from '../src/ui/drills.tsx'
+import { rhythmDef } from '../src/ui/drills/rhythm.tsx'
 
 const def = (rh: string, lh?: string, o: Partial<PieceDef> = {}): PieceDef => ({ id: 't', title: 't', key: 'C', time: [4, 4], tempo: 60, rh, lh, ...o })
 
