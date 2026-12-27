@@ -9,7 +9,7 @@ import { place } from '../state/migrate.ts'
 import { nextTopic } from '../state/skills.ts'
 import { setSettings, store, useStore, type Settings } from '../state/store.ts'
 import { Mini } from './badge.tsx'
-import { Bar, Foot, Icon, Seg, useMic } from './kit.tsx'
+import { Bar, Foot, Icon, MicSource, Seg, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
 import { go } from './nav.ts'
 import { Antwort, Bezug, Lauschsaite } from './saite.tsx'
@@ -93,7 +93,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
         <Foot><button type="button" class="btn" onClick={() => void startMic()}>Noch einmal versuchen</button><button type="button" class="btn primary big" onClick={() => { setSettings({ useMic: false }); (onSkip ?? onDone)() }}>Ohne Mikrofon weiter</button></Foot>
       </>}
       {!problem && step === 1 && <>
-        <div class="setup-in"><h1>Einen Moment still sein</h1><p>Ich messe, wie laut es im Raum ist.</p><Bar v={prog} max={1} label="Messung" /><Level v={level} /></div>
+        <div class="setup-in"><h1>Einen Moment still sein</h1><p>Ich messe, wie laut es im Raum ist.</p><Bar v={prog} max={1} label="Messung" /><Level v={level} /><MicSource live /></div>
         <Foot />
       </>}
       {!problem && step === 2 && <>
@@ -111,6 +111,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
           <div class="probe">{TEST.map((m, i) => <span class={i < heard.length ? 'ok' : i === heard.length ? 'cur' : ''}>{midiName(m, sys)}</span>)}</div>
           <Level v={level} />
           <Keys from={60} to={76} marks={new Map([[TEST[Math.min(heard.length, 4)], { cls: 'rh', label: midiName(TEST[Math.min(heard.length, 4)], sys) }]])} sound={false} />
+          <MicSource live />
           <p class="muted small">Es reagiert nicht? Rück das Tablet näher ans Klavier oder spiel etwas kräftiger.</p>
         </div>
         <Foot><button type="button" class="btn" onClick={() => setStep(4)}>Probe überspringen</button></Foot>

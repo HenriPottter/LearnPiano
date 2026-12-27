@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { audioCtx, chime, click, loadSamples, playNote, smoothNow, stopAll, unlock } from '../audio/engine.ts'
 import { onFrame, type MicState } from '../audio/mic.ts'
+import { micSpeaks } from '../audio/device.ts'
 import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
 import { twoHands, type HandSel } from '../practice/hands.ts'
@@ -9,7 +10,7 @@ import { setSettings, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite, Saite, type Weight } from './saite.tsx'
-import { Icon, Md, MIC_TEXT, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useMic, useWakeLock } from './kit.tsx'
+import { Icon, Md, MIC_TEXT, MicSource, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useMic, useMicInfo, useWakeLock } from './kit.tsx'
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
 
@@ -541,10 +542,12 @@ export function MicChip({ state, level }: { state: MicState; level?: number }) {
   const use = useStore((s) => s.settings.useMic)
   const [info, setInfo] = useState(false)
   const on = state === 'on'
-  const text = use ? MIC_TEXT[state] : MIC_TEXT.off
+  const source = useMicInfo()
+  const text = !use ? MIC_TEXT.off : on ? micSpeaks(source) : MIC_TEXT[state]
+  const warn = on && source?.kind === 'headset'
   return (
     <>
-      <button type="button" class={`mic-chip${on ? ' on' : ''}`} onClick={() => setInfo(true)} aria-label={`Mikrofon: ${text}`}>
+      <button type="button" class={`mic-chip${on ? ' on' : ''}${warn ? ' warn' : ''}`} onClick={() => setInfo(true)} aria-label={`Mikrofon: ${text}`}>
         <Icon n={on ? 'mic' : 'micoff'} s={20} /><span>{text}</span>
         {on && level !== undefined && <i class="lvl"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, (level + 70) / 60))})` }} /></i>}
       </button>
@@ -552,6 +555,7 @@ export function MicChip({ state, level }: { state: MicState; level?: number }) {
         <Modal title="Mikrofon" onClose={() => setInfo(false)}>
           <div class="stack">
             <MicSwitch hint="Der Ton bleibt auf deinem Gerät und wird nicht gespeichert." />
+            {use && <MicSource live />}
             {!use && <p>Ohne Mikrofon tippst du nach jedem Schritt auf „Gespielt, weiter“ und bewertest dich am Ende selbst.</p>}
             <p class="muted small">Werden Töne schlecht erkannt? Unter Einstellungen findest du die Mikrofon-Einrichtung.</p>
           </div>

@@ -3,46 +3,59 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 /** Verhält sich wie Safari auf dem Tablet: Bei reiner Wiedergabe wird das Mikrofon ohne Nachfrage abgelehnt */
 class Track extends EventTarget {
   live = true
+  readyState = 'live'
   muted = false
+  label: string
+  constructor(label = '') { super(); this.label = label }
   stop() { this.live = false }
 }
 const fail = (name: string) => Object.assign(new Error(name), { name })
+const IPAD = { deviceId: 'i1', label: 'iPad-Mikrofon' }
+const PODS = { deviceId: 'a1', label: 'AirPods Pro von Kim' }
 let asks = 0
 let refuse: string | null = null
 let tracks: Track[] = []
 let hold: Promise<void> | null = null
 let session: { type: string } | undefined
+/** Angeschlossene Mikrofone; das erste gibt das Gerät von sich aus heraus */
+let plugged: { deviceId: string; label: string }[]
+let media: EventTarget
+let signal: number
 let doc: EventTarget & { visibilityState: string }
 
 async function load() {
   vi.resetModules()
   return import('../src/audio/mic.ts')
 }
-const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve() }
+const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve() }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  asks = 0; refuse = null; tracks = []; hold = null
+  asks = 0; refuse = null; tracks = []; hold = null; plugged = [IPAD]; signal = 0.01
   session = { type: 'auto' }
   doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
-  const node = () => ({ connect: (x: unknown) => x, disconnect() {}, gain: { value: 1 }, threshold: { value: 0 }, ratio: { value: 0 }, getFloatTimeDomainData() {} })
+  const node = () => ({ connect: (x: unknown) => x, disconnect() {}, gain: { value: 1 }, threshold: { value: 0 }, ratio: { value: 0 }, getFloatTimeDomainData(b: Float32Array) { b.fill(signal) } })
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('addEventListener', () => {})
   vi.stubGlobal('document', doc)
   vi.stubGlobal('AudioContext', class { state = 'running'; sampleRate = 48000; currentTime = 0; destination = {}; resume = async () => {}; createGain = node; createDynamicsCompressor = node; createAnalyser = node; createMediaStreamSource = node })
   vi.stubGlobal('navigator', {
     get audioSession() { return session },
-    mediaDevices: {
-      getUserMedia: async () => {
+    mediaDevices: media = Object.assign(new EventTarget(), {
+      enumerateDevices: async () => plugged.map((d) => ({ ...d, kind: 'audioinput' })),
+      getUserMedia: async (want: { audio: { deviceId?: { exact: string } } }) => {
         if (session && !['auto', 'play-and-record'].includes(session.type)) throw fail('InvalidStateError')
         asks++
         if (hold) await hold
         if (refuse) throw fail(refuse)
-        const t = new Track()
+        const id = want.audio.deviceId?.exact
+        const got = id ? plugged.find((d) => d.deviceId === id) : plugged[0]
+        if (!got) throw fail('OverconstrainedError')
+        const t = new Track(got.label)
         tracks.push(t)
         return { getTracks: () => [t], getAudioTracks: () => [t] }
       },
-    },
+    }),
   })
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
@@ -122,6 +135,108 @@ describe('Mikrofon', () => {
     tracks[0].muted = true; tracks[0].dispatchEvent(new Event('mute'))
     vi.advanceTimersByTime(3000); await flush()
     expect([m.micState(), tracks.length, tracks[0].live]).toEqual(['on', 2, false])
+  })
+  it('nimmt mit AirPods das eingebaute Mikrofon und lässt das andere los', async () => {
+    plugged = [PODS, IPAD]
+    const m = await load()
+    m.acquireMic()
+    await flush()
+    expect(m.micInfo()).toEqual({ name: IPAD.label, kind: 'builtin' })
+    expect(tracks.map((t) => [t.label, t.live])).toEqual([[PODS.label, false], [IPAD.label, true]])
+    // Beim nächsten Mal ohne Umweg
+    m.stopMic()
+    await m.startMic()
+    expect(tracks.map((t) => t.label)).toEqual([PODS.label, IPAD.label, IPAD.label])
+  })
+  it('schaltet um, wenn die AirPods mitten in der Übung dazukommen, und bleibt danach ruhig', async () => {
+    const m = await load()
+    m.acquireMic()
+    await flush()
+    expect(tracks).toHaveLength(1)
+    const plug = async (list: typeof plugged) => { plugged = list; media.dispatchEvent(new Event('devicechange')); vi.advanceTimersByTime(900); await flush() }
+    const states: string[] = []
+    m.onMicState((s) => states.push(s))
+    await plug([PODS, IPAD])
+    expect(states).toEqual(['on']) // kein Aus dazwischen, sonst begänne die Übung von vorn
+    expect([m.micState(), m.micInfo()?.name, tracks.filter((t) => t.live).length]).toEqual(['on', IPAD.label, 1])
+    const n = tracks.length
+    await plug([PODS, IPAD]) // dieselbe Meldung noch einmal
+    await plug([IPAD]) // abgesetzt: Das eingebaute hört schon zu
+    expect(tracks).toHaveLength(n)
+    expect(m.micState()).toBe('on')
+  })
+  it('nimmt auf Wunsch das Mikrofon, das das Gerät vorgibt', async () => {
+    plugged = [PODS, IPAD]
+    const m = await load()
+    m.acquireMic()
+    await flush()
+    m.chooseMic('system')
+    await flush()
+    expect([m.micState(), m.micInfo()]).toEqual(['on', { name: PODS.label, kind: 'headset' }])
+    m.chooseMic('builtin')
+    await flush()
+    expect(m.micInfo()?.kind).toBe('builtin')
+    expect(tracks.filter((t) => t.live)).toHaveLength(1)
+  })
+  it('lässt sich auch während eines Wechsels ausschalten', async () => {
+    plugged = [PODS, IPAD]
+    const m = await load()
+    m.switchMic(true)
+    await flush()
+    const states: string[] = []
+    m.onMicState((s) => states.push(s))
+    let open = () => {}
+    hold = new Promise((r) => { open = r })
+    m.chooseMic('system')
+    await flush()
+    m.switchMic(false)
+    open()
+    await flush()
+    expect([m.micState(), states, tracks.some((t) => t.live)]).toEqual(['off', ['off'], false])
+  })
+  it('merkt, wenn das Mikrofon schon während der Auswahl wieder weg ist', async () => {
+    const m = await load()
+    navigator.mediaDevices.enumerateDevices = async () => { tracks[0].readyState = 'ended'; return [] }
+    expect(await m.retryMic()).toBe(false)
+    m.acquireMic()
+    expect(m.micState()).not.toBe('on')
+  })
+  it('meldet, wenn der Wechsel scheitert', async () => {
+    plugged = [PODS, IPAD]
+    const m = await load()
+    m.acquireMic()
+    await flush()
+    refuse = 'NotAllowedError'
+    const states: string[] = []
+    m.onMicState((s) => states.push(s))
+    m.chooseMic('system')
+    await flush()
+    expect(states).toEqual(['denied'])
+  })
+  it('weicht aus, wenn das eingebaute Mikrofon mit Headset stumm bleibt', async () => {
+    plugged = [PODS, IPAD]
+    const m = await load()
+    m.acquireMic()
+    m.onFrame(() => {})
+    await flush()
+    vi.advanceTimersByTime(5000); await flush()
+    expect(m.micInfo()?.kind).toBe('builtin') // Rauschen genügt
+    signal = 0
+    vi.advanceTimersByTime(3200); await flush()
+    expect([m.micState(), m.micInfo()?.kind]).toEqual(['on', 'headset'])
+    const n = tracks.length
+    vi.advanceTimersByTime(20_000); await flush()
+    expect(tracks).toHaveLength(n) // kein Hin und Her
+  })
+  it('kommt ohne das festgelegte Mikrofon aus, wenn es nicht mehr da ist', async () => {
+    plugged = [PODS, IPAD]
+    const m = await load()
+    m.acquireMic()
+    await flush()
+    m.stopMic()
+    plugged = [{ deviceId: 'i2', label: IPAD.label }]
+    expect(await m.startMic()).toBe(true)
+    expect(m.micInfo()?.kind).toBe('builtin')
   })
   it('lässt nach dem Ausschalten während der Nachfrage nichts offen', async () => {
     const m = await load()

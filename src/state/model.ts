@@ -12,6 +12,8 @@ export interface Settings {
   useMic: boolean
   /** Mit Kopfhörern darf die App mitspielen, während das Mikrofon hört */
   headphones: boolean
+  /** Welches Mikrofon zuhört: das eingebaute, auch wenn ein Headset verbunden ist, oder das vom Gerät gewählte */
+  micFrom: 'builtin' | 'system'
   a4: number
   gate: number
   strict: Strictness
@@ -122,7 +124,7 @@ export interface AppState {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  names: 'de', theme: 'auto', useMic: true, headphones: false, a4: 440, gate: -58, strict: 'normal', volume: 0.8, clickVolume: 0.35, effects: true,
+  names: 'de', theme: 'auto', useMic: true, headphones: false, micFrom: 'builtin', a4: 440, gate: -58, strict: 'normal', volume: 0.8, clickVolume: 0.35, effects: true,
   noteNames: 'auto', fingers: true, keyHints: true, zoom: 1.2, layout: 'line', goalMinutes: 30,
 }
 

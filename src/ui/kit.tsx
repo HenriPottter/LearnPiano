@@ -1,6 +1,7 @@
 import type { ComponentChildren, JSX, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { acquireMic, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
+import { acquireMic, chooseMic, micInfo, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
+import type { MicInfo } from '../audio/device.ts'
 import { unlock } from '../audio/engine.ts'
 import { useStore } from '../state/store.ts'
 
@@ -127,6 +128,31 @@ export function useMic(enabled = true): MicState {
 }
 
 export const MIC_TEXT: Record<MicState, string> = { off: 'Mikrofon aus', starting: 'Startet', on: 'Hört zu', denied: 'Kein Zugriff', lost: 'Mikrofon weg', unavailable: 'Kein Mikrofon' }
+/** Das Mikrofon, das gerade zuhört oder zuletzt zugehört hat */
+export function useMicInfo(): MicInfo | null {
+  const [info, set] = useState<MicInfo | null>(micInfo())
+  useEffect(() => onMicState(() => set(micInfo())), [])
+  return info
+}
+/** Name des Mikrofons, bei einem Headset mit Warnung und Ausweg */
+export function MicSource({ live }: { live?: boolean }) {
+  const info = useMicInfo()
+  const from = useStore((s) => s.settings.micFrom)
+  const [st, set] = useState<MicState>(micState())
+  useEffect(() => onMicState(set), [])
+  if (!info || (live && st !== 'on')) return null
+  return (
+    <div class="mic-source" role="status">
+      <p>{st === 'on' ? 'Es hört zu' : 'Zuletzt hat zugehört'}: <b>{info.name}</b></p>
+      {info.kind === 'headset' && <>
+        <p>Dieses Mikrofon ist für Sprache gebaut und unterdrückt den Klang des Klaviers. Deshalb fehlen Töne, auch wenn du richtig spielst.</p>
+        {from === 'system'
+          ? <button type="button" class="btn primary" onClick={() => chooseMic('builtin')}><Icon n="mic" s={20} />Eingebautes Mikrofon nehmen</button>
+          : <p>Das eingebaute Mikrofon hat dein Gerät gerade nicht freigegeben. Trenne das Headset, oder stell auf dem iPad im Kontrollzentrum den Audioeingang auf das iPad-Mikrofon.</p>}
+      </>}
+    </div>
+  )
+}
 /** Schalter für das Mikrofon und, wenn es fehlt, der Weg zurück */
 export function MicSwitch({ hint }: { hint: string }) {
   const use = useStore((s) => s.settings.useMic)

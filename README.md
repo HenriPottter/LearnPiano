@@ -49,6 +49,7 @@ Nach dem ersten vollständigen Laden läuft die App offline.
 
 - Die Auswertung läuft vollständig auf dem Gerät. Es wird nichts aufgenommen oder verschickt.
 - Das Tablet gehört auf den Notenständer. Die Einrichtung misst Raumgeräusch und Stimmung des Klaviers.
+- Headsets wie AirPods unterdrücken den Klang des Klaviers. Die App hört deshalb mit dem eingebauten Mikrofon zu und warnt, wenn das Gerät es nicht hergibt (Einstellungen → Zuhören mit).
 - Einzeltöne erkennt die App zuverlässiger als dichte Akkorde. Oktaven und leise Mittelstimmen kann sie überhören. Deshalb lässt die Bewertung bei großen Akkorden Spielraum (Einstellungen → Genauigkeit).
 - Sehr schnelle Läufe, viel Pedal und laute Nebengeräusche verschlechtern die Erkennung.
 

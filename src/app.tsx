@@ -4,6 +4,8 @@ import { onGame, checkBadges, ensureToday, levelTitle, type GameEvent } from './
 import { startClock, stopClock } from './state/timer.ts'
 import { useStore } from './state/store.ts'
 import { chime } from './audio/engine.ts'
+import { micInfo, onMicState } from './audio/mic.ts'
+import { micSpeaks } from './audio/device.ts'
 import { go, back, onPlate, useRoute, type Route } from './ui/nav.ts'
 import { Home } from './ui/home.tsx'
 import { Library, PiecePage } from './ui/pages.tsx'
@@ -66,25 +68,40 @@ export function App() {
   )
 }
 
+type Notice = GameEvent | { kind: 'headset'; title: string }
 /** Überschrift und Unterzeile einer Meldung */
-function wording(e: GameEvent): [string, string] {
+function wording(e: Notice): [string, string] {
   switch (e.kind) {
     case 'badge': return [`Erfolg: ${e.badge.name}`, e.badge.text]
     case 'level': return [`Level ${e.level} erreicht`, levelTitle(e.level)]
     case 'quest': return ['Tagesaufgabe erledigt', `${e.text}, +${e.xp} Punkte`]
+    case 'headset': return [e.title, 'Das Mikrofon darin unterdrückt das Klavier. Tippe auf die Mikrofon-Anzeige, dort steht, was hilft.']
     case 'gain': return [`${skillDef(e.skill).name} ${Math.floor(e.from)} → ${Math.floor(e.to)} %`, e.to >= 100 ? 'Kreis voll, der Test ist bereit' : 'Freies Üben zählt mit']
   }
 }
 function Toasts() {
-  const [list, setList] = useState<{ id: number; e: GameEvent }[]>([])
+  const [list, setList] = useState<{ id: number; e: Notice }[]>([])
   useEffect(() => {
     let n = 0
-    return onGame((e) => {
+    const show = (e: Notice, ms = 4500) => {
       const id = ++n
       setList((l) => [...l, { id, e }].slice(-3))
+      setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), ms)
+    }
+    const offGame = onGame((e) => {
+      show(e)
       if (e.kind === 'badge' || e.kind === 'level') chime('win')
-      setTimeout(() => setList((l) => l.filter((x) => x.id !== id)), 4500)
     })
+    // Einmal warnen, wenn ein Headset zuhört; danach erst wieder, wenn zwischendurch ein anderes Mikrofon dran war.
+    // Wo die Erklärung schon zu sehen ist, braucht es keine Meldung.
+    let warned = false
+    const offMic = onMicState((st) => {
+      if (st !== 'on') return
+      const headset = micInfo()?.kind === 'headset'
+      if (headset && !warned && !document.querySelector('.mic-source')) show({ kind: 'headset', title: micSpeaks(micInfo()) }, 9000)
+      warned = headset
+    })
+    return () => { offGame(); offMic() }
   }, [])
   return (
     <div class="toasts" role="status">

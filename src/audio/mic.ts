@@ -1,5 +1,7 @@
 import { audioCtx, soundingUntil } from './engine.ts'
 import { Detector, type Frame, type Onset } from './detector.ts'
+import { betterMic, micKind, type MicInfo } from './device.ts'
+import { RateFit } from './rate.ts'
 import { setSettings, store } from '../state/store.ts'
 
 /** denied: nicht erlaubt, lost: erlaubt, aber gerade nicht zu bekommen, unavailable: kein Mikrofon vorhanden */
@@ -14,15 +16,24 @@ let timer = 0
 let state: MicState = 'off'
 const listeners = new Set<Listener>()
 const stateListeners = new Set<(s: MicState) => void>()
-const buf = new Float32Array(8192)
+let fit = new RateFit(48000)
+let raw = new Float32Array(fit.size)
+
+/** Das Mikrofon, das zuhört oder zuletzt zugehört hat */
+let info: MicInfo | null = null
 
 export const micState = () => state
+export const micInfo = () => info
 export function onMicState(f: (s: MicState) => void) {
   stateListeners.add(f)
   return () => { stateListeners.delete(f) }
 }
+/** Beim Wechsel des Mikrofons bleibt die Anzeige auf „hört zu“, sonst begänne eine laufende Übung von vorn */
+let quiet = false
 function set(s: MicState) {
   state = s
+  if (quiet && s === 'starting') return
+  quiet = false
   stateListeners.forEach((f) => f(s))
 }
 
@@ -33,11 +44,49 @@ function useSession(type: 'playback' | 'play-and-record' | 'auto') {
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
   try { if (session) session.type = type } catch { /* Gerät lässt die Art nicht zu */ }
 }
-const listen = () => navigator.mediaDevices.getUserMedia({
+const listen = (id?: string) => navigator.mediaDevices.getUserMedia({
   // Sprachfilter würden Klaviertöne verfälschen
-  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(id ? { deviceId: { exact: id } } : {}) },
 })
 const nameOf = (e: unknown) => (e as DOMException | null)?.name
+const halt = (s: MediaStream | null) => s?.getTracks().forEach((t) => t.stop())
+const devices = async () => { try { return await navigator.mediaDevices.enumerateDevices() } catch { return [] } }
+
+/** Kennung des eingebauten Mikrofons, solange es statt eines Headsets zuhören soll */
+let pinned: string | undefined
+/** Das eingebaute Mikrofon blieb mit Headset stumm: dann lieber das, was das Gerät vorgibt */
+let mute = false
+/** Zuletzt gesehene Geräte, damit dieselbe Meldung nicht zweimal umschaltet */
+let seen = ''
+const signature = (list: MediaDeviceInfo[]) => list.filter((d) => d.kind === 'audioinput').map((d) => d.deviceId).sort().join()
+
+/**
+ * Holt das Mikrofon. Mit verbundenen AirPods gibt das System deren Mikrofon heraus. Es ist für Sprache gebaut
+ * und unterdrückt das Klavier, deshalb wird dann ausdrücklich das eingebaute verlangt.
+ */
+async function pick(id: number): Promise<MediaStream> {
+  const own = store.get().settings.micFrom === 'builtin' && !mute
+  let got: MediaStream | null = null
+  if (own && pinned) {
+    try { got = await listen(pinned) } catch (e) {
+      if (nameOf(e) !== 'OverconstrainedError' && nameOf(e) !== 'NotFoundError') throw e
+      pinned = undefined
+    }
+  }
+  got ??= await listen()
+  if (!own || pinned || id !== run) return got
+  const list = await devices()
+  seen = signature(list)
+  const better = betterMic(got.getAudioTracks()[0]?.label ?? '', list)
+  if (!better || id !== run) return got
+  // iOS gibt nur ein Mikrofon auf einmal frei
+  halt(got)
+  try {
+    got = await listen(better.deviceId)
+    pinned = better.deviceId
+    return got
+  } catch { return listen() }
+}
 
 /** Kennung des letzten Starts: Ein Stopp währenddessen macht ihn ungültig */
 let run = 0
@@ -61,24 +110,26 @@ async function open(): Promise<boolean> {
   useSession('play-and-record')
   let got: MediaStream | null = null
   try {
-    try { got = await listen() } catch (e) {
+    try { got = await pick(id) } catch (e) {
       if (nameOf(e) !== 'InvalidStateError' || id !== run) throw e
       useSession('auto')
-      got = await listen()
+      got = await pick(id)
     }
-    if (id !== run) { got.getTracks().forEach((t) => t.stop()); return false }
+    if (id !== run) { halt(got); return false }
     const c = audioCtx()
     if (c.state !== 'running') void c.resume().catch(() => {})
     stream = got
     source = c.createMediaStreamSource(got)
     analyser = c.createAnalyser()
-    analyser.fftSize = 8192
+    fit = new RateFit(c.sampleRate)
+    if (raw.length !== fit.size) raw = new Float32Array(fit.size)
+    analyser.fftSize = fit.size
     analyser.smoothingTimeConstant = 0
     source.connect(analyser)
     const s = store.get().settings
-    detector = new Detector(c.sampleRate, { a4: s.a4, gate: s.gate })
+    detector = new Detector(fit.rate, { a4: s.a4, gate: s.gate })
   } catch (e) {
-    got?.getTracks().forEach((t) => t.stop())
+    halt(got)
     if (id !== run) return false
     drop()
     set(nameOf(e) === 'NotFoundError' ? 'unavailable' : nameOf(e) === 'NotAllowedError' || nameOf(e) === 'SecurityError' ? 'denied' : 'lost')
@@ -89,25 +140,40 @@ async function open(): Promise<boolean> {
   const mine = got
   track?.addEventListener('ended', () => { if (stream === mine) regain() })
   track?.addEventListener('mute', () => { window.setTimeout(() => { if (stream === mine && track.muted) regain() }, 2500) })
-  startedAt = Date.now()
+  info = track?.label ? { name: track.label, kind: micKind(track.label) } : null
+  startedAt = sounded = Date.now()
   clearInterval(timer)
   timer = window.setInterval(tick, 22)
   set('on')
   // Während der Nachfrage in den Hintergrund gegangen
   if (document.visibilityState === 'hidden') stopMic()
-  return true
+  // Schon während der Auswahl wieder weggenommen: Das Ereignis dazu ist dann verpasst
+  else if (track?.readyState === 'ended') regain()
+  return micState() === 'on'
 }
 
 /** Mikrofon wurde weggenommen: einmal von selbst zurückholen, danach mit dem nächsten Fingertipp */
 function regain() {
   const quick = Date.now() - startedAt < 8000
+  if (users && !quick) { reopen(); return }
   stopMic()
-  if (!users || document.visibilityState === 'hidden') return
-  if (quick) set('lost')
-  else void startMic()
+  if (users && document.visibilityState !== 'hidden') set('lost')
+}
+
+/** Mikrofon mitten im Betrieb neu holen, zum Beispiel nach einem Gerätewechsel */
+function reopen() {
+  if (document.visibilityState === 'hidden') { stopMic(); return }
+  run++
+  opening = null
+  drop(true)
+  state = 'off'
+  quiet = true
+  void startMic()
 }
 
 let woke = 0
+/** Letzter Zeitpunkt, zu dem überhaupt ein Signal kam */
+let sounded = 0
 function tick() {
   if (!analyser || !detector || !listeners.size) return
   const c = audioCtx()
@@ -116,22 +182,26 @@ function tick() {
     if (Date.now() - woke > 1000) { woke = Date.now(); void c.resume().catch(() => {}) }
     return
   }
-  analyser.getFloatTimeDomainData(buf)
-  const f = detector.process(buf, c.currentTime)
+  analyser.getFloatTimeDomainData(raw)
+  // Ein echtes Mikrofon rauscht immer. Völlige Stille heißt: Das festgelegte Mikrofon liefert mit Headset nichts.
+  if (raw.some((v) => v !== 0)) sounded = Date.now()
+  else if (pinned && Date.now() - sounded > 3000) { mute = true; pinned = undefined; reopen(); return }
+  const f = detector.process(fit.fit(raw), c.currentTime)
   // Eigene Wiedergabe aus dem Lautsprecher nicht als Spiel werten
   if (!store.get().settings.headphones && c.currentTime < soundingUntil + 0.12) f.onsets = []
   listeners.forEach((l) => l(f))
 }
 
-function drop() {
+function drop(swap = false) {
   clearInterval(timer)
-  stream?.getTracks().forEach((t) => t.stop())
+  halt(stream)
   source?.disconnect()
   stream = source = analyser = detector = null
-  useSession('playback')
+  if (!swap) useSession('playback')
 }
 
 export function stopMic() {
+  quiet = false
   run++
   opening = null
   drop()
@@ -156,9 +226,8 @@ export type { Frame, Onset }
 /** Schätzt die Stimmung (Kammerton) aus einem gehaltenen Ton nahe `midi` */
 export function measurePitch(midi: number): number | null {
   if (!analyser) return null
-  const c = audioCtx()
-  analyser.getFloatTimeDomainData(buf)
-  return estimateHz(buf, c.sampleRate, midi)
+  analyser.getFloatTimeDomainData(raw)
+  return estimateHz(fit.fit(raw), fit.rate, midi)
 }
 
 /** Autokorrelation mit parabolischer Interpolation im Umkreis von ±80 Cent */
@@ -209,6 +278,13 @@ export function switchMic(useMic: boolean) {
   if (useMic) void retryMic()
   else { clearTimeout(idle); stopMic() }
 }
+/** Einstellung, ob das eingebaute oder das vom Gerät gewählte Mikrofon zuhört */
+export function chooseMic(micFrom: 'builtin' | 'system') {
+  setSettings({ micFrom })
+  pinned = undefined
+  mute = false
+  if (state === 'on') reopen()
+}
 function need(): () => void {
   users++
   clearTimeout(idle)
@@ -229,4 +305,18 @@ if (typeof document !== 'undefined') {
     else if (users && (state === 'off' || state === 'lost' || state === 'denied')) void startMic()
   })
   document.addEventListener('click', () => { if (users && state === 'lost') void startMic() }, true)
+  // AirPods auf- oder abgesetzt. Nur neu holen, wenn dadurch ein anderes Mikrofon zuhören soll.
+  let wait = 0
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+    clearTimeout(wait)
+    wait = window.setTimeout(async () => {
+      const list = await devices()
+      const now = signature(list)
+      if (now === seen) return
+      seen = now
+      pinned = undefined
+      mute = false
+      if (state === 'on' && store.get().settings.micFrom === 'builtin' && betterMic(info?.name ?? '', list)) reopen()
+    }, 800)
+  })
 }

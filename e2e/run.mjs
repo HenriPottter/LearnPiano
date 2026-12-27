@@ -93,7 +93,35 @@ function pianoMic() {
     }
   }
 }
-async function open(state, route, { mic = false, size = [1180, 820], ctx = {}, speed = 1, key = KEY } = {}) {
+/** Verbundene AirPods: Das Gerät gibt von sich aus deren Mikrofon heraus, und das lässt vom Klavier fast nichts übrig */
+function pods() {
+  const plain = navigator.mediaDevices.getUserMedia
+  const list = [{ deviceId: 'pods', kind: 'audioinput', label: 'AirPods Pro von Kim' }, { deviceId: 'ipad', kind: 'audioinput', label: 'iPad-Mikrofon' }]
+  const ac = new AudioContext()
+  window.used = []
+  window.plugged = true
+  navigator.mediaDevices.enumerateDevices = async () => (window.plugged ? list : list.slice(1))
+  window.plug = (on) => { window.plugged = on; navigator.mediaDevices.dispatchEvent(new Event('devicechange')) }
+  navigator.mediaDevices.getUserMedia = async (want) => {
+    const id = want.audio.deviceId?.exact ?? (window.plugged ? 'pods' : 'ipad')
+    window.used.push(id)
+    let track = (await plain()).getAudioTracks()[0]
+    if (id === 'pods') {
+      const weak = ac.createGain(); weak.gain.value = 0.004
+      const out = ac.createMediaStreamDestination()
+      ac.createMediaStreamSource(new MediaStream([track])).connect(weak).connect(out)
+      track = out.stream.getAudioTracks()[0]
+    }
+    Object.defineProperty(track, 'label', { value: list.find((d) => d.deviceId === id).label })
+    return new MediaStream([track])
+  }
+}
+/** Ton-Ausgabe im niedrigen Takt eines Headsets */
+function lowRate(rate) {
+  const Plain = window.AudioContext
+  window.AudioContext = class extends Plain { constructor(o = {}) { super({ ...o, sampleRate: rate }) } }
+}
+async function open(state, route, { headset = false, rate = 0, mic = false, size = [1180, 820], ctx = {}, speed = 1, key = KEY } = {}) {
   const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, ...ctx })
   await c.addInitScript(([key, state, route]) => {
     if (sessionStorage.seeded) return
@@ -102,7 +130,9 @@ async function open(state, route, { mic = false, size = [1180, 820], ctx = {}, s
     if (route) history.replaceState({ route }, '')
   }, [key, state, route])
   if (speed > 1) await c.addInitScript(hurry, speed)
+  if (rate) await c.addInitScript(lowRate, rate)
   if (mic) await c.addInitScript(pianoMic)
+  if (headset) await c.addInitScript(pods)
   const p = await c.newPage()
   p.errs = []
   p.on('pageerror', (e) => p.errs.push(e.message))
@@ -273,6 +303,44 @@ const tests = {
     await p.evaluate(() => window.piano([{ m: 64, t: 0.2, d: 0.5 }]))
     await p.waitForTimeout(1200)
     ok((await hits()) === 2, `zweiter Anschlag, ${await hits()} Noten gezählt`)
+    return p
+  },
+  async 'Mikrofon: mit AirPods hört das eingebaute zu'() {
+    const own = await open({ ...listening(base), settings: { ...listening(base).settings, micFrom: 'system' } }, { name: 'piece', id: 'ode-rh' }, { mic: true, headset: true })
+    await own.locator('.toast', { hasText: 'AirPods hören zu' }).waitFor({ timeout: 5000 }); await close(own)
+    const p = await open(listening(base), { name: 'piece', id: 'ode-rh' }, { mic: true, headset: true })
+    const chip = (t) => p.locator('.mic-chip', { hasText: t }).waitFor({ timeout: 5000 })
+    const hits = async () => { await p.evaluate(() => window.piano([{ m: 64, t: 0.3, d: 0.5 }])); await p.waitForTimeout(1600); return p.locator('.m-hit').count() }
+    await chip('iPad hört zu'); await p.waitForSelector('.now')
+    ok((await hits()) === 1, 'eingebautes Mikrofon: Ton nicht erkannt')
+    ok(!(await p.locator('.mic-chip.warn, .toast').count()), 'Warnung ohne Grund')
+    // Auf Wunsch die AirPods: Warnung, kein Klavier, und der Weg zurück
+    await visit(p, { name: 'settings' }); await p.getByRole('button', { name: 'Wahl des Geräts' }).click()
+    await p.getByText('AirPods Pro von Kim').waitFor()
+    ok(!(await p.locator('.toast').count()), 'Meldung doppelt zur Erklärung')
+    await noOverflow(p, 'Einstellungen mit AirPods')
+    await visit(p, { name: 'piece', id: 'ode-rh' }); await p.waitForSelector('.mic-chip.warn'); await chip('AirPods hören zu'); await p.waitForSelector('.now')
+    ok((await hits()) === 0, 'die nachgestellten AirPods lassen das Klavier durch')
+    await p.locator('.mic-chip').click(); await click(p, 'Eingebautes Mikrofon nehmen'); await p.getByText('iPad-Mikrofon').waitFor(); await p.keyboard.press('Escape')
+    await chip('iPad hört zu')
+    ok((await hits()) === 1, 'nach dem Umschalten: Ton nicht erkannt')
+    // Absetzen und wieder aufsetzen mitten in der Übung
+    await p.evaluate(() => window.plug(false)); await p.waitForTimeout(1200)
+    const n = await p.evaluate(() => window.used.length)
+    await p.evaluate(() => window.plug(true)); await p.waitForFunction((n) => window.used.length > n, n, { timeout: 4000 }); await chip('iPad hört zu')
+    ok((await p.evaluate(() => window.used.at(-1))) === 'ipad', 'nach dem Aufsetzen hört das falsche Mikrofon zu')
+    ok((await hits()) === 2, 'nach dem Aufsetzen: Ton nicht erkannt')
+    ok((await state(p)).settings.micFrom === 'builtin', 'Einstellung falsch')
+    return p
+  },
+  async 'Mikrofon: Wiederholungen auch in Headset-Qualität'() {
+    const p = await open(listening(base), { name: 'piece', id: 'ode-rh' }, { mic: true, rate: 16000 })
+    await p.waitForSelector('.mic-chip.on'); await p.waitForSelector('.now')
+    // Die Ode beginnt mit E E F G G F
+    await p.evaluate(() => window.piano([64, 64, 65, 67, 67, 65].map((m, i) => ({ m, t: 0.4 + i * 0.45, d: 0.4 }))))
+    await p.waitForTimeout(3800)
+    const [hit, miss] = [await p.locator('.m-hit').count(), await p.locator('.m-miss').count()]
+    ok(hit === 6 && miss === 0, `6 Töne gespielt, ${hit} gezählt, ${miss} falsch`)
     return p
   },
   async 'Mikrofon: kommt nach Verlust und nach einem Nein zurück'() {
