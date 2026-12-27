@@ -1,6 +1,6 @@
 # Klavierstunde
 
-Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-Préludes. Ein MIDI-Anschluss ist nicht nötig: Die App hört über das Mikrofon zu. Jede Übung funktioniert auch ohne Mikrofon.
+Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-Préludes, dazu der Anfang auf der B-Trompete. Ein MIDI-Anschluss ist nicht nötig: Die App hört über das Mikrofon zu. Jede Übung funktioniert auch ohne Mikrofon.
 
 ## Was drin ist
 
@@ -12,6 +12,7 @@ Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-P
 - **Repertoire:** 45 Stücke mit Noten, Vorspielen, Tempowahl, Schleifen und freier Wahl der Hand.
 - **Training:** Notenlesen, Rhythmus, Gehör, Akkorde, Tonleitern, Blattspiel, Improvisation mit Begleitung.
 - **Werkzeuge:** Metronom, Akkordlexikon, Tonanzeige.
+- **Trompete:** Auf „Heute“ lässt sich das Instrument umschalten. Bisher gibt es eine erste Lektion mit Haltung, drei Griffen, dem ersten Ton und einer kleinen Melodie. Notiert ist wie auf der B-Trompete üblich, es klingt einen Ganzton tiefer.
 - **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Erfolge.
 
 ## Starten
@@ -52,6 +53,7 @@ Nach dem ersten vollständigen Laden läuft die App offline.
 - Headsets wie AirPods unterdrücken den Klang des Klaviers. Die App hört deshalb mit dem eingebauten Mikrofon zu und warnt, wenn das Gerät es nicht hergibt (Einstellungen → Zuhören mit).
 - Einzeltöne erkennt die App zuverlässiger als dichte Akkorde. Oktaven und leise Mittelstimmen kann sie überhören. Deshalb lässt die Bewertung bei großen Akkorden Spielraum (Einstellungen → Genauigkeit).
 - Sehr schnelle Läufe, viel Pedal und laute Nebengeräusche verschlechtern die Erkennung.
+- Für die Trompete gibt es eine eigene Erkennung für einzelne Töne, mit Anzeige der Abweichung. Sie hört nur die Tonhöhe, nicht den Griff.
 
 ## Lernstand
 
@@ -67,11 +69,12 @@ npm run build && npm run e2e    # ganze App im Browser, braucht Playwright
 npm run e2e -- Mikrofon         # nur Tests, deren Name „Mikrofon“ enthält
 ```
 
-Die Browsertests brauchen Node.js ab Version 22.18. Die Mikrofontests spielen echte Klavieraufnahmen in die Erkennung ein.
+Die Browsertests brauchen Node.js ab Version 22.18. Die Mikrofontests spielen echte Aufnahmen von Klavier und Trompete in die Erkennung ein.
 
 ## Quellen und Lizenzen
 
 - Klavierklang: [Salamander Grand Piano](https://sfzinstruments.github.io/pianos/salamander) von Alexander Holm, CC BY 3.0, gekürzt und komprimiert.
+- Trompetenklang: [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) von Versilian Studios, gespielt und aufgenommen von Sam Gossner und Simon Dalzell, CC0 1.0, gekürzt und komprimiert.
 - Klassische Notentexte: CC0-Ausgaben des [Mutopia Project](https://www.mutopiaproject.org), teils ohne Verzierungen und Wiederholungen.
 - Volks- und Weihnachtslieder: gemeinfreie Melodien, eigene Sätze. Pop-, Blues- und Jazzstücke ohne Komponistenangabe sind eigene Übungsstücke.
 - Notensatz: [VexFlow](https://github.com/vexflow/vexflow) (MIT) mit der Schrift Bravura (SIL OFL).

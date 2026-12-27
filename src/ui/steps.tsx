@@ -12,10 +12,12 @@ import type { Result } from '../practice/player.ts'
 import { ChordsDrill } from './drills/chords.tsx'
 import { DynamicsDrill } from './drills/dynamics.tsx'
 import { EarDrill } from './drills/ear.tsx'
+import { GripDrill } from './drills/grips.tsx'
 import { Jam } from './drills/jam.tsx'
 import { NotesDrill } from './drills/notes.tsx'
 import { RhythmDrill } from './drills/rhythm.tsx'
 import { Gate } from './drills/shared.tsx'
+import { ToneDrill } from './drills/tone.tsx'
 import { Fig } from './figs.tsx'
 import { Foot, Icon, Md, Stars, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
@@ -39,11 +41,12 @@ export const starPoints = (stars: number | null) => (stars === null ? null : Mat
 function playScore(s: Score) {
   const t = audioCtx().currentTime + 0.1
   const spt = secondsPerTick(s.def)
-  for (const e of s.events) playNote(e.midi, t + swingTick(e.start, s.def.swing) * spt, e.dur * spt * (e.staccato ? 0.45 : 0.97), 0.65)
+  for (const e of s.events) playNote(e.midi, t + swingTick(e.start, s.def.swing) * spt, e.dur * spt * (e.staccato ? 0.45 : 0.97), 0.65, s.offset ? 'trumpet' : 'piano')
 }
 function Example({ def }: { def: PieceDef }) {
   const set = useStore((s) => s.settings)
-  const score = useMemo(() => scoreOf(def), [def])
+  const on = useStore((s) => s.instrument)
+  const score = useMemo(() => scoreOf(def, undefined, on), [def, on])
   const { ref } = useSheet(score, { names: set.noteNames !== 'off', fingers: true, zoom: 1.15 })
   return <div class="example"><div ref={ref} class="ex-sheet" /><button type="button" class="btn small" onClick={() => playScore(score)}><Icon n="ear" s={18} />Anhören</button></div>
 }
@@ -109,6 +112,7 @@ export function StepView({ step, onDone, exam, gate }: StepProps) {
   const [last, setLast] = useState<number | null>(null)
   const [piece, setPiece] = useState<string | null>(null)
   const [played, setPlayed] = useState(false)
+  const on = useStore((s) => s.instrument)
   const head = <h1 class="step-title">{step.depth === 3 && <span class="tag">Vertiefung</span>}{plainTitle(step.title)}</h1>
   if (step.t === 'pick' && !piece) return <div class="step">{head}<Pick ids={step.ids.filter((id) => !exam?.used.includes(id))} body={step.body} onPick={setPiece} /></div>
   if (step.t === 'play' || step.t === 'pick') {
@@ -116,7 +120,7 @@ export function StepView({ step, onDone, exam, gate }: StepProps) {
     const bars = step.t === 'play' ? step.bars : undefined
     const hands = step.t === 'play' ? step.hands : undefined
     const def = defOf(src)
-    const score = scoreOf(src, bars)
+    const score = scoreOf(src, bars, on)
     const all = !hands || hands === 'both' || !twoHands(score)
     const book = (r: Result, stars: number, h: HandSel = 'both') => {
       setPlayed(true)
@@ -151,6 +155,8 @@ export function StepView({ step, onDone, exam, gate }: StepProps) {
       {step.t === 'quiz' && <Quiz qs={step.qs} onDone={onDone} />}
       {/* Selbst abgehakt: zählt nur im Test, sonst bleibt es ein Merkzettel */}
       {step.t === 'check' && <Check items={step.items} body={step.body} onDone={(p) => onDone(x ? p : null)} />}
+      {step.t === 'grips' && <><Md text={step.body ?? ''} /><GripDrill notes={step.notes} count={step.count} onDone={onDone} /></>}
+      {step.t === 'tone' && <><Md text={step.body} /><ToneDrill notes={step.notes} onDone={() => onDone(null)} /></>}
       {step.t === 'jam' && <><Md text={step.body} /><Jam jam={step.jam} exam={x} onDone={() => onDone(null)} doneLabel="Weiter" /></>}
       {step.t === 'drill' && <>
         {step.body && <Md text={step.body} />}

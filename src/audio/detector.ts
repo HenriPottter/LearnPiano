@@ -29,15 +29,21 @@ export interface Onset {
   time: number
   /** 0..1, relativ zur lautesten Stimme im Moment des Anschlags */
   strength: number
+  /** Nur Trompete: gemessene Abweichung von `midi` beim Ansetzen */
+  cents?: number
 }
 
 export interface Frame {
   time: number
   /** Lautstärke in dBFS */
   level: number
-  /** Aktivierung je Taste (Index 0 = LOW) */
+  /** Aktivierung je Taste (Index 0 = LOW); leer, wenn die Trompete zuhört */
   act: Float32Array
   onsets: Onset[]
+  /** Nur Trompete: der Ton, der gerade gehalten wird, mit Abweichung in Cent */
+  pitch?: { midi: number; cents: number } | null
+  /** Nur Trompete: Das Mikrofon ist übersteuert */
+  clipped?: boolean
 }
 
 export interface DetectorOptions {

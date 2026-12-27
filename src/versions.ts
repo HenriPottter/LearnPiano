@@ -6,6 +6,12 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.4.0', date: '2026-12-27', notes: [
+    'Neu: Trompete. Auf „Heute“ wechselst du zwischen Klavier und Trompete, beide angefangenen Lektionen bleiben stehen.',
+    'Die erste Trompetenlektion zeigt Haltung, drei Griffe, den ersten Ton und eine kleine Melodie. Weitere folgen.',
+    'Das Mikrofon hört, welcher Ton kam und wie genau er stimmt. Die Griffe zeigt eine Trompete mit drei Ventilen.',
+    'Tagesziel, Serie und Punkte zählen für beide Instrumente. Am Klavier bleibt alles wie bisher.',
+  ] },
   { nr: '2.3.1', date: '2026-12-27', notes: ['Im Hintergrund aufgeräumt. Am Üben ändert sich nichts.'] },
   { nr: '2.3.0', date: '2026-12-27', notes: [
     'Mit AirPods oder einem anderen Headset hört das eingebaute Mikrofon zu, denn Headsets unterdrücken das Klavier. In den Einstellungen lässt sich das umstellen.',

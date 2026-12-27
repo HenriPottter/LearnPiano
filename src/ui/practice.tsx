@@ -4,15 +4,17 @@ import { onFrame, type MicState } from '../audio/mic.ts'
 import { micSpeaks } from '../audio/device.ts'
 import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
+import { gripOf, pressGrip, withGrip, type Grip } from '../music/trumpet.ts'
 import { twoHands, type HandSel } from '../practice/hands.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
-import { setSettings, useStore } from '../state/store.ts'
+import { setSettings, useHorn, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite, Saite, type Weight } from './saite.tsx'
 import { Icon, Md, MIC_TEXT, MicSource, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useMic, useMicInfo, useWakeLock } from './kit.tsx'
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
+import { Ventile } from './valves.tsx'
 
 const HAND: Record<HandSel, string> = { R: 'Rechte Hand', L: 'Linke Hand', both: 'Beide Hände' }
 const RATE: [number, string, string][] = [[1, 'Holprig', 'Viele Stellen waren unsicher'], [2, 'Geht so', 'Mit kleinen Fehlern durchgekommen'], [3, 'Sitzt', 'Flüssig und sicher']]
@@ -88,7 +90,9 @@ export interface PracticeProps {
 
 export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onResult, next, gate, sight }: PracticeProps) {
   const set = useStore((s) => s.settings)
-  const reading = useStore((s) => s.skills.noten.level)
+  const horn = useHorn()
+  // An der Trompete zählt bis zu ihren eigenen Kompetenzen nur die Antwort auf „Kannst du schon Noten lesen?“
+  const reading = useStore((s) => (s.instrument === 'trumpet' ? (s.trumpet.reads ? 1 : 0) : s.skills.noten.level))
   const mic = useMic()
   const micOn = mic === 'on'
   useWakeLock()
@@ -122,12 +126,15 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const [marks, setMarks] = useState<Map<number, KeyMark>>(new Map())
   const [prompt, setPrompt] = useState<NoteEvent[]>([])
   const [hint, setHint] = useState(true)
+  // Trompete: gezeigter Griff und Hinweis nach einem falschen Ton
+  const [grip, setGrip] = useState<Grip>('')
+  const [slip, setSlip] = useState('')
   const [level, setLevel] = useState(-90)
   const [again, setAgain] = useState(0)
 
   // Hilfe verschwindet mit wachsendem Können
   const names = set.noteNames === 'on' || (set.noteNames === 'auto' && reading < 1 && !sight)
-  const delay = !set.keyHints ? Infinity : HINT_MS[Math.min(3, Math.max(reading, sight ? 1 : 0))]
+  const delay = !set.keyHints ? Infinity : horn ? 0 : HINT_MS[Math.min(3, Math.max(reading, sight ? 1 : 0))]
   const mayAccomp = !micOn || set.headphones
   const accompany = accomp ?? mayAccomp
 
@@ -149,6 +156,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     const m = new Map<number, KeyMark>()
     if (visible) for (const n of ns) m.set(n.midi, lbl(n))
     paint(m)
+    if (horn) setGrip((visible && gripOf(ns[0].pitch.midi)) || '')
   }
   const later = (f: () => void, ms: number) => { S.current.timers.push(window.setTimeout(f, ms)) }
   const clearTimers = () => { S.current.timers.forEach(clearTimeout); S.current.timers = [] }
@@ -165,14 +173,15 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     const hs = over.hands ?? hands
     const p = new Player(score, {
       now: () => audioCtx().currentTime,
-      play: (midi, when, dur, vel) => playNote(midi, when, dur, vel),
+      play: (midi, when, dur, vel, hand) => playNote(midi, when, dur, vel, horn && hand === 'R' ? 'trumpet' : 'piano'),
       click,
     }, {
       mark: (r, k) => sheet.current?.mark(r, k),
       keys: (ns, kind) => {
+        S.current.next = ns
         if (kind === 'sound') { showNext(ns, live.current.mode === 'listen' || (delay < 2000)); return }
         clearTimers()
-        S.current.next = ns
+        setSlip('')
         setPrompt(ns)
         sheet.current?.setCursor(ns[0].start, true, false)
         setHint(delay === 0)
@@ -180,6 +189,11 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
         if (delay > 0 && delay < Infinity) later(() => { setHint(true); showNext(ns, true) }, delay)
       },
       wrong: (midi) => {
+        if (horn) {
+          // Im Tempo liest das niemand, dort zeigen die Noten, was gesessen hat
+          if (live.current.mode === 'wait') { setSlip(advice(midi - score.offset, S.current.next[0])); later(() => setSlip(''), 4000) }
+          return
+        }
         const x = new Map(S.current.marks)
         x.set(midi, { cls: 'bad', label: midiName(midi, set.names) })
         paint(x)
@@ -202,7 +216,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
       mode: m, hands: hs === 'both' ? score.hands : [hs],
       from: range2?.[0] ?? 0, to: range2?.[1] ?? score.bars.length - 1,
       bpm: Math.max(20, Math.round((score.def.tempo * q) / 100)), strict: set.strict, listening: micOn,
-      metronome: metro && m === 'tempo', accompany: accompany && hs !== 'both', countIn: m === 'tempo',
+      metronome: metro && m === 'tempo', accompany: accompany && hs !== 'both', countIn: m === 'tempo', solo: horn,
     })
   }
   const halt = () => {
@@ -211,8 +225,16 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     stopAll()
     setRunning(false)
     setCount(0)
+    setGrip('')
+    setSlip('')
     paint(new Map())
     sheet.current?.setCursor(null)
+  }
+  /** Falscher Ton: Das Mikrofon kennt nur die Tonhöhe, also nie behaupten, welche Ventile gedrückt waren */
+  const advice = (heard: number, want: NoteEvent | undefined) => {
+    if (!want) return ''
+    const g = gripOf(want.pitch.midi) ?? ''
+    return `Gehört: ${midiName(heard, set.names)}. ${gripOf(heard) === g ? 'Dieser Ton hat denselben Griff. Achte auf Luft und Ansatz.' : `Für ${pitchName(want.pitch, set.names)}: ${pressGrip(g)}`}`
   }
   const done = (r: Result, stars: number) => {
     setRated(stars)
@@ -240,6 +262,8 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const finish = (r: Result) => {
     clearTimers()
     setRunning(false)
+    setGrip('')
+    setSlip('')
     paint(new Map())
     sheet.current?.setCursor(null)
     if (r.mode === 'listen') return
@@ -266,7 +290,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     let k = 0
     return onFrame((f) => {
       if (k++ % 4 === 0) setLevel(f.level)
-      for (const o of f.onsets) { touch(); player.current?.note(o.midi, o.strength, o.time, 'mic') }
+      for (const o of f.onsets) { touch(); player.current?.note(o.midi, o.strength, o.time, 'mic', o.cents) }
     })
   }, [micOn])
 
@@ -315,6 +339,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const num = (i: number) => score.bars[i].number
   const span = `Takt ${Math.max(1, num(0))} bis ${num(score.bars.length - 1)}`
   const weak = result?.weakBars.filter((b) => score.bars[b]) ?? []
+  const wrongText = (n: number) => (horn ? n === 1 ? '1 falscher Ton' : `${n} falsche Töne` : `${n} falsche ${n === 1 ? 'Taste' : 'Tasten'}`)
   const slower = stage ? least : Math.max(40, pct - 15)
   // Was fehlt noch zum Weitergehen?
   const free = passed || cleared
@@ -352,10 +377,12 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
           : <span class="muted small hint-loop">{stage ? '' : free ? 'Tippe auf einen Takt, um ihn einzeln zu üben.' : score === whole ? 'Übe in Ruhe, auch einzelne Takte: einfach antippen. Wenn es sitzt, spiel es einmal im Tempo vor.' : `Heute ${span}. Wenn es sitzt, spiel es einmal im Tempo vor.`}</span>}
         {loop && mode === 'tempo' && <label class="check"><input type="checkbox" checked={ramp} onChange={(e) => setRamp(e.currentTarget.checked)} />Tempo steigern</label>}
         <span class="grow" />
+        {/* Liegt über dem Rand der Noten: Würde die Leiste höher, zeichnete sich das Notenbild neu und die Übung finge von vorn an */}
+        {slip && <p class="slip" role="status">{slip}</p>}
         {now === 'wait' && running && prompt.length > 0 && (
           <span class="now" aria-live="polite">
             {hint
-              ? prompt.slice().sort((a, b) => a.midi - b.midi).map((n) => <b class={n.hand === 'R' ? 'rh' : 'lh'}>{pitchName(n.pitch, set.names)}</b>)
+              ? prompt.slice().sort((a, b) => a.midi - b.midi).map((n) => <><b class={n.hand === 'R' ? 'rh' : 'lh'}>{pitchName(n.pitch, set.names)}</b>{horn && set.keyHints && <span>{withGrip(gripOf(n.pitch.midi) ?? '')}</span>}</>)
               : <button type="button" class="btn small" onClick={() => { setHint(true); showNext(S.current.next, true) }}>Hilfe</button>}
           </span>
         )}
@@ -367,7 +394,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
           ? <button type="button" class="btn" onClick={onward}>{onLabel}<Icon n="next" s={20} /></button>
           : !stage && <button type="button" class="btn" disabled={!ready} onClick={perform}>Ich bin bereit<Icon n="next" s={20} /></button>)}
       </div>
-      <Keys from={range[0]} to={range[1]} marks={marks} onTap={tap} />
+      {horn ? <Ventile grip={grip} /> : <Keys from={range[0]} to={range[1]} marks={marks} onTap={tap} />}
 
       {result && (
         <div class="result" role="status">
@@ -383,11 +410,12 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
               <h3>{rated === 3 ? 'Sehr gut gespielt' : rated === 2 ? 'Gut gespielt' : stage ? 'Noch nicht ganz' : rated === 1 ? 'Ein Anfang ist gemacht' : 'Langsamer versuchen'}</h3>
               {!result.selfRate && (
                 <p class="muted">
-                  {result.accuracy} % Treffer{result.mode === 'tempo' ? `, davon ${result.timing} % im Takt` : ''}{result.wrong > 0 ? `, ${result.wrong} falsche ${result.wrong === 1 ? 'Taste' : 'Tasten'}` : ''}
+                  {result.accuracy} % Treffer{result.mode === 'tempo' ? `, davon ${result.timing} % im Takt` : ''}{result.wrong > 0 ? `, ${wrongText(result.wrong)}` : ''}
                   {weak.length > 0 && <><br />Knifflig: {weak.map((b) => `Takt ${num(b)}`).join(' und ')}</>}
                 </p>
               )}
               {still && <p>{still}</p>}
+              {horn && stage && !free && fails > 2 && <p>Setz die Trompete kurz ab und lockere die Lippen. Müde Lippen treffen schlechter.</p>}
               {!(loop && now === 'tempo' && !result.selfRate) && (
                 <div class="row wrap">
                   {weak.length > 0 && <button type="button" class="btn" onClick={() => { leaveStage(); setLoop([Math.max(0, weak[0] - 1), Math.min(score.bars.length - 1, weak[0] + 1)]) }}><Icon n="loop" s={20} />Takt {num(weak[0])} üben</button>}
@@ -409,8 +437,8 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
         <Modal title="Ansicht und Hilfen" onClose={() => setShow(false)}>
           <div class="stack">
             <div class="field"><span>Notennamen im Bild</span><Seg label="Notennamen" value={set.noteNames} onChange={(noteNames) => setSettings({ noteNames })} options={[['auto', 'Automatisch'], ['on', 'An'], ['off', 'Aus']]} /></div>
-            <Switch label="Fingersatz anzeigen" on={set.fingers} onChange={(fingers) => setSettings({ fingers })} />
-            <Switch label="Tasten vorsagen" hint="Mit jeder Stufe in Notenlesen wartet die Hilfe etwas länger." on={set.keyHints} onChange={(keyHints) => setSettings({ keyHints })} />
+            {!horn && <Switch label="Fingersatz anzeigen" on={set.fingers} onChange={(fingers) => setSettings({ fingers })} />}
+            <Switch label={horn ? 'Griffe vorsagen' : 'Tasten vorsagen'} hint={horn ? 'Zeigt zu jeder Note die Ventile.' : 'Mit jeder Stufe in Notenlesen wartet die Hilfe etwas länger.'} on={set.keyHints} onChange={(keyHints) => setSettings({ keyHints })} />
             {two && <Switch label="Andere Hand mitspielen" hint={micOn && !set.headphones ? 'Mit Mikrofon nur sinnvoll, wenn du Kopfhörer trägst.' : 'Die App spielt die Hand, die du nicht übst.'} on={accompany} onChange={(v) => { setAccomp(v); if (v && micOn) setSettings({ headphones: true }) }} />}
             <div class="field"><span>Notenbild</span><Seg label="Notenbild" value={set.layout} onChange={(layout) => setSettings({ layout })} options={[['line', 'Laufende Zeile'], ['page', 'Seite']]} /></div>
             <div class="field"><span>Notengröße</span><Stepper label="Notengröße" value={Math.round(set.zoom * 100)} min={70} max={170} step={10} onChange={(v) => setSettings({ zoom: v / 100 })} fmt={(v) => `${v} %`} /></div>

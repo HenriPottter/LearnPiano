@@ -9,7 +9,7 @@ export type NoteMark = 'hit' | 'late' | 'miss' | 'now' | null
 /** Uhr und Klang werden hineingereicht, damit sich alles ohne Audiogerät testen lässt */
 export interface PlayerIO {
   now(): number
-  play(midi: number, when: number, dur: number, vel: number): void
+  play(midi: number, when: number, dur: number, vel: number, hand: Hand): void
   click(when: number, strong: boolean): void
 }
 
@@ -56,12 +56,16 @@ export interface StartOptions {
   /** Töne der nicht geübten Hand spielen */
   accompany: boolean
   countIn: boolean
+  /** Trompete: Es klingt immer nur ein Ton. Obertöne gibt es dann nicht zu verzeihen, schiefe Töne schon. */
+  solo?: boolean
 }
 
 const LOOKAHEAD = 0.18
 const inRange = (m: number) => m >= LOW && m <= HIGH
 /** Abstände, die häufig nur Obertöne eines richtigen Tons sind */
 const OVERTONE = new Set([12, 19, 24, 28, 31, 36])
+/** So schief (Halbtöne) darf ein Trompetenton sein und gilt noch als der verlangte */
+const BENT = 0.7
 /** Töne, die so dicht beieinander liegen (s), gehören zu einem Griff */
 const TOGETHER = 0.11
 /** So lange (s) wartet ein möglicher Fehler, ob im selben Moment ein richtiger Ton kam */
@@ -157,7 +161,7 @@ export class Player {
       const now = this.io.now()
       for (const e of this.score.events) {
         if (this.o.hands.includes(e.hand) || e.start < s.tick - 5 || e.start >= end - 5 || e.bar < this.o.from || e.bar > this.o.to) continue
-        this.io.play(e.midi, now + (e.start - s.tick) * spt, Math.max(0.25, e.dur * spt), 0.4)
+        this.io.play(e.midi, now + (e.start - s.tick) * spt, Math.max(0.25, e.dur * spt), 0.4, e.hand)
       }
     }
   }
@@ -199,18 +203,26 @@ export class Player {
     return this.o.strict === 'normal' ? 1 : Math.floor(n * 0.4)
   }
 
-  /** Ein Ton wurde gehört oder getippt */
-  note(midi: number, strength: number, time: number, src: Source = 'mic') {
+  /** Ein Ton wurde gehört oder getippt; `cents`: wie weit er neben `midi` lag */
+  note(midi: number, strength: number, time: number, src: Source = 'mic', cents = 0) {
     if (!this.running) return
     this.heard = true
+    if (this.o.solo) midi = this.meant(midi + cents / 100, time) ?? midi
     if (this.o.mode === 'wait') this.noteWait(midi, strength, time, src)
     else if (this.o.mode === 'tempo') this.noteTempo(midi, strength, time, src)
   }
 
+  /** Der verlangte Ton, dem ein schiefer am nächsten kommt */
+  private meant(pitch: number, time: number): number | undefined {
+    const open = this.o.mode === 'wait' ? [...this.pending] : this.expects.filter((e) => !e.done && Math.abs(e.t - time) < 0.5).map((e) => e.n.midi)
+    return open.filter((m) => Math.abs(m - pitch) <= BENT).sort((a, b) => Math.abs(a - pitch) - Math.abs(b - pitch))[0]
+  }
+  private overtone(d: number) { return !this.o.solo && OVERTONE.has(d) }
+
   private noteWait(midi: number, strength: number, time: number, src: Source, follow = false) {
     const s = this.step
     if (!s) return
-    if (src === 'mic' && !follow && time < this.stepFrom && this.lastHits.some((h) => this.stepFrom - h.t < 0.3 && (h.midi === midi || OVERTONE.has(midi - h.midi)))) return
+    if (src === 'mic' && !follow && time < this.stepFrom && this.lastHits.some((h) => this.stepFrom - h.t < 0.3 && (h.midi === midi || this.overtone(midi - h.midi)))) return
     // Bei Einzeltönen muss der Ton deutlich sein, sonst zählt der Oberton einer falschen Taste
     const clear = s.notes.length > 1 || this.score.hands.length > 1 && this.o.hands.length > 1 ? 0.14 : 0.33
     if (this.pending.has(midi) && (src === 'tap' || strength >= clear)) {
@@ -226,7 +238,7 @@ export class Player {
     }
     // Spielt jemand flüssig weiter, obwohl ein Ton nicht erkannt wurde, folgen wir
     const nx = this.steps[this.i + 1]
-    if (src === 'mic' && this.o.strict !== 'genau' && nx && this.i > 0 && nx.notes.some((n) => n.midi === midi) && !s.notes.some((n) => n.midi === midi) && strength >= 0.3) {
+    if (src === 'mic' && this.o.strict !== 'genau' && !(this.o.solo && this.o.strict === 'normal') && nx && this.i > 0 && nx.notes.some((n) => n.midi === midi) && !s.notes.some((n) => n.midi === midi) && strength >= 0.3) {
       this.ahead.add(midi)
       const half = s.notes.length > this.pending.size
       if (this.ahead.size >= nx.notes.length && (half || this.o.strict === 'locker')) {
@@ -251,7 +263,7 @@ export class Player {
     this.doubts = this.doubts.filter((d) => now - d.time < JUDGE)
     for (const d of due) {
       const rung = this.lastHits.filter((h) => h.t - d.time < JUDGE && d.time - h.t < 2)
-      if ([...d.near, ...rung.map((h) => h.midi)].some((m) => m === d.midi || OVERTONE.has(Math.abs(m - d.midi)))) continue
+      if ([...d.near, ...rung.map((h) => h.midi)].some((m) => m === d.midi || this.overtone(Math.abs(m - d.midi)))) continue
       // Kam im selben Moment ein richtiger Ton, ist ein leiserer daneben meist nur sein Klang,
       // es sei denn, ein verlangter Ton fehlt: Dann war es wohl die falsche Taste
       if (this.o.strict !== 'genau' && d.strength < BESIDE && !this.lacking(d) && rung.some((h) => Math.abs(h.t - d.time) < TOGETHER)) continue
@@ -333,7 +345,7 @@ export class Player {
       const t = at(e.start)
       const dur = Math.max(0.12, (at(e.start + e.dur) - t) * (e.staccato ? 0.45 : 0.97))
       const top = e.hand === 'R'
-      items.push({ t, f: () => this.io.play(e.midi, t, dur, (o.mode === 'listen' ? (top ? 0.72 : 0.5) : 0.38) + (e.accent ? 0.15 : 0)) })
+      items.push({ t, f: () => this.io.play(e.midi, t, dur, (o.mode === 'listen' ? (top ? 0.72 : 0.5) : 0.38) + (e.accent ? 0.15 : 0), e.hand) })
     }
     this.sched = items.sort((a, b) => a.t - b.t)
     this.schedI = 0

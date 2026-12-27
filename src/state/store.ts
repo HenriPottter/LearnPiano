@@ -1,21 +1,32 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { readState } from './migrate.ts'
-import { initialState, type AppState, type Settings } from './model.ts'
+import { initialState, type AppState, type Settings, type TrumpetState } from './model.ts'
 
 export * from './model.ts'
 export { readState } from './migrate.ts'
 
-const KEY = 'learnpiano-v2'
-/** Stand der App mit festen Lektionen. Bleibt als Sicherung liegen, bis alles gelöscht wird. */
-const OLD_KEY = 'learnpiano-v1'
+const KEY = 'learnpiano-v3'
+/** Stände vor der Trompete und aus der Zeit der festen Lektionen. Sie bleiben als Sicherung liegen, bis alles gelöscht wird. */
+const OLD_KEYS = ['learnpiano-v2', 'learnpiano-v1']
+/** Text eines Stands, der sich nicht lesen ließ. Ohne diese Kopie überschriebe ihn der nächste Speichervorgang. */
+const BROKEN_KEY = 'learnpiano-unlesbar'
 
+/** Der Stand kommt aus einem älteren Eintrag und soll sofort im neuen liegen */
+let moved = false
 function read(): AppState {
   if (typeof localStorage === 'undefined') return initialState()
-  for (const k of [KEY, OLD_KEY]) {
+  for (const k of [KEY, ...OLD_KEYS]) {
+    let text: string | null = null
     try {
-      const s = localStorage.getItem(k)
-      if (s) return readState(JSON.parse(s))
-    } catch { /* unlesbar: nächste Quelle versuchen */ }
+      text = localStorage.getItem(k)
+      if (!text) continue
+      const s = readState(JSON.parse(text))
+      moved = k !== KEY
+      return s
+    } catch {
+      // Unlesbar: aufheben und die nächste Quelle versuchen
+      try { if (text && k === KEY) localStorage.setItem(BROKEN_KEY, text) } catch { /* kein Platz */ }
+    }
   }
   return initialState()
 }
@@ -52,16 +63,15 @@ export const store = {
     save()
     subs.forEach((f) => f())
   },
-  /** Alles löschen, auch die Sicherung des alten Stands */
+  /** Alles löschen, auch die Sicherungen der alten Stände */
   reset() {
-    try { localStorage.removeItem(OLD_KEY) } catch { /* ohne Speicher gibt es nichts zu löschen */ }
+    try { for (const k of [...OLD_KEYS, BROKEN_KEY]) localStorage.removeItem(k) } catch { /* ohne Speicher gibt es nichts zu löschen */ }
     store.replace(initialState())
   },
 }
 
 if (typeof window !== 'undefined') {
-  // Ein umgerechneter Stand soll sofort im neuen Format liegen
-  if (state.converted) save()
+  if (moved) save()
   addEventListener('pagehide', () => saveTimer && save())
   document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && saveTimer && save())
 }
@@ -78,3 +88,14 @@ export function useStore<T>(sel: (s: AppState) => T): T {
 export function setSettings(p: Partial<Settings>) {
   store.set((s) => ({ ...s, settings: { ...s.settings, ...p } }))
 }
+/** Ist gerade die Trompete gewählt? */
+export const useHorn = () => useStore((s) => s.instrument === 'trumpet')
+export function setTrumpet(p: Partial<TrumpetState>) {
+  store.set((s) => ({ ...s, trumpet: { ...s.trumpet, ...p } }))
+}
+/** Stimmung und Empfindlichkeit des Mikrofons, je Instrument für sich */
+export const tuningOf = ({ instrument, trumpet, settings }: AppState) => {
+  const { a4, gate } = instrument === 'trumpet' ? trumpet : settings
+  return { a4, gate }
+}
+export const setTuning = (p: Partial<Pick<Settings, 'a4' | 'gate'>>) => (state.instrument === 'trumpet' ? setTrumpet(p) : setSettings(p))

@@ -127,8 +127,8 @@ export class Sheet {
     // Oberes und unteres System; bei einer Hand dasselbe
     const [hi, lo] = two ? (['R', 'L'] as const) : [score.hands[0], score.hands[0]]
     const { def } = score
-    const maxOf = (h: Hand) => Math.max(...score.events.filter((e) => e.hand === h).map((e) => e.midi), h === 'R' ? 77 : 57)
-    const minOf = (h: Hand) => Math.min(...score.events.filter((e) => e.hand === h).map((e) => e.midi), h === 'R' ? 64 : 43)
+    const maxOf = (h: Hand) => Math.max(...score.events.filter((e) => e.hand === h).map((e) => e.pitch.midi), h === 'R' ? 77 : 57)
+    const minOf = (h: Hand) => Math.min(...score.events.filter((e) => e.hand === h).map((e) => e.pitch.midi), h === 'R' ? 64 : 43)
     const [highest, lowest] = [hi === 'R' ? 77 : 57, lo === 'R' ? 64 : 43]
     const above = 26 + Math.max(0, (maxOf(hi) - highest) * 3) + (o.fingers ? 21 : 0) + (def.chords ? (o.fingers ? 30 : 18) : 0)
     const gap = 60 + (o.names && o.fingers ? 14 : 0) + Math.max(0, (64 - minOf('R')) * 2.6) + (two ? Math.max(0, (maxOf('L') - 57) * 2.6) : 0) + (o.names ? 14 : 0)
@@ -426,7 +426,7 @@ export class Sheet {
   }
 
   private isTiedInto(score: Score, el: NoteEl, hand: Hand): boolean {
-    return !score.events.some((e) => e.hand === hand && Math.abs(e.start - el.start) < 1 && el.pitches.some((p) => p.midi === e.midi))
+    return !score.events.some((e) => e.hand === hand && Math.abs(e.start - el.start) < 1 && el.pitches.some((p) => p.midi === e.pitch.midi))
   }
 
   /**

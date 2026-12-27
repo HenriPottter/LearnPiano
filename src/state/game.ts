@@ -136,13 +136,15 @@ export function liveStreak(st: AppState['streak'], today = dayKey()): number {
   return dayDiff(st.last, today) - 1 <= st.shields ? st.count : 0
 }
 
-/** Übungszeit gutschreiben; ab 5 Minuten zählt der Tag für die Serie */
+/** Übungszeit gutschreiben; ab 5 Minuten zählt der Tag für die Serie, gleich an welchem Instrument */
 export function addPractice(seconds: number) {
   const today = dayKey()
   store.set((s) => {
     const sec = (s.activity[today] ?? 0) + seconds
     const st = sec >= 300 && s.streak.last !== today ? streakAfter(s.streak, today) : s.streak
-    return { ...s, activity: { ...s.activity, [today]: sec }, streak: st }
+    const t = s.trumpet
+    const trumpet = s.instrument === 'trumpet' ? { ...t, begun: t.begun || today, activity: { ...t.activity, [today]: (t.activity[today] ?? 0) + seconds } } : t
+    return { ...s, activity: { ...s.activity, [today]: sec }, streak: st, trumpet }
   })
 }
 

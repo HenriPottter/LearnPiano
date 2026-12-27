@@ -17,9 +17,13 @@ export const DAY = 864e5
 export const ok = (c, m) => { if (!c) throw new Error(m) }
 
 // ------------------------------------------------------------ Spielstände
-export const KEY = 'learnpiano-v2'
+export const KEY = 'learnpiano-v3'
+/** Stand vor der Trompete */
+export const PIANO = 'learnpiano-v2'
 export const OLD = 'learnpiano-v1'
 export const base = { ...initialState(), onboarded: true, settings: { ...DEFAULT_SETTINGS, useMic: false } }
+/** Trompete gewählt, Frage zum Notenlesen beantwortet; mit `step` läuft die erste Lektion schon */
+export const horn = (reads = false, step = null, more = {}) => ({ ...base, instrument: 'trumpet', trumpet: { ...base.trumpet, reads, running: step === null ? null : { step } }, ...more })
 export const listening = (s) => ({ ...s, settings: { ...s.settings, useMic: true } })
 /** Stand nach den ersten Kapiteln des alten Lehrgangs */
 export const at = (chapters, more = {}) => ({ ...place(base, chapters), ...more })
@@ -64,7 +68,7 @@ function pianoMic() {
   const ac = new AudioContext()
   const dest = ac.createMediaStreamDestination()
   const cache = new Map()
-  const load = async (m) => { if (!cache.has(m)) cache.set(m, await ac.decodeAudioData(await (await fetch(`./samples/${m}.mp3`)).arrayBuffer())); return cache.get(m) }
+  const load = async (m) => { if (!cache.has(m)) cache.set(m, await ac.decodeAudioData(await (await fetch(`./${typeof m === 'number' ? `samples/${m}` : m}.mp3`)).arrayBuffer())); return cache.get(m) }
   const hiss = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate)
   const d = hiss.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.0012
@@ -87,6 +91,18 @@ function pianoMic() {
       const s = ac.createBufferSource(); s.buffer = cache.get(near(e.m)); s.playbackRate.value = 2 ** ((e.m - near(e.m)) / 12)
       const g = ac.createGain(); g.gain.setValueAtTime(e.v ?? 0.5, t0 + e.t); g.gain.setTargetAtTime(0, t0 + e.t + e.d, 0.06)
       s.connect(g).connect(dest); s.start(t0 + e.t); s.stop(t0 + e.t + e.d + 0.5)
+    }
+  }
+  /** Trompete: `m` ist der klingende Ton, `cents` verstimmt ihn, `gap` ist die Lücke bis zum nächsten Zungenstoß */
+  window.horn = async (events) => {
+    const HAVE = [53, 57, 60, 63, 67, 70, 74, 77, 81, 84]
+    const near = (m) => HAVE.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a))
+    await Promise.all(events.map((e) => load(`trompete/${near(e.m)}`)))
+    const t0 = ac.currentTime + 0.05
+    for (const e of events) {
+      const s = ac.createBufferSource(); s.buffer = cache.get(`trompete/${near(e.m)}`); s.playbackRate.value = 2 ** ((e.m - near(e.m) + (e.cents ?? 0) / 100) / 12)
+      const g = ac.createGain(); g.gain.setValueAtTime(e.v ?? 0.5, t0 + e.t); g.gain.setTargetAtTime(0, t0 + e.t + e.d - (e.gap ?? 0.05), 0.012)
+      s.connect(g).connect(dest); s.start(t0 + e.t, 0.02); s.stop(t0 + e.t + e.d + 0.1)
     }
   }
 }

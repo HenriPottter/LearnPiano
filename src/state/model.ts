@@ -1,10 +1,12 @@
 import { isSkill, SKILL_IDS, topicById, type SkillId } from '../content/skills.ts'
 import { LIBRARY } from '../content/index.ts'
+import { TRIAL } from '../content/trumpet.ts'
 import type { NameSystem } from '../music/pitch.ts'
 import type { Block } from './session.ts'
 
 export type Mode = 'express' | 'standard' | 'deep'
 export type Strictness = 'locker' | 'normal' | 'genau'
+export type Instrument = 'piano' | 'trumpet'
 
 export interface Settings {
   names: NameSystem
@@ -99,8 +101,25 @@ export interface RunningSession {
 export interface Part { sum: number; n: number; done: number; skipped: number }
 export const emptyPart = (): Part => ({ sum: 0, n: 0, done: 0, skipped: 0 })
 
+/** Was nur für die Trompete gilt. Einstellungen, Serie, Punkte und Übungszeit teilen sich beide Instrumente. */
+export interface TrumpetState {
+  /** Tag der ersten Übung, leer = noch nie gespielt */
+  begun: string
+  /** Antwort auf „Kannst du schon Noten lesen?“, null = noch nicht gefragt */
+  reads: boolean | null
+  /** Angefangene Lektion und der Schritt, bei dem es weitergeht */
+  running: { step: number } | null
+  /** Übungssekunden je Tag, die in `activity` schon enthalten sind */
+  activity: Record<string, number>
+  a4: number
+  gate: number
+}
+
 export interface AppState {
-  version: 2
+  version: 3
+  /** Das gerade gewählte Instrument */
+  instrument: Instrument
+  trumpet: TrumpetState
   onboarded: boolean
   settings: Settings
   topics: Record<string, TopicRecord>
@@ -128,10 +147,13 @@ export const DEFAULT_SETTINGS: Settings = {
   noteNames: 'auto', fingers: true, keyHints: true, zoom: 1.2, layout: 'line', goalMinutes: 30,
 }
 
+/** Trompeten sind viel lauter als ein Klavier, deshalb darf die Schwelle höher liegen */
+const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, running: null, activity: {}, a4: 440, gate: -50 })
+
 export const emptySkills = () => Object.fromEntries(SKILL_IDS.map((id) => [id, { level: 0, points: 0, last: 0, tries: 0 }])) as Record<SkillId, SkillRecord>
 
 export const initialState = (): AppState => ({
-  version: 2, onboarded: false, settings: { ...DEFAULT_SETTINGS }, topics: {}, skills: emptySkills(), focus: null, converted: false, pieces: {}, noteStats: {}, sessions: [], xp: 0, badges: {},
+  version: 3, instrument: 'piano', trumpet: emptyTrumpet(), onboarded: false, settings: { ...DEFAULT_SETTINGS }, topics: {}, skills: emptySkills(), focus: null, converted: false, pieces: {}, noteStats: {}, sessions: [], xp: 0, badges: {},
   streak: { count: 0, best: 0, last: '', shields: 1 }, quests: { day: '', list: [] }, highscores: {}, activity: {}, counters: {}, running: null,
 })
 
@@ -151,7 +173,7 @@ const readPiece = (v: unknown, id: string): PieceRecord | undefined =>
   isObj(v) && LIBRARY.some((l) => l.id === id)
     ? { stars: num(v.stars, 0, 3, 0), accuracy: num(v.accuracy, 0, 100, 0), tempo: num(v.tempo, 0, 200, 0), plays: num(v.plays, 0, Infinity, 1), last: num(v.last, 0, Infinity, 0), due: typeof v.due === 'string' ? v.due : '', interval: num(v.interval, 1, 60, 1) } : undefined
 
-/** Felder, die sich von Version 1 zu 2 nicht geändert haben */
+/** Felder, die sich seit Version 1 nicht geändert haben */
 export function readShared(r: Record<string, unknown>) {
   const base = initialState()
   const settings = { ...base.settings }
@@ -184,16 +206,27 @@ function readRunning(v: unknown): RunningSession | null {
   }
 }
 
-/** Fremde oder beschädigte Stände vorsichtig auf die aktuelle Form bringen */
+function readTrumpet(v: unknown): TrumpetState {
+  const base = emptyTrumpet()
+  if (!isObj(v)) return base
+  return {
+    begun: typeof v.begun === 'string' ? v.begun : '', reads: typeof v.reads === 'boolean' ? v.reads : null,
+    running: isObj(v.running) ? { step: num(v.running.step, 0, 99, 0) } : null,
+    activity: pickMap(v.activity, number), a4: num(v.a4, 415, 466, base.a4), gate: num(v.gate, -72, -38, base.gate),
+  }
+}
+
+/** Fremde oder beschädigte Stände vorsichtig auf die aktuelle Form bringen. Version 2 kannte nur das Klavier, sonst ist alles gleich. */
 export function normalize(raw: unknown): AppState {
-  if (!isObj(raw) || raw.version !== 2) throw new Error('Unbekanntes Datenformat')
+  if (!isObj(raw) || (raw.version !== 2 && raw.version !== 3)) throw new Error('Unbekanntes Datenformat')
   const skills = emptySkills()
   if (isObj(raw.skills)) for (const id of SKILL_IDS) {
     const v = raw.skills[id]
     if (isObj(v)) skills[id] = { level: Math.floor(num(v.level, 0, 99, 0)), points: num(v.points, 0, 100, 0), last: num(v.last, 0, Infinity, 0), tries: num(v.tries, 0, 999, 0), ...(Array.isArray(v.weak) ? { weak: v.weak.filter((x): x is string => typeof x === 'string') } : {}) }
   }
   return {
-    ...readShared(raw), version: 2, topics: pickMap(raw.topics, (v, id) => (topicById(id) ? readTopic(v) : undefined)), skills,
+    ...readShared(raw), version: 3, instrument: raw.instrument === 'trumpet' ? 'trumpet' : 'piano', trumpet: readTrumpet(raw.trumpet),
+    topics: pickMap(raw.topics, (v, id) => (topicById(id) || id === TRIAL.id ? readTopic(v) : undefined)), skills,
     focus: isSkill(raw.focus) ? raw.focus : null, converted: raw.converted === true, running: readRunning(raw.running),
   }
 }

@@ -1,4 +1,4 @@
-/* Service Worker: legt die gesamte App samt Klavierklängen offline ab.
+/* Service Worker: legt die gesamte App samt aller Klänge offline ab.
    __VERSION__ und __FILES__ werden beim Bauen eingesetzt (siehe vite.config.ts). */
 const CACHE = 'klavierstunde-__VERSION__'
 const FILES = __FILES__
@@ -8,7 +8,7 @@ self.addEventListener('install', (e) => {
     const c = await caches.open(CACHE)
     // Unveränderte Dateien aus einer älteren Version übernehmen, statt sie neu zu laden
     await Promise.all(FILES.map(async (f) => {
-      const keep = /(^|\/)(assets|samples)\//.test(f) ? await caches.match(f, { ignoreVary: true }) : undefined
+      const keep = /(^|\/)(assets|samples|trompete)\//.test(f) ? await caches.match(f, { ignoreVary: true }) : undefined
       if (keep) return c.put(f, keep)
       const r = await fetch(f, { cache: 'reload' })
       if (!r.ok) throw new Error(`${f}: ${r.status}`)

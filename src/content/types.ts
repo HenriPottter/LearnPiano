@@ -50,6 +50,10 @@ export type Step = { depth?: Depth } & (
   | { t: 'pick'; title: string; body?: string; ids: string[]; tempo?: number }
   | { t: 'jam'; title: string; body: string; jam: JamDef }
   | { t: 'check'; title: string; body?: string; items: string[] }
+  /** Trompete: Griffe auf den Ventilen antippen; `notes` sind notierte Midi-Nummern */
+  | { t: 'grips'; title: string; body?: string; notes: number[]; count: number }
+  /** Trompete: einen Ton anblasen, mit Stimmanzeige; jeder aus `notes` zählt */
+  | { t: 'tone'; title: string; body: string; notes: number[] }
 )
 
 export interface Lesson { id: string; title: string; goal: string; steps: Step[] }

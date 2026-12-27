@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import { skillDef } from './content/skills.ts'
 import { onGame, checkBadges, ensureToday, levelTitle, type GameEvent } from './state/game.ts'
 import { startClock, stopClock } from './state/timer.ts'
-import { useStore } from './state/store.ts'
+import { useHorn, useStore } from './state/store.ts'
 import { chime } from './audio/engine.ts'
 import { micInfo, onMicState } from './audio/mic.ts'
 import { micSpeaks } from './audio/device.ts'
@@ -13,21 +13,27 @@ import { Saite } from './ui/saite.tsx'
 import { SessionScreen } from './ui/session.tsx'
 import { Converted, SkillPage, Skills, TestPage, TopicPage, TrainPage } from './ui/skills.tsx'
 import { Tool, Training } from './ui/training.tsx'
+import { OnlyPiano, TrumpetLesson } from './ui/trumpet.tsx'
 import { ProgressPage } from './ui/progress.tsx'
 import { SettingsPage } from './ui/settings.tsx'
 import { MicSetup, Onboarding, Placement } from './ui/setup.tsx'
 
 const NAV: [Route['name'], string][] = [['home', 'Heute'], ['skills', 'Kompetenzen'], ['library', 'Repertoire'], ['training', 'Training'], ['progress', 'Fortschritt'], ['settings', 'Einstellungen']]
 
+/** Ansichten, die auch mit der Trompete gehen */
+const BOTH: Route['name'][] = ['home', 'session', 'progress', 'settings', 'mic']
+
 export function App() {
   const onboarded = useStore((s) => s.onboarded)
   const theme = useStore((s) => s.settings.theme)
   const r = useRoute()
   const converted = useStore((s) => s.converted)
-  const practice = ['session', 'train', 'test', 'piece', 'tool'].includes(r.name) || (r.name === 'topic' && !!r.depth)
+  const horn = useHorn()
+  const none = horn && !BOTH.includes(r.name)
+  const practice = !none && (['session', 'train', 'test', 'piece', 'tool'].includes(r.name) || (r.name === 'topic' && !!r.depth))
   useEffect(() => { ensureToday(); checkBadges() }, [])
   useEffect(() => { if (practice) startClock(); else stopClock(); scrollTo(0, 0) }, [practice, r])
-  const focus = practice || r.name === 'mic' || r.name === 'placement'
+  const focus = !none && (practice || r.name === 'mic' || r.name === 'placement')
   const plate = !onboarded || converted || !focus || onPlate()
   useLayoutEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)')
@@ -46,7 +52,7 @@ export function App() {
   return (
     <div class={`shell${focus ? ' focus' : ''}`}>
       {!focus && <nav class="nav" aria-label="Hauptbereiche">{NAV.map(([n, t]) => <button type="button" aria-current={r.name === n || (n === 'skills' && (r.name === 'skill' || r.name === 'topic')) ? 'page' : undefined} onClick={() => go({ name: n } as Route)}>{t}</button>)}</nav>}
-      <main>
+      <main>{none ? <OnlyPiano /> : <>
         {r.name === 'home' && <Home />}
         {r.name === 'skills' && <Skills />}
         {r.name === 'skill' && <SkillPage key={r.id} id={r.id} />}
@@ -59,10 +65,10 @@ export function App() {
         {r.name === 'tool' && <Tool key={`${r.id}-${r.arg}`} id={r.id} arg={r.arg} />}
         {r.name === 'progress' && <ProgressPage />}
         {r.name === 'settings' && <SettingsPage />}
-        {r.name === 'session' && <SessionScreen />}
+        {r.name === 'session' && (horn ? <TrumpetLesson /> : <SessionScreen />)}
         {r.name === 'mic' && <MicSetup onDone={() => back({ name: 'settings' })} onSkip={() => back({ name: 'settings' })} />}
         {r.name === 'placement' && <Placement onDone={() => back({ name: 'home' })} />}
-      </main>
+      </>}</main>
       <Toasts />
     </div>
   )
@@ -70,16 +76,17 @@ export function App() {
 
 type Notice = GameEvent | { kind: 'headset'; title: string }
 /** Überschrift und Unterzeile einer Meldung */
-function wording(e: Notice): [string, string] {
+function wording(e: Notice, horn: boolean): [string, string] {
   switch (e.kind) {
     case 'badge': return [`Erfolg: ${e.badge.name}`, e.badge.text]
     case 'level': return [`Level ${e.level} erreicht`, levelTitle(e.level)]
     case 'quest': return ['Tagesaufgabe erledigt', `${e.text}, +${e.xp} Punkte`]
-    case 'headset': return [e.title, 'Das Mikrofon darin unterdrückt das Klavier. Tippe auf die Mikrofon-Anzeige, dort steht, was hilft.']
+    case 'headset': return [e.title, `Das Mikrofon darin unterdrückt ${horn ? 'die Trompete' : 'das Klavier'}. Tippe auf die Mikrofon-Anzeige, dort steht, was hilft.`]
     case 'gain': return [`${skillDef(e.skill).name} ${Math.floor(e.from)} → ${Math.floor(e.to)} %`, e.to >= 100 ? 'Kreis voll, der Test ist bereit' : 'Freies Üben zählt mit']
   }
 }
 function Toasts() {
+  const horn = useHorn()
   const [list, setList] = useState<{ id: number; e: Notice }[]>([])
   useEffect(() => {
     let n = 0
@@ -106,7 +113,7 @@ function Toasts() {
   return (
     <div class="toasts" role="status">
       {list.map(({ id, e }) => {
-        const [title, sub] = wording(e)
+        const [title, sub] = wording(e, horn)
         return <div class="toast" key={id}><b>{title}</b><small>{sub}</small><Saite w={2} style={e.kind === 'gain' ? { width: `${Math.max(3, e.to)}%` } : undefined} /></div>
       })}
     </div>

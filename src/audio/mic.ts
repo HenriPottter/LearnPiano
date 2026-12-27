@@ -1,8 +1,9 @@
 import { audioCtx, soundingUntil } from './engine.ts'
 import { Detector, type Frame } from './detector.ts'
 import { betterMic, micKind, type MicInfo } from './device.ts'
+import { HornDetector } from './mono.ts'
 import { RateFit } from './rate.ts'
-import { setSettings, store } from '../state/store.ts'
+import { setSettings, store, tuningOf } from '../state/store.ts'
 
 /** denied: nicht erlaubt, lost: erlaubt, aber gerade nicht zu bekommen, unavailable: kein Mikrofon vorhanden */
 export type MicState = 'off' | 'starting' | 'on' | 'denied' | 'lost' | 'unavailable'
@@ -11,7 +12,7 @@ type Listener = (f: Frame) => void
 let stream: MediaStream | null = null
 let source: MediaStreamAudioSourceNode | null = null
 let analyser: AnalyserNode | null = null
-let detector: Detector | null = null
+let detector: Detector | HornDetector | null = null
 let timer = 0
 let state: MicState = 'off'
 const listeners = new Set<Listener>()
@@ -126,8 +127,7 @@ async function open(): Promise<boolean> {
     analyser.fftSize = fit.size
     analyser.smoothingTimeConstant = 0
     source.connect(analyser)
-    const s = store.get().settings
-    detector = new Detector(fit.rate, { a4: s.a4, gate: s.gate })
+    detector = ears()
   } catch (e) {
     halt(got)
     if (id !== run) return false
@@ -171,6 +171,12 @@ function reopen() {
   void startMic()
 }
 
+/** Die Erkennung für das gewählte Instrument */
+function ears() {
+  const s = store.get()
+  return s.instrument === 'trumpet' ? new HornDetector(fit.rate, tuningOf(s)) : new Detector(fit.rate, tuningOf(s))
+}
+
 let woke = 0
 /** Letzter Zeitpunkt, zu dem überhaupt ein Signal kam */
 let sounded = 0
@@ -188,7 +194,7 @@ function tick() {
   else if (pinned && Date.now() - sounded > 3000) { mute = true; pinned = undefined; reopen(); return }
   const f = detector.process(fit.fit(raw), c.currentTime)
   // Eigene Wiedergabe aus dem Lautsprecher nicht als Spiel werten
-  if (!store.get().settings.headphones && c.currentTime < soundingUntil + 0.12) f.onsets = []
+  if (!store.get().settings.headphones && c.currentTime < soundingUntil + 0.12) { f.onsets = []; f.pitch = null }
   listeners.forEach((l) => l(f))
 }
 
@@ -214,11 +220,14 @@ export function onFrame(l: Listener) {
   return () => { listeners.delete(l) }
 }
 
+/** Nach dem Wechsel des Instruments, der Stimmung oder der Empfindlichkeit */
 export function applyMicSettings() {
-  const s = store.get().settings
+  const s = store.get()
   if (!detector) return
-  detector.gate = s.gate
-  if (detector.a4 !== s.a4) detector.setTuning(s.a4)
+  if (detector instanceof HornDetector !== (s.instrument === 'trumpet')) { detector = ears(); return }
+  const { a4, gate } = tuningOf(s)
+  detector.gate = gate
+  if (detector.a4 !== a4) detector.setTuning(a4)
 }
 
 /** Schätzt die Stimmung (Kammerton) aus einem gehaltenen Ton nahe `midi` */

@@ -235,7 +235,7 @@ describe('Alte Spielstände', () => {
   it('Kapitel 1 bis 3 ergeben die zugesagten Stufen', () => {
     const s = readState(old(upToChapter(3)))
     expect(levels(s)).toEqual({ noten: 2, blatt: 1, rhythmus: 2, gehoer: 2, technik: 1, tonleitern: 0, haende: 2, akkorde: 0, begleiten: 0, impro: 0, ausdruck: 1, repertoire: 1 })
-    expect(s).toMatchObject({ version: 2, converted: true, xp: 777, badges: { first: 5 }, settings: { a4: 442, theme: 'dark', names: 'de' }, streak: { count: 4, best: 9 }, activity: { '2026-01-01': 1800 } })
+    expect(s).toMatchObject({ version: 3, converted: true, xp: 777, badges: { first: 5 }, settings: { a4: 442, theme: 'dark', names: 'de' }, streak: { count: 4, best: 9 }, activity: { '2026-01-01': 1800 } })
     expect(s.pieces.ode.stars).toBe(3)
     expect(s.sessions).toHaveLength(2)
     expect(s.topics['u3-6']).toMatchObject({ depth: 2, stars: 3 })

@@ -221,7 +221,7 @@ export const appTests = {
     const s = await state(p)
     const want = { noten: 2, rhythmus: 2, gehoer: 2, haende: 2, blatt: 1, technik: 1, ausdruck: 1, repertoire: 1, tonleitern: 0, akkorde: 0, begleiten: 0, impro: 0 }
     for (const id of SKILL_IDS) ok(s.skills[id].level === want[id], `${id}: Stufe ${s.skills[id].level} statt ${want[id]}`)
-    ok(s.version === 2 && s.xp === 1234 && s.pieces.entchen.stars === 3 && s.sessions.length === 1, 'Punkte, Stücke oder Lektionen verloren')
+    ok(s.version === 3 && s.xp === 1234 && s.pieces.entchen.stars === 3 && s.sessions.length === 1, 'Punkte, Stücke oder Lektionen verloren')
     await click(p, 'Weiter'); await title(p, 'Jeder Finger für sich')
     await p.reload(); await p.getByRole('button', { name: 'Lektion starten' }).waitFor()
     return p

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { acquireMic, chooseMic, micInfo, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
 import type { MicInfo } from '../audio/device.ts'
 import { unlock } from '../audio/engine.ts'
-import { useStore } from '../state/store.ts'
+import { useHorn, useStore } from '../state/store.ts'
 
 /** Tatsächliche Breite eines Elements, für Zeichnungen in echten Bildpunkten */
 export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
@@ -138,6 +138,7 @@ export function useMicInfo(): MicInfo | null {
 export function MicSource({ live }: { live?: boolean }) {
   const info = useMicInfo()
   const from = useStore((s) => s.settings.micFrom)
+  const horn = useHorn()
   const [st, set] = useState<MicState>(micState())
   useEffect(() => onMicState(set), [])
   if (!info || (live && st !== 'on')) return null
@@ -145,7 +146,7 @@ export function MicSource({ live }: { live?: boolean }) {
     <div class="mic-source" role="status">
       <p>{st === 'on' ? 'Es hört zu' : 'Zuletzt hat zugehört'}: <b>{info.name}</b></p>
       {info.kind === 'headset' && <>
-        <p>Dieses Mikrofon ist für Sprache gebaut und unterdrückt den Klang des Klaviers. Deshalb fehlen Töne, auch wenn du richtig spielst.</p>
+        <p>Dieses Mikrofon ist für Sprache gebaut und unterdrückt den Klang {horn ? 'der Trompete' : 'des Klaviers'}. Deshalb fehlen Töne, auch wenn du richtig spielst.</p>
         {from === 'system'
           ? <button type="button" class="btn primary" onClick={() => chooseMic('builtin')}><Icon n="mic" s={20} />Eingebautes Mikrofon nehmen</button>
           : <p>Das eingebaute Mikrofon hat dein Gerät gerade nicht freigegeben. Trenne das Headset, oder stell auf dem iPad im Kontrollzentrum den Audioeingang auf das iPad-Mikrofon.</p>}
@@ -156,13 +157,14 @@ export function MicSource({ live }: { live?: boolean }) {
 /** Schalter für das Mikrofon und, wenn es fehlt, der Weg zurück */
 export function MicSwitch({ hint }: { hint: string }) {
   const use = useStore((s) => s.settings.useMic)
+  const horn = useHorn()
   const [st, set] = useState<MicState>(micState())
   useEffect(() => onMicState(set), [])
   const [asked, setAsked] = useState(false)
   const ask = () => { void retryMic().then((ok) => setAsked(!ok)) }
   return (
     <>
-      <Switch label="Klavier über das Mikrofon erkennen" hint={hint} on={use} onChange={switchMic} />
+      <Switch label={`${horn ? 'Trompete' : 'Klavier'} über das Mikrofon erkennen`} hint={hint} on={use} onChange={switchMic} />
       {use && (st === 'denied' || st === 'lost' || st === 'unavailable') && (
         <div class="mic-help" role="status">
           <p>{st === 'denied' ? 'Das Mikrofon ist gerade nicht freigegeben.' : st === 'lost' ? 'Das Gerät hat der App das Mikrofon weggenommen, zum Beispiel für einen Anruf oder eine andere App.' : 'Auf diesem Gerät wurde kein Mikrofon gefunden.'}</p>

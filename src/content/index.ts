@@ -1,4 +1,6 @@
 import { parseScore, sliceDef, type PieceDef, type Score } from '../music/score.ts'
+import { OFFSET } from '../music/trumpet.ts'
+import type { Instrument } from '../state/model.ts'
 import { CLASSICS } from './pieces-classic.ts'
 import { SONGS } from './pieces-songs.ts'
 import type { Lesson, Step, Unit } from './types.ts'
@@ -63,20 +65,20 @@ export const LIBRARY: LibraryItem[] = [
   { id: 'elise', genre: 'Klassik', level: 10, note: 'Original, alle Teile – anspruchsvoll' },
 ]
 
-/** Partituren sind teuer zu lesen: einmal je Definition und Ausschnitt */
+/** Partituren sind teuer zu lesen: einmal je Definition, Ausschnitt und Instrument */
 const cache = new WeakMap<PieceDef, Map<string, Score>>()
 export function defOf(piece: PieceDef | string): PieceDef {
   const def = typeof piece === 'string' ? PIECES.get(piece) : piece
   if (!def) throw new Error(`Stück fehlt: ${piece}`)
   return def
 }
-export function scoreOf(piece: PieceDef | string, bars?: [number, number]): Score {
+export function scoreOf(piece: PieceDef | string, bars?: [number, number], on: Instrument = 'piano'): Score {
   const def = defOf(piece)
   let m = cache.get(def)
   if (!m) cache.set(def, (m = new Map()))
-  const key = bars?.join('-') ?? ''
+  const key = `${on} ${bars?.join('-') ?? ''}`
   let s = m.get(key)
-  if (!s) m.set(key, (s = parseScore(bars ? sliceDef(def, bars[0], bars[1]) : def)))
+  if (!s) m.set(key, (s = parseScore(bars ? sliceDef(def, bars[0], bars[1]) : def, on === 'trumpet' ? OFFSET : 0)))
   return s
 }
 

@@ -5,9 +5,10 @@ import { scoreOf, type Question } from '../content/index.ts'
 import { skillDef, SKILL_IDS } from '../content/skills.ts'
 import { ex } from '../content/types.ts'
 import { midiName } from '../music/pitch.ts'
+import { written } from '../music/trumpet.ts'
 import { place } from '../state/migrate.ts'
 import { nextTopic } from '../state/skills.ts'
-import { setSettings, store, useStore, type Settings } from '../state/store.ts'
+import { setSettings, setTuning, store, tuningOf, useHorn, useStore, type Settings } from '../state/store.ts'
 import { Mini } from './badge.tsx'
 import { Bar, Foot, Icon, MicSource, Seg, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
@@ -17,11 +18,14 @@ import { useSheet } from './practice.tsx'
 import { playNote, audioCtx } from '../audio/engine.ts'
 import { secondsPerTick } from '../music/score.ts'
 
-/** Mikrofon einrichten: Erlaubnis, Raumgeräusch, Stimmung, Probe */
+/** Mikrofon einrichten: Erlaubnis, Raumgeräusch, Stimmung, Probe. An der Trompete genügt nach dem Raumgeräusch ein Ton. */
 export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () => void }) {
   const [step, setStep] = useState(0)
   const sys = useStore((s) => s.settings.names)
+  const horn = useHorn()
   const mic = useMic(step > 0)
+  const [blown, setBlown] = useState<number | null>(null)
+  const [loud, setLoud] = useState(false)
   const [level, setLevel] = useState(-90)
   const [prog, setProg] = useState(0)
   const [tune, setTune] = useState<number | null>(null)
@@ -45,12 +49,23 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
         if (n >= 130) {
           const s = data.current.slice(15).sort((a, b) => a - b)
           const noise = s[Math.floor(s.length * 0.9)]
-          setSettings({ gate: Math.round(Math.max(-70, Math.min(-38, noise + 7))) })
+          // Trompeten sind viel lauter als ein Klavier, die Schwelle darf mehr Abstand zum Raum halten
+          setTuning({ gate: horn ? Math.round(Math.max(-60, Math.min(-38, noise + 10))) : Math.round(Math.max(-70, Math.min(-38, noise + 7))) })
           applyMicSettings()
           setStep(2)
         }
       }
-      if (step === 2 && f.time - last > 0.06 && f.level > store.get().settings.gate + 3) {
+      if (step === 2 && horn) {
+        if (f.clipped) setLoud(true)
+        // Ein ruhiger Ton von einer halben Sekunde genügt, gleich welcher
+        data.current = f.pitch ? [...data.current.filter((m) => m === f.pitch!.midi), f.pitch.midi] : []
+        if (data.current.length < 20) return
+        setBlown(written(data.current[0]))
+        chime('win')
+        setStep(4)
+        return
+      }
+      if (step === 2 && f.time - last > 0.06 && f.level > tuningOf(store.get()).gate + 3) {
         last = f.time
         const hz = measurePitch(69)
         if (hz) {
@@ -60,7 +75,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
             const s = data.current.slice().sort((a, b) => a - b)
             const a4 = Math.round(s[5] * 2) / 2
             setTune(a4)
-            setSettings({ a4 })
+            setTuning({ a4 })
             applyMicSettings()
             chime()
             setTimeout(() => setStep(3), 900)
@@ -80,7 +95,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
       {step === 0 && <>
         <div class="setup-in">
           <h1>Mikrofon einrichten</h1>
-          <p>Die App hört dir beim Spielen zu und erkennt die Töne deines Klaviers. Die Auswertung läuft vollständig auf deinem Gerät. Es wird nichts aufgenommen oder verschickt.</p>
+          <p>Die App hört dir beim Spielen zu und erkennt die Töne {horn ? 'deiner Trompete' : 'deines Klaviers'}. Die Auswertung läuft vollständig auf deinem Gerät. Es wird nichts aufgenommen oder verschickt.</p>
           <p class="muted">Stell das Tablet auf den Notenständer. Es dauert etwa eine Minute.</p>
         </div>
         <Foot>{onSkip && <button type="button" class="btn" onClick={() => { setSettings({ useMic: false }); onSkip() }}>Ohne Mikrofon üben</button>}<button type="button" class="btn primary big" onClick={ask}><Icon n="mic" s={24} />Mikrofon erlauben</button></Foot>
@@ -96,7 +111,17 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
         <div class="setup-in"><h1>Einen Moment still sein</h1><p>Ich messe, wie laut es im Raum ist.</p><Bar v={prog} max={1} label="Messung" /><Level v={level} /><MicSource live /></div>
         <Foot />
       </>}
-      {!problem && step === 2 && <>
+      {!problem && step === 2 && horn && <>
+        <div class="setup-in">
+          <h1>Blas einen Ton</h1>
+          <p>Welcher, ist egal. Halt ihn etwa eine Sekunde, so laut, wie du auch beim Üben spielst.</p>
+          <Level v={level} />
+          <MicSource live />
+          <p class="muted small">{loud ? 'Das Mikrofon ist übersteuert. Stell das Tablet etwas weiter weg oder spiel daran vorbei.' : 'Es reagiert nicht? Halt den Ton etwas länger oder dreh den Schalltrichter mehr zum Tablet.'}</p>
+        </div>
+        <Foot><button type="button" class="btn" onClick={() => setStep(4)}>Überspringen</button></Foot>
+      </>}
+      {!problem && step === 2 && !horn && <>
         <div class="setup-in">
           <h1>Spiel das eingestrichene A</h1>
           <p>Das ist das A rechts neben dem mittleren C. Schlag es kräftig an und halte es. Falls der Balken stehen bleibt, schlag es noch einmal an. So stelle ich mich auf die Stimmung deines Klaviers ein.</p>
@@ -118,8 +143,8 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
       </>}
       {step === 4 && <>
         <div class="setup-in">
-          <h1>{heard.length === TEST.length ? 'Ich höre dich gut' : 'Einrichtung gespeichert'}</h1>
-          <p>{heard.length === TEST.length ? 'Alle fünf Töne wurden erkannt.' : 'Du kannst die Einrichtung jederzeit in den Einstellungen wiederholen.'}</p>
+          <h1>{heard.length === TEST.length || blown !== null ? 'Ich höre dich gut' : 'Einrichtung gespeichert'}</h1>
+          <p>{blown !== null ? `Das klang wie ${midiName(blown, sys)}.${loud ? ' Der Ton war fast zu laut für das Mikrofon. Stell das Tablet beim Üben etwas weiter weg.' : ''}` : heard.length === TEST.length ? 'Alle fünf Töne wurden erkannt.' : 'Du kannst die Einrichtung jederzeit in den Einstellungen wiederholen.'}</p>
           <Level v={level} />
         </div>
         <Foot><button type="button" class="btn primary big" onClick={onDone}>Weiter<Icon n="next" s={24} /></button></Foot>

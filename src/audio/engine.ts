@@ -1,14 +1,20 @@
 import { store } from '../state/store.ts'
+import type { Instrument } from '../state/model.ts'
 
-/** Tonhöhen, für die eine Aufnahme vorliegt (Salamander Grand Piano) */
-const SAMPLES = Array.from({ length: 26 }, (_, i) => 27 + i * 3).filter((m) => m <= 102)
+/** Klingende Tonhöhen, für die eine Aufnahme vorliegt: Salamander Grand Piano und VSCO 2 CE Trompete */
+const SAMPLES: Record<Instrument, number[]> = {
+  piano: Array.from({ length: 26 }, (_, i) => 27 + i * 3).filter((m) => m <= 102),
+  trumpet: [53, 57, 60, 63, 67, 70, 74, 77, 81, 84],
+}
+const FOLDER: Record<Instrument, string> = { piano: 'samples', trumpet: 'trompete' }
 
 let ctx: AudioContext | null = null
 let master: GainNode
 let piano: GainNode
 let clicks: GainNode
-const buffers = new Map<number, { buf: AudioBuffer; offset: number }>()
-let loadP: Promise<void> | null = null
+type Voice = Map<number, { buf: AudioBuffer; offset: number }>
+const buffers: Record<Instrument, Voice> = { piano: new Map(), trumpet: new Map() }
+const loading: Partial<Record<Instrument, Promise<void>>> = {}
 interface Playing { src: AudioScheduledSourceNode; gain: GainNode; end: number }
 const active = new Set<Playing>()
 
@@ -54,48 +60,55 @@ export async function unlock(): Promise<void> {
   void loadSamples()
 }
 
+/** Aufnahmen des gewählten Instruments laden. Die Trompete braucht für Begleitung und Signale auch das Klavier. */
 export function loadSamples(): Promise<void> {
-  loadP ??= (async () => {
+  if (store.get().instrument === 'piano') return load('piano')
+  return load('trumpet').then(() => { void load('piano') })
+}
+function load(voice: Instrument): Promise<void> {
+  const got = buffers[voice]
+  return loading[voice] ??= (async () => {
     const c = audioCtx()
     // Mittlere Lage zuerst, damit schnell etwas Brauchbares klingt
-    const order = SAMPLES.slice().sort((a, b) => Math.abs(a - 62) - Math.abs(b - 62))
+    const order = SAMPLES[voice].slice().sort((a, b) => Math.abs(a - 62) - Math.abs(b - 62))
     const next = async (): Promise<void> => {
       const m = order.shift()
       if (m === undefined) return
       try {
-        const r = await fetch(`${import.meta.env.BASE_URL}samples/${m}.mp3`)
+        const r = await fetch(`${import.meta.env.BASE_URL}${FOLDER[voice]}/${m}.mp3`)
         if (r.ok) {
           const buf = await c.decodeAudioData(await r.arrayBuffer())
           const d = buf.getChannelData(0)
           let i = 0
           while (i < d.length && Math.abs(d[i]) < 0.004) i++
-          buffers.set(m, { buf, offset: Math.max(0, i / buf.sampleRate - 0.002) })
+          got.set(m, { buf, offset: Math.max(0, i / buf.sampleRate - 0.002) })
         }
       } catch { /* einzelne fehlende Aufnahme: Nachbarton übernimmt */ }
       return next()
     }
     await Promise.all([next(), next(), next(), next()])
-    if (!buffers.size) loadP = null
+    if (!got.size) delete loading[voice]
   })()
-  return loadP
 }
 
-export function playNote(midi: number, when = 0, dur = 1, vel = 0.7) {
+/** `midi` ist immer der klingende Ton */
+export function playNote(midi: number, when = 0, dur = 1, vel = 0.7, voice: Instrument = 'piano') {
   const c = audioCtx()
   const t = Math.max(when || c.currentTime, c.currentTime)
   const gain = c.createGain()
   gain.connect(piano)
   let src: AudioScheduledSourceNode
   let best: number | null = null
-  for (const m of buffers.keys()) if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m
+  for (const m of buffers[voice].keys()) if (best === null || Math.abs(m - midi) < Math.abs(best - midi)) best = m
   if (best !== null) {
     const s = c.createBufferSource()
-    const { buf, offset } = buffers.get(best)!
+    const { buf, offset } = buffers[voice].get(best)!
     s.buffer = buf
     s.playbackRate.value = 2 ** ((midi - best) / 12)
     const lp = c.createBiquadFilter()
     lp.type = 'lowpass'
-    lp.frequency.value = 1400 + 14000 * vel * vel
+    // Die Trompete ist gleichmäßig laut aufgenommen, dort soll leiser nicht dumpfer heißen
+    lp.frequency.value = voice === 'trumpet' ? 15000 : 1400 + 14000 * vel * vel
     s.connect(lp).connect(gain)
     s.start(t, offset)
     src = s
@@ -108,7 +121,7 @@ export function playNote(midi: number, when = 0, dur = 1, vel = 0.7) {
     o.start(t)
     src = o
   }
-  const rel = midi > 88 ? 0.5 : 0.16
+  const rel = voice === 'trumpet' ? 0.09 : midi > 88 ? 0.5 : 0.16
   gain.gain.setValueAtTime(vel, t)
   if (best === null) gain.gain.setTargetAtTime(vel * 0.2, t, 0.5)
   gain.gain.setTargetAtTime(0, t + dur, rel / 2.5)

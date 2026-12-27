@@ -4,12 +4,13 @@ import { SKILL_IDS, skillDef, TOP, topicById } from '../content/skills.ts'
 import { ensureToday, levelOf, levelTitle, liveStreak, QUEST_DEFS } from '../state/game.ts'
 import { buildSession, expressRun, EXPRESS_LIMIT, MODES, openDepth, type Block } from '../state/session.ts'
 import { readySkills } from '../state/skills.ts'
-import { dayKey, useStore, type AppState, type Mode } from '../state/store.ts'
+import { dayKey, useHorn, useStore, type AppState, type Mode } from '../state/store.ts'
 import { heft, Mini } from './badge.tsx'
 import { Bar, Icon, Modal, plural } from './kit.tsx'
 import { go } from './nav.ts'
 import { Saite } from './saite.tsx'
 import { dropSession, ExpressNote, startSession } from './session.tsx'
+import { Kick, TrumpetToday } from './trumpet.tsx'
 
 /** Womit sich ein Abschnitt vorstellt: Thema, Stück oder Kompetenz, dazu was dort passiert */
 function describe(b: Block): [title: string, sub: string] {
@@ -42,15 +43,45 @@ function Plan({ plan, span, s, now }: { plan: Block[]; span: number; s: AppState
   )
 }
 
+/** Tagesaufgaben, Zahlen und Serie. Sie zählen für beide Instrumente gemeinsam, Stufen gibt es bisher nur am Klavier. */
+function Below({ stages }: { stages?: number }) {
+  const s = useStore((x) => x)
+  const lv = levelOf(s.xp)
+  const streak = liveStreak(s.streak)
+  const today = Math.floor((s.activity[dayKey()] ?? 0) / 60)
+  return (
+    <div class="below">
+      <section>
+        <h2>Tagesaufgaben</h2>
+        <ul class="quests">
+          {s.quests.list.map((q) => {
+            const d = QUEST_DEFS[q.id]
+            return <li class={q.claimed ? 'done' : ''}><span class="box">{q.claimed && <Icon n="check" s={18} />}</span><span>{d.text(q.need)}{!q.claimed && q.need > 1 && <small class="muted"> {q.have}/{q.need}</small>}</span><span class="xp">+{d.xp}</span></li>
+          })}
+        </ul>
+      </section>
+      <section class="tallies">
+        <div><p><b class="num">{today}</b> von {s.settings.goalMinutes} Min. heute</p><Bar v={today} max={s.settings.goalMinutes} label="Tagesziel" /></div>
+        <div><p><b class="num">{lv.into}</b> von {lv.need} Punkten bis Level {lv.level + 1}</p><Bar v={lv.into} max={lv.need} label="Punkte bis zum nächsten Level" /></div>
+        {stages !== undefined && <div><p><b class="num">{stages}</b> von {SKILL_IDS.length * TOP} Stufen</p><Bar v={stages} max={SKILL_IDS.length * TOP} label="Bestandene Stufen" /></div>}
+      </section>
+      <section class="serie">
+        <p class={s.streak.last === dayKey() ? 'lit' : ''}><b class="num">{streak}</b><span>{streak === 1 ? 'Tag' : 'Tage'} in Folge</span></p>
+        <p class="muted">Level {lv.level}, {levelTitle(lv.level)}{s.streak.shields > 0 ? `. ${plural(s.streak.shields, 'Schutztag', 'Schutztage')} in Reserve` : ''}</p>
+      </section>
+    </div>
+  )
+}
+
 export function Home() {
+  useEffect(ensureToday, [])
+  return useHorn() ? <div class="page home"><TrumpetToday /><Below /></div> : <PianoHome />
+}
+function PianoHome() {
   const s = useStore((x) => x)
   const [mode, setMode] = useState<Mode>('standard')
   const [ask, setAsk] = useState(false)
-  useEffect(ensureToday, [])
-  const lv = levelOf(s.xp)
-  const streak = liveStreak(s.streak)
   const exp = expressRun(s.sessions)
-  const today = Math.floor((s.activity[dayKey()] ?? 0) / 60)
   const plan = buildSession(s, mode)
   const open = openDepth(s)
   const ready = readySkills(s)
@@ -66,7 +97,7 @@ export function Home() {
     <div class="page home">
       <header class="home-head">
         <div>
-          <p class="kick">{run ? `Angefangene ${MODES[run.mode].name}-Lektion, Abschnitt ${run.index + 1} von ${run.blocks.length}` : `Nächste Lektion${s.focus ? `, Schwerpunkt ${skillDef(s.focus).name}` : ''}`}</p>
+          <Kick>{run ? `Angefangene ${MODES[run.mode].name}-Lektion, Abschnitt ${run.index + 1} von ${run.blocks.length}` : `Nächste Lektion${s.focus ? `, Schwerpunkt ${skillDef(s.focus).name}` : ''}`}</Kick>
           <h1>{describe(now)[0]}</h1>
           <p>{topic ? topic.goal : now.type === 'piece' ? describe(now)[1] : skillDef(now.skill).text}</p>
         </div>
@@ -101,26 +132,7 @@ export function Home() {
         </section>
       )}
 
-      <div class="below">
-        <section>
-          <h2>Tagesaufgaben</h2>
-          <ul class="quests">
-            {s.quests.list.map((q) => {
-              const d = QUEST_DEFS[q.id]
-              return <li class={q.claimed ? 'done' : ''}><span class="box">{q.claimed && <Icon n="check" s={18} />}</span><span>{d.text(q.need)}{!q.claimed && q.need > 1 && <small class="muted"> {q.have}/{q.need}</small>}</span><span class="xp">+{d.xp}</span></li>
-            })}
-          </ul>
-        </section>
-        <section class="tallies">
-          <div><p><b class="num">{today}</b> von {s.settings.goalMinutes} Min. heute</p><Bar v={today} max={s.settings.goalMinutes} label="Tagesziel" /></div>
-          <div><p><b class="num">{lv.into}</b> von {lv.need} Punkten bis Level {lv.level + 1}</p><Bar v={lv.into} max={lv.need} label="Punkte bis zum nächsten Level" /></div>
-          <div><p><b class="num">{stages}</b> von {SKILL_IDS.length * TOP} Stufen</p><Bar v={stages} max={SKILL_IDS.length * TOP} label="Bestandene Stufen" /></div>
-        </section>
-        <section class="serie">
-          <p class={s.streak.last === dayKey() ? 'lit' : ''}><b class="num">{streak}</b><span>{streak === 1 ? 'Tag' : 'Tage'} in Folge</span></p>
-          <p class="muted">Level {lv.level}, {levelTitle(lv.level)}{s.streak.shields > 0 ? `. ${plural(s.streak.shields, 'Schutztag', 'Schutztage')} in Reserve` : ''}</p>
-        </section>
-      </div>
+      <Below stages={stages} />
 
       {ask && (
         <Modal title="Wieder Express?" onClose={() => setAsk(false)}>

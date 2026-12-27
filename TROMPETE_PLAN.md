@@ -237,7 +237,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | Meilenstein | Stand | Probleme | Entscheidungen |
 |---|---|---|---|
 | M1 | fertig, 27.12.2026, kein App-Code geändert | siehe unten | siehe unten |
-| M2 | offen | | |
+| M2 | fertig, 27.12.2026, Version 2.4.0 | siehe unten | siehe unten |
 | M3 | offen | | |
 | M4 | offen | | |
 | M5 | offen | | |
@@ -261,3 +261,31 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Die Vergleichsdateien nur mit `-u` erneuern, wenn sich am Klavier absichtlich etwas ändert.
 - Bilder liegen nicht im Projekt. Der alte Stand lässt sich aus dem Commit von M1 jederzeit neu aufnehmen.
 - `e2e/bilder.mjs` stand nicht im Plan. Es kam dazu, weil sich die Bilder sonst nur von Hand vergleichen ließen.
+
+### M2: Erste Trompetenlektion
+
+**Stand**
+- Umschalter auf „Heute“, Frage zum Notenlesen, Probelektion in sechs Schritten: Haltung, drei Griffe, erster Ton, Noten von C, D und E, drei Töne, kleine selbst geschriebene Melodie. Wer Noten liest, bekommt fünf Schritte.
+- Spielstand Version 3 im Eintrag `learnpiano-v3`. `learnpiano-v2` und `learnpiano-v1` bleiben unverändert liegen. Ein unlesbarer Stand wird unter `learnpiano-unlesbar` aufgehoben.
+- Eigene Erkennung in `src/audio/mono.ts`, die Klaviererkennung ist unverändert.
+- Klavier geprüft: Die Vergleichsdateien aus M1 sind unverändert grün. Von 168 Bildern unterscheiden sich nur „Heute“ (Umschalter) und die Einstellungen (Quellen, Versionsnummer).
+- Neu: `tests/trumpet.test.ts` mit 22 Tests und `e2e/trumpet.mjs` mit 8 Browsertests, drei davon mit Aufnahmen einer Trompete am nachgebildeten Mikrofon.
+
+**Messwerte der Erkennung, nur simuliert**
+- Aufnahmen und künstliche Töne, je Fall 12 bis 48 Töne: alle erkannt, keiner doppelt, keiner falsch. Geprüft mit gestoßen, gebunden, ganzem Umfang, leise, Nachhall, bis 45 Cent verstimmt, Vibrato, 4 Sekunden gehalten, Wiederholungen mit 100 bis 30 ms Lücke, luftigen Anfängertönen und Metronom.
+- Grenze: Achtel bei Tempo 120 und zugleich 35 Cent zu tief. Von 36 gestoßenen Tönen fehlen 6, dazu kommen 5 falsche und 1 doppelter. Für Station 1 bis 3 ist das schneller als nötig.
+- Echte Trompete, echtes iPad und AirPods sind ungetestet.
+
+**Probleme**
+- Aufnahmen beginnen bis zu 70 Cent zu tief und erreichen die Tonhöhe erst nach etwa 0,1 Sekunden. Schiefe Töne müssen deshalb länger stehen, bevor sie zählen.
+- Der Hinweis nach einem falschen Ton machte die Leiste höher. Dadurch zeichnete sich das Notenbild neu, und die Übung begann von vorn. Der Hinweis liegt jetzt über dem Rand der Noten, ein Browsertest prüft das. Beim Drehen des Tablets beginnt eine Übung weiterhin von vorn, am Klavier war das schon immer so.
+- Der Umschalter kostete auf „Heute“ zuerst 60 Pixel Höhe und schob die Tagesaufgaben aus dem Bild. Er steht jetzt in der Zeile über dem Titel.
+
+**Entscheidungen**
+- Ventilanzeige und Aufnahmen (VSCO 2 CE, CC0, 716 KB) sind am 27.12.2026 abgenommen. Die Skripte für die Zeichnung liegen nicht im Projekt, eine Kopie liegt bei der Entwurfsseite.
+- Am Mikrofon zeigt die Trompete nur den richtigen Griff in Blau. Grün und Rot gibt es nur nach dem Antippen, weil die App Griffe nicht hört.
+- Ein Ton gilt bis 70 Cent Abweichung als der verlangte. Quinte und Oktave gelten an der Trompete als falsch, am Klavier bleiben sie als mögliche Obertöne verziehen.
+- Beim Üben erklärt die App einen falschen Ton in einem Satz. Beim Vorspielen im Tempo nicht, das liest dann niemand.
+- Bereiche ohne Trompeteninhalte zeigen eine Seite, die das sagt und zum Klavier zurückführt.
+- `focus`, `pieces` und `noteStats` für die Trompete kommen erst mit dem Meilenstein, der sie braucht.
+- Die Probelektion zählt für die Tagesaufgabe „Schließe eine Lektion ab“, steht aber nicht unter den Klavierlektionen. Tagesaufgaben wie „Lies 25 Noten richtig“ gehen bis M3 nur am Klavier.

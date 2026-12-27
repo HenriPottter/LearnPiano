@@ -67,7 +67,9 @@ export interface Bar {
 
 export interface NoteEvent {
   id: number
+  /** Ton, wie er in den Noten steht */
   pitch: Pitch
+  /** Ton, der dabei klingt: am Klavier derselbe, an der B-Trompete einen Ganzton tiefer */
   midi: number
   start: number
   /** Dauer einschließlich Haltebögen */
@@ -94,6 +96,8 @@ export interface Score {
   hands: Hand[]
   events: NoteEvent[]
   length: number
+  /** Klingender minus notierter Ton in Halbtönen */
+  offset: number
 }
 
 const TUPLET_DEN: Record<number, number> = { 3: 2, 5: 4, 6: 4, 7: 4 }
@@ -164,7 +168,8 @@ export function beatTicks(time: [number, number]): number {
   return (PPQ * 4) / d
 }
 
-export function parseScore(def: PieceDef): Score {
+/** `offset`: So viele Halbtöne höher oder tiefer klingt das ganze Stück samt Begleitung */
+export function parseScore(def: PieceDef, offset = 0): Score {
   const split = (s: string) => s.split('|').map((x) => x.trim())
   const rh = split(def.rh)
   const lh = def.lh !== undefined ? split(def.lh) : undefined
@@ -212,10 +217,10 @@ export function parseScore(def: PieceDef): Score {
             if (!el.tie[pi]) open.delete(p.midi)
             return
           }
-          const dup = events.find((e) => e.hand === hand && e.midi === p.midi && Math.abs(e.start - el.start) < 1)
+          const dup = events.find((e) => e.hand === hand && e.pitch.midi === p.midi && Math.abs(e.start - el.start) < 1)
           if (dup) { dup.dur = Math.max(dup.dur, el.ticks); return }
           const ev: NoteEvent = {
-            id: id++, pitch: p, midi: p.midi, start: el.start, dur: el.ticks, hand, bar: bar.index,
+            id: id++, pitch: p, midi: p.midi + offset, start: el.start, dur: el.ticks, hand, bar: bar.index,
             finger: el.fingers[pi] || undefined, staccato: el.staccato, accent: el.accent, ref: `${bar.index}.${hand}.${vi}.${ei}.${pi}`,
           }
           events.push(ev)
@@ -225,7 +230,7 @@ export function parseScore(def: PieceDef): Score {
     }
   }
   events.sort((a, b) => a.start - b.start || a.midi - b.midi)
-  return { def, bars, hands, events, length: pos }
+  return { def, bars, hands, events, length: pos, offset }
 }
 
 /** Gleichzeitig beginnende Töne zu Spielschritten bündeln */

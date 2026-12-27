@@ -6,8 +6,9 @@ import { appTests } from './app.mjs'
 import { contentTests } from './content.mjs'
 import { browser, server } from './helpers.mjs'
 import { micTests } from './mic.mjs'
+import { trumpetTests } from './trumpet.mjs'
 
-const tests = { ...micTests, ...appTests, ...contentTests }
+const tests = { ...micTests, ...trumpetTests, ...appTests, ...contentTests }
 const args = process.argv.slice(2)
 const short = args.includes('--kurz')
 const only = args.filter((x) => x !== '--kurz').map((x) => x.toLowerCase())
