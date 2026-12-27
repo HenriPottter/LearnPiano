@@ -1,0 +1,13 @@
+[{"skill":"tonleitern","level":2,"from":78.336,"to":92.00266666666667,"heard":[[60,"R"],[48,"L"]]},{"skill":"akkorde","level":1,"from":94.0008,"to":100,"heard":[]}]
+noten {"level":2,"points":37.449000000000005,"last":1794495600000,"tries":0}
+blatt {"level":1,"points":77.922,"last":1794668400000,"tries":0}
+rhythmus {"level":1,"points":89.6016,"last":1794668400000,"tries":1,"weak":["hoch"]}
+gehoer {"level":1,"points":79.911,"last":1794495600000,"tries":0}
+technik {"level":3,"points":84.10500000000002,"last":1794668400000,"tries":0}
+tonleitern {"level":2,"points":92.00266666666667,"last":1795186800000,"tries":0}
+haende {"level":2,"points":34.20989999999999,"last":1794668400000,"tries":0}
+akkorde {"level":1,"points":100,"last":1795186800000,"tries":1,"weak":["hoch"]}
+begleiten {"level":1,"points":0,"last":1793890800000,"tries":0}
+impro {"level":1,"points":33.813,"last":1794495600000,"tries":0}
+ausdruck {"level":1,"points":58.687200000000004,"last":1794582000000,"tries":0}
+repertoire {"level":3,"points":90,"last":1794668400000,"tries":0}

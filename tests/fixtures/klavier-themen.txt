@@ -1,0 +1,81 @@
+u1-1 technik 1 text1:5feceb check1:5feceb text1:5feceb play1:f0e109 quiz2:b478c8 text3:5feceb play3:7ea087
+u1-2 noten 1 text1:825dd2 drill-notes1:cf6524 play1:7bf956 quiz2:fcb99b play3:2e7c3a drill-ear3:2e54a4
+gehoer-1 gehoer 1 text1:5feceb drill-ear1:489c3f drill-ear1:b7e645 play2:61fa3b drill-ear3:f28e84
+u1-3 rhythmus 1 text1:50a1b0 drill-rhythm1:a10109 play1:7de723 play2:dee404 drill-rhythm3:cea472 text3:5feceb
+u1-4 rhythmus 1 text1:e8dedb drill-rhythm1:46d8b4 play1:6e0803 play2:2623b9 drill-notes2:efd006 play3:e0da8b
+u1-5 repertoire 1 text1:5feceb play1:cd5589 play1:bffc8f quiz2:5aaf1e drill-ear2:82cf3d text3:5feceb play3:5007ec
+u2-1 noten 1 text1:79e66c drill-notes1:64f616 play1:8ceee9 play2:acf99b text3:5feceb drill-notes3:228ab3
+u2-2 technik 1 text1:5feceb play1:b1862b play1:2f6e88 drill-notes2:25bf27 play3:104b7b
+u2-3 haende 1 text1:5feceb play1:233d66 play1:741c44 drill-notes2:228ab3 play3:270189
+u2-4 haende 1 text1:5feceb play1:9d52df play1:a188a5 play2:adedbd drill-ear3:b7e645 play3:c6cecc
+u2-5 haende 1 play1:0eede2 play1:2ece91 quiz2:fcb99b drill-notes2:38d52e text3:5feceb
+blatt-1 blatt 1 text1:5feceb play1:307d91 play1:51d7fe play2:7780a2 check2:5feceb play3:40c8f2
+u3-1 rhythmus 2 text1:641978 drill-rhythm1:38809b play1:f19864 play2:f550e1 drill-rhythm3:c8f432 play3:8f16f8
+u3-2 rhythmus 2 text1:9dec8b drill-rhythm1:3022b6 play1:9f66ca play2:cab3b6 drill-rhythm3:44f249 text3:5feceb
+u3-3 haende 2 text1:5feceb play1:12a541 play1:6d96ac play2:9267fe play3:1d887d
+u3-4 gehoer 2 text1:5feceb play1:33a186 play1:a4b4e5 drill-ear2:6a04d2 quiz2:bdd574 play3:775ddb
+u3-5 ausdruck 1 text1:0dc267 play1:f621f7 play2:e9d827 play2:9f66ca text3:5feceb play3:02b7e4
+u3-6 noten 2 text1:5feceb drill-notes1:3caaca play1:4e89ee quiz2:fcb99b play3:4307c9
+technik-2 technik 2 text1:5feceb play1:7cf46e play1:74af55 play2:813243 play2:830014 play3:0baaf9
+u4-1 akkorde 1 text1:5feceb play1:39272b drill-chords1:3584d3 play2:f208b6 text3:5feceb drill-chords3:b63018
+u4-2 akkorde 2 text1:5feceb drill-ear1:5a7686 play1:3cd88d drill-chords2:ba69ee quiz3:fcb99b jam3:d42bf3
+gehoer-3 gehoer 3 text1:5feceb drill-ear1:5a7686 play1:b72901 drill-ear2:dd9730 drill-chords2:073aaf drill-ear3:a500e2
+u4-3 akkorde 2 text1:594506 play1:12c69f play1:fbde10 drill-chords2:bb92cc play3:3d9927 play3:5f0cb2
+blatt-2 blatt 2 text1:5feceb play1:805e7f play1:a385a7 drill-notes2:85f997 play2:55350e play3:1b536b
+u4-4 begleiten 1 text1:1aac09 play1:d97fdb play1:1bbf7d play2:416c56 text3:5feceb play3:88b37b
+u4-5 begleiten 1 text1:57cefb play1:b075fd play1:f12f20 drill-rhythm2:4cbbe1 play3:01729e play3:25e06b
+u4-6 begleiten 2 text1:5feceb play1:e94390 drill-chords1:492d7b play2:61f7b8 jam3:9a8151 quiz2:c7bb5f
+impro-1 impro 1 text1:5feceb play1:a16733 jam1:33131c drill-rhythm2:2c0eac jam2:385c82 jam3:d42bf3
+repertoire-2 repertoire 2 text1:5feceb play1:2ece91 play1:741c44 text2:5feceb check2:5feceb play3:9f66ca
+u5-1 tonleitern 1 text1:5feceb play1:2ba3c2 play1:061d64 play1:c1f3c1 text2:5feceb play3:7b7164
+u5-2 tonleitern 1 play1:9e5805 play1:43985a play1:f04543 drill-notes2:ab8df2 play2:70c9b9 text3:5feceb play3:ee096a
+u5-3 tonleitern 2 text1:5feceb play1:e3c30e play1:82c821 play1:f2626d play2:af24ba drill-ear3:0572d1 play3:875762
+u5-4 tonleitern 2 text1:5feceb play1:b57a86 play1:b38fbf play1:f37670 play2:bbc448 play3:791b6b quiz3:b478c8
+rhythmus-3 rhythmus 3 text1:5feceb drill-rhythm1:c53aeb play1:1be222 drill-rhythm2:61e3dd quiz2:5aaf1e drill-rhythm3:7d8f8d
+u5-5 haende 3 text1:5feceb play1:f841ae play1:6c402e play2:839a57 drill-notes3:466bc7 text3:5feceb
+u5-6 repertoire 3 text1:5feceb play1:61a7fe play1:754a33 play2:add64a play2:3c932d play3:2b62bc check3:5feceb
+technik-3 technik 3 text1:5feceb play1:aa2b75 play1:55f75f play2:e8a0b1 play2:af3447 play3:d0ecfc
+u6-1 tonleitern 3 text1:5feceb play1:159a6e play1:7fd3ee play1:2c2e9b drill-ear2:5a7686 play2:690ea9 jam3:86e195
+impro-2 impro 2 text1:5feceb play1:9ccfc5 jam1:ef77aa play2:34dbef jam2:64632f jam3:527366
+u6-2 ausdruck 2 text1:5feceb play1:7fc56c play1:1ca571 check2:5feceb text3:5feceb play3:ae649a
+noten-3 noten 3 text1:d1b72c drill-notes1:1df37b drill-notes1:a10fdd play2:5ab454 quiz2:07eb7f drill-notes3:59cbcb
+u6-3 begleiten 3 text1:5feceb play1:7fd3ee play1:2f4b95 drill-chords2:a4b6a6 play2:860721 jam3:618769
+akkorde-3 akkorde 3 text1:5feceb play1:3f230f drill-chords1:60118e play2:4160e2 drill-chords2:753662 play3:0787a7
+u6-4 repertoire 3 text1:5feceb play1:10bd9d play1:155f90 play2:68e541 drill-notes2:f727f3 text3:5feceb
+gehoer-4 gehoer 4 text1:5feceb play1:e272ea drill-ear1:0572d1 play2:98318d drill-ear2:d7c8b3 jam3:550b03
+u6-5 tonleitern 3 text1:5feceb play1:57d468 play1:73cbe1 play2:9964e5 play1:0ed82a play2:05c8e8 play3:6af9b2
+blatt-3 blatt 3 text1:5feceb play1:00cbf5 play1:05b02f quiz2:49a647 play2:8f7787 play3:6be773
+u6-6 ausdruck 3 text1:5feceb play1:437b10 play1:cac6c3 play2:7d0b22 play3:a7cec1 quiz2:9e07ab
+u7-1 begleiten 3 text1:5feceb play1:36aef8 jam1:a30648 play2:6ee574 drill-chords2:091a65 text3:5feceb
+u7-2 begleiten 4 text1:5feceb drill-rhythm1:191d96 play1:40c5cd play2:27d68c jam3:3bc19d
+u7-3 begleiten 4 text1:5feceb play1:83104e play1:99fa7e play2:adf288 text3:5feceb
+u7-4 rhythmus 4 text1:5feceb drill-rhythm1:532b08 play1:a7ded4 play1:be8123 play2:39ebc1 drill-rhythm3:ba1359
+noten-4 noten 4 text1:b64965 quiz1:07eb7f play1:04905c drill-chords2:60118e drill-notes2:64c8cc play3:5ec031
+u7-5 akkorde 4 text1:5feceb play1:cefa41 play1:821d97 drill-chords2:a1c72b jam3:8fadd6
+u7-6 haende 4 text1:5feceb play1:a469c5 play1:86562f play2:a0eccd play3:528f43 jam3:fcb79c
+u7-7 begleiten 5 text1:5feceb play1:0bedca quiz2:b478c8 play3:6482a2 play3:512d27
+tonleitern-4 tonleitern 4 text1:5feceb play1:fa982b play1:62903b play2:8169d0 play2:e54a91 quiz2:463f29 play3:19ff73
+u8-1 impro 3 text1:5feceb drill-chords1:752465 play1:e04b3c quiz2:f49b9d drill-ear3:452b0a
+u8-2 impro 4 text1:5feceb drill-rhythm1:9269d7 play1:c8a417 jam1:39b947 play2:0547a3 text3:5feceb
+u8-3 impro 4 text1:5feceb play1:f00c9e play1:70e3c9 play2:9f8b83 jam3:2f4cae
+u8-4 impro 5 text1:5feceb play1:07c3b4 play1:b27e78 play2:6ac3ca text3:5feceb drill-chords3:56a1c4
+blatt-4 blatt 4 text1:5feceb play1:c3f816 play1:88f913 quiz2:45e1c0 play2:8a368a play3:6f3628
+u8-5 akkorde 5 text1:5feceb play1:3c7c61 drill-chords1:256f05 play1:85321d play2:81578d jam3:0547f6
+gehoer-5 gehoer 5 text1:5feceb play1:652a54 drill-ear1:452b0a drill-chords2:d3b08f drill-ear2:2a07f5 drill-ear3:d7c8b3
+u8-6 rhythmus 4 text1:5feceb play1:09e970 play1:eff6dc play1:cc441b play2:f80302 drill-rhythm3:cc44a8 quiz2:7ff529
+u9-1 technik 4 text1:5feceb drill-rhythm1:375038 play1:bb0185 play1:9c484e play2:adeded play3:d5dd27 play3:cb4f44
+u9-2 repertoire 4 text1:5feceb play1:b89eb1 play1:b63489 play2:c5719c drill-rhythm2:714411 text3:5feceb
+rhythmus-5 rhythmus 5 text1:5feceb drill-rhythm1:4ba315 play1:40aeb6 drill-rhythm2:11b62c drill-rhythm3:ad0d24
+u9-3 repertoire 4 text1:5feceb play1:0dadfe play1:22b10e play2:857c39 play3:79154f
+u9-4 repertoire 4 text1:5feceb play1:14dfc2 play1:e857d2 play1:e2ed3c check2:5feceb text3:5feceb play3:e4faa9
+u9-5 ausdruck 4 text1:5feceb play1:df1c36 play1:6838be play2:121480 play3:55405b text3:5feceb
+noten-5 noten 5 text1:5feceb drill-notes1:094899 play1:f26bca play2:c761af quiz2:a50c12 play3:8bffbe
+u9-6 haende 5 text1:5feceb play1:caad6d play1:247177 play2:7fc99a play3:c025ac drill-notes3:28a5bb
+tonleitern-5 tonleitern 5 text1:5feceb play1:6d6886 play1:10baa1 play2:dc78aa quiz2:a50c12 play3:f9355c
+u9-7 repertoire 5 text1:5feceb play1:2b6fe9 play1:5180ff play2:e78e29 play3:2820aa play3:49903e quiz2:434026
+u10-1 technik 5 text1:5feceb play1:7de566 play1:0fab63 play2:18e61a play2:56aa50 play3:46e2f1
+u10-2 ausdruck 4 text1:5feceb play1:428ff9 play1:0dae1e play1:0b32eb play2:f5e580 text3:5feceb
+u10-3 ausdruck 5 text1:5feceb play1:8597f7 play1:ee40fe play2:9c9667 text3:5feceb play3:8bb126
+u10-4 blatt 5 text1:5feceb play1:09d5ac quiz1:e61b9f play2:e83b63 text3:5feceb play3:41804e
+u10-5 ausdruck 5 text1:5feceb play1:00c7bb play1:57942e play2:498f6d play3:fa47e6 check3:5feceb
+u10-6 repertoire 5 text1:5feceb play1:a92c73 play1:b37f82 check1:5feceb text2:5feceb play3:ff5400

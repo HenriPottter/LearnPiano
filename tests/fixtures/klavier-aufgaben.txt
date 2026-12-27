@@ -1,0 +1,144 @@
+noten 1 übt noten.1.tief,noten.1.beide,noten.1.hoch,noten.1.tief drill-notes1:c906bd drill-notes1:fc64bb drill-notes1:df86ad drill-notes1:c906bd
+noten 1 prüft hoch=drill-notes1:ac2bc1 tief=drill-notes1:f26b41
+noten 2 übt noten.2.tief,noten.2.beide,noten.1.beide,noten.2.hoch drill-notes1:4ff239 drill-notes1:b5a7b0 drill-notes1:fc64bb drill-notes1:3caaca
+noten 2 prüft hoch=drill-notes1:8853ab tief=drill-notes1:c51f6d
+noten 3 übt noten.3.tief,noten.3.beide,noten.2.beide,noten.3.hoch drill-notes1:b7ae9d drill-notes1:114d9b drill-notes1:b5a7b0 drill-notes1:09edf5
+noten 3 prüft hoch=drill-notes1:95a1f1 tief=drill-notes1:8e54d7
+noten 4 übt noten.4.tief,noten.4.griffe,noten.3.beide,noten.4.hoch drill-notes1:9b0df6 play1:9360f3 drill-notes1:114d9b drill-notes1:4e0eda
+noten 4 prüft hoch=drill-notes1:54ab49 tief=drill-notes1:c607c8 griffe=play1:88a1f8
+noten 5 übt noten.5.tief,noten.5.tonart,noten.4.griffe drill-notes1:9b0df6 play1:9b2157 play1:0c98fa
+noten 5 prüft hoch=drill-notes1:abf5b4 tief=drill-notes1:c607c8 tonart=play1:ede1d0
+noten 6 übt noten.3.hoch,noten.4.griffe,noten.3.tief,noten.4.tief drill-notes1:09edf5 play1:9360f3 drill-notes1:b7ae9d drill-notes1:9b0df6
+noten 6 prüft hoch=drill-notes1:abf5b4 tief=drill-notes1:c607c8 tonart=play1:96c199
+blatt 1 übt blatt.1.wechsel,blatt.1.mehr,blatt.1.zeile,blatt.1.wechsel play1:ec14d6 play1:518262 play1:c1d58a play1:000937
+blatt 1 prüft zeile=play1:3af89c wechsel=play1:c6b6f8
+blatt 2 übt blatt.2.wechsel,blatt.2.mehr,blatt.1.mehr,blatt.2.zeile play1:a7e91b play1:5cb38d play1:8448c2 play1:13ca90
+blatt 2 prüft zeile=play1:00b356 mehr=play1:58a26a
+blatt 3 übt blatt.3.mehr,blatt.3.zeile,blatt.2.wechsel,blatt.3.mehr play1:2b9953 play1:82daad play1:8448c2 play1:842df6
+blatt 3 prüft zeile=play1:ffba4d mehr=play1:a9ff89
+blatt 4 übt blatt.4.mehr,blatt.4.zeile,blatt.3.mehr,blatt.4.mehr play1:041c38 play1:88f2cd play1:63e9e8 play1:0df239
+blatt 4 prüft zeile=play1:38d702 mehr=play1:4f8b6a
+blatt 5 übt blatt.5.mehr,blatt.5.zeile,blatt.4.mehr,blatt.5.mehr play1:e485ae play1:052903 play1:56004f play1:d14781
+blatt 5 prüft zeile=play1:20bf24 mehr=play1:93d0a7
+blatt 6 übt blatt.4.mehr,blatt.4.zeile,blatt.3.mehr,blatt.3.zeile play1:041c38 play1:88f2cd play1:63e9e8 play1:842df6
+blatt 6 prüft zeile=play1:524be0 mehr=play1:e67ecb
+rhythmus 1 übt rhythmus.1.drei,rhythmus.1.pausen,rhythmus.1.vier drill-rhythm1:d01078 drill-rhythm1:870ef2 drill-rhythm1:d9a703
+rhythmus 1 prüft vier=drill-rhythm1:f17284 drei=drill-rhythm1:2451f6
+rhythmus 2 übt rhythmus.2.punktiert,rhythmus.2.walzer,rhythmus.1.pausen drill-rhythm1:5a481b drill-rhythm1:2fb303 drill-rhythm1:1f9e34
+rhythmus 2 prüft achtel=drill-rhythm1:34618c punktiert=drill-rhythm1:088feb
+rhythmus 3 übt rhythmus.3.punktiert,rhythmus.3.wellen,rhythmus.2.punktiert drill-rhythm1:9e50b9 drill-rhythm1:f01039 drill-rhythm1:04bff3
+rhythmus 3 prüft wellen=drill-rhythm1:45526b punktiert=drill-rhythm1:140681
+rhythmus 4 übt rhythmus.4.ragtime,rhythmus.4.synkopen,rhythmus.3.punktiert drill-rhythm1:6fb3f7 drill-rhythm1:681082 drill-rhythm1:6c1449
+rhythmus 4 prüft synkopen=drill-rhythm1:da2465 ragtime=drill-rhythm1:6df0f1
+rhythmus 5 übt rhythmus.5.sechzehntel,rhythmus.5.gemischt,rhythmus.4.ragtime drill-rhythm1:05df1a drill-rhythm1:9fdb54 drill-rhythm1:66e1c1
+rhythmus 5 prüft teilung=drill-rhythm1:1b857e sechzehntel=drill-rhythm1:c13769
+rhythmus 6 übt rhythmus.4.ragtime,rhythmus.4.synkopen,rhythmus.3.wellen drill-rhythm1:6fb3f7 drill-rhythm1:681082 drill-rhythm1:e82420
+rhythmus 6 prüft teilung=drill-rhythm1:837cad sechzehntel=drill-rhythm1:e27759
+gehoer 1 übt gehoer.1.schritt,gehoer.1.richtung,gehoer.1.schritt,gehoer.1.richtung drill-ear1:b7e645 drill-ear1:489c3f drill-ear1:b7e645 drill-ear1:489c3f
+gehoer 1 prüft richtung=drill-ear1:18df2e schritt=drill-ear1:220d10
+gehoer 2 übt gehoer.2.schritt,gehoer.2.intervall,gehoer.1.schritt,gehoer.2.schritt drill-ear1:b7e645 drill-ear1:c0a401 drill-ear1:b7e645 drill-ear1:b7e645
+gehoer 2 prüft intervall=drill-ear1:6a04d2 schritt=drill-ear1:f5d647
+gehoer 3 übt gehoer.3.intervall,gehoer.3.dur,gehoer.2.schritt,gehoer.3.intervall drill-ear1:c0a401 drill-ear1:5a7686 drill-ear1:b7e645 drill-ear1:c0a401
+gehoer 3 prüft dur=drill-ear1:bdbab9 intervall=drill-ear1:669c0b
+gehoer 4 übt gehoer.4.dur,gehoer.4.stufe,gehoer.3.intervall,gehoer.4.dur drill-ear1:5a7686 drill-ear1:0572d1 drill-ear1:c0a401 drill-ear1:5a7686
+gehoer 4 prüft stufe=drill-ear1:cc6cbd dur=drill-ear1:967f86
+gehoer 5 übt gehoer.5.stufe,gehoer.5.septime,gehoer.4.dur,gehoer.5.stufe drill-ear1:0572d1 drill-ear1:452b0a drill-ear1:5a7686 drill-ear1:0572d1
+gehoer 5 prüft septime=drill-ear1:e7bede stufe=drill-ear1:1edc32
+gehoer 6 übt gehoer.4.dur,gehoer.4.stufe,gehoer.3.intervall,gehoer.3.dur drill-ear1:5a7686 drill-ear1:0572d1 drill-ear1:c0a401 drill-ear1:5a7686
+gehoer 6 prüft septime=drill-ear1:e7bede stufe=drill-ear1:1edc32
+technik 1 übt technik.1.links,technik.1.beide,technik.1.rechts,technik.1.links play1:fdf19e play1:4d41fa play1:27a9fa play1:0795db
+technik 1 prüft rechts=play1:913a84 links=play1:3f5b15
+technik 2 übt technik.2.links,technik.2.beide,technik.1.beide,technik.2.rechts play1:c2cfc3 play1:699917 play1:2a79e3 play1:662ea1
+technik 2 prüft rechts=play1:b081ca links=play1:69e253
+technik 3 übt technik.3.links,technik.3.beide,technik.2.beide,technik.3.rechts play1:119e14 play1:699917 play1:cd3e78 play1:c14d28
+technik 3 prüft rechts=play1:fef293 links=play1:e5bdc8
+technik 4 übt technik.4.links,technik.4.beide,technik.3.beide,technik.4.rechts play1:45d3c7 play1:63ed58 play1:cd3e78 play1:a92e14
+technik 4 prüft rechts=play1:b6d2e5 links=play1:86b8b5
+technik 5 übt technik.5.links,technik.5.beide,technik.4.beide,technik.5.rechts play1:6defe8 play1:1c4526 play1:bdc9f1 play1:420be2
+technik 5 prüft rechts=play1:1a0d63 links=play1:87eb3e
+technik 6 übt technik.3.rechts,technik.4.beide,technik.3.links,technik.4.links play1:df6609 play1:63ed58 play1:a9d249 play1:423b06
+technik 6 prüft rechts=play1:b89677 links=play1:0b636c
+tonleitern 1 übt tonleitern.1.c,tonleitern.1.c-klang,tonleitern.1.c-gegen,tonleitern.1.links play1:1f7e5f play1:353d69 play1:1bb784 play1:cd1832
+tonleitern 1 prüft c=play1:1f7e5f c-gegen=play1:1bb784 c-klang=play1:353d69
+tonleitern 2 übt tonleitern.2.f,tonleitern.2.g-klang,tonleitern.1.c-klang,tonleitern.2.f-klang play1:c11393 play1:2d8e42 play1:353d69 play1:6b104f
+tonleitern 2 prüft g=play1:8eb502 f=play1:c11393 f-klang=play1:6b104f
+tonleitern 3 übt tonleitern.3.d,tonleitern.3.a-klang,tonleitern.2.f-klang,tonleitern.3.d-klang play1:448f2e play1:481870 play1:6b104f play1:329cdc
+tonleitern 3 prüft a=play1:4e8168 d=play1:df778a a-klang=play1:481870
+tonleitern 4 übt tonleitern.4.be,tonleitern.4.kreuz-klang,tonleitern.3.d-klang,tonleitern.4.be-klang play1:9405c7 play1:559164 play1:329cdc play1:06409e
+tonleitern 4 prüft kreuz=play1:d64b90 be=play1:9405c7 kreuz-klang=play1:dee334
+tonleitern 5 übt tonleitern.5.be,tonleitern.5.kreuz-klang,tonleitern.4.be-klang,tonleitern.5.be-klang play1:5b72f9 play1:8333a1 play1:06409e play1:c48517
+tonleitern 5 prüft kreuz=play1:924afc be=play1:777b9c be-klang=play1:a4753b
+tonleitern 6 übt tonleitern.4.kreuz,tonleitern.4.be,tonleitern.3.a-klang,tonleitern.3.d play1:d64b90 play1:9405c7 play1:481870 play1:448f2e
+tonleitern 6 prüft kreuz=play1:25aecd be=play1:7310cf be-klang=play1:d5bee2
+haende 1 übt haende.1.zusammen,haende.1.stück,haende.1.wechsel play1:1e1c4c play1:005155 play1:cd3e6c
+haende 1 prüft zusammen=play1:c7366c stück=play1:0388b7
+haende 2 übt haende.2.spiegel,haende.2.stück,haende.1.stück play1:e725d8 play1:b1e281 play1:005155
+haende 2 prüft parallel=play1:bd7415 spiegel=play1:e838e5 stück=play1:557619
+haende 3 übt haende.3.stück,haende.3.bewegt,haende.2.spiegel play1:ce432f play1:7a2fca play1:646a44
+haende 3 prüft bewegt=play1:1f4d57 stück=play1:a2d17f
+haende 4 übt haende.4.stück,haende.4.bass,haende.3.stück play1:5fcec9 play1:7c9501 play1:ce432f
+haende 4 prüft bass=play1:6e0a08 stück=play1:e44723
+haende 5 übt haende.5.stück,haende.5.kanon,haende.4.stück play1:0d887f play1:c056f1 play1:5fcec9
+haende 5 prüft kanon=play1:f09564 stück=play1:f8d375
+haende 6 übt haende.4.stück,haende.4.bass,haende.3.stück play1:5fcec9 play1:7c9501 play1:ce432f
+haende 6 prüft kanon=play1:554c78 stück=play1:e6775c
+akkorde 1 übt akkorde.1.folge,akkorde.1.griffe,akkorde.1.folge play1:480b4a drill-chords1:6a3e03 play1:480b4a
+akkorde 1 prüft griffe=drill-chords1:812407 folge=play1:76ae5e
+akkorde 2 übt akkorde.2.sept,akkorde.2.folge,akkorde.1.folge drill-chords1:8b37a2 play1:49b52c play1:480b4a
+akkorde 2 prüft griffe=drill-chords1:cc0350 folge=play1:dd35ea
+akkorde 3 übt akkorde.3.sept,akkorde.3.folge,akkorde.2.folge drill-chords1:6d87e5 play1:f2dd88 play1:49b52c
+akkorde 3 prüft griffe=drill-chords1:da1516 folge=play1:5b3c70
+akkorde 4 übt akkorde.4.folge,akkorde.4.griffe,akkorde.3.sept play1:be5c7d drill-chords1:eeec3d drill-chords1:6d87e5
+akkorde 4 prüft griffe=drill-chords1:44396a folge=play1:7aab99
+akkorde 5 übt akkorde.5.folge,akkorde.5.griffe,akkorde.4.folge play1:da4aa6 drill-chords1:5c3cb3 play1:be5c7d
+akkorde 5 prüft griffe=drill-chords1:aa86ef folge=play1:b9f389
+akkorde 6 übt akkorde.3.griffe,akkorde.4.folge,akkorde.3.sept drill-chords1:75b8d4 play1:be5c7d drill-chords1:6d87e5
+akkorde 6 prüft griffe=drill-chords1:aa86ef folge=play1:f55153
+begleiten 1 übt begleiten.1.wellen,begleiten.1.walzer,begleiten.1.wellen play1:ef2814 play1:f80979 play1:38260f
+begleiten 1 prüft walzer=play1:f80979 wellen=play1:d73ac0
+begleiten 2 übt begleiten.2.walzer,begleiten.2.wellen,begleiten.1.wellen play1:48947e play1:caa0f7 play1:38260f
+begleiten 2 prüft symbole=play1:062d6d walzer=play1:4e4482
+begleiten 3 übt begleiten.3.pop,begleiten.3.arpeggio,begleiten.2.walzer play1:8740dc play1:19c728 play1:48947e
+begleiten 3 prüft arpeggio=play1:19c728 pop=play1:27faa3
+begleiten 4 übt begleiten.4.ballade,begleiten.4.groove,begleiten.3.pop play1:c6c074 play1:c75422 play1:7a73eb
+begleiten 4 prüft groove=play1:c75422 ballade=play1:ffab88
+begleiten 5 übt begleiten.5.zart,begleiten.5.frei,begleiten.4.ballade play1:98b486 play1:b2e6c3 play1:c6c074
+begleiten 5 prüft frei=play1:b2e6c3 zart=play1:204168
+begleiten 6 übt begleiten.4.ballade,begleiten.4.groove,begleiten.3.pop play1:c6c074 play1:c75422 play1:7a73eb
+begleiten 6 prüft frei=play1:bf0f09 zart=play1:2a0a3c
+impro 1 übt impro.1.frei,impro.1.riff,impro.1.frei jam1:d42bf3 play1:7b3853 jam1:d42bf3
+impro 1 prüft riff=play1:55adcb frei=jam1:f4d1be frei=check1:5feceb
+impro 2 übt impro.2.frei,impro.2.riff,impro.1.frei jam1:f4d1be play1:3669b1 jam1:d42bf3
+impro 2 prüft riff=play1:2278b2 frei=jam1:524330 frei=check1:5feceb
+impro 3 übt impro.3.frei,impro.3.riff,impro.2.frei jam1:bd2689 play1:b90939 jam1:f4d1be
+impro 3 prüft riff=play1:b90939 frei=jam1:bd2689 frei=check1:5feceb
+impro 4 übt impro.4.bass,impro.4.frei,impro.3.frei play1:190c08 jam1:bd2689 jam1:bd2689
+impro 4 prüft riff=play1:66f1fd bass=play1:78221c frei=jam1:267fb3 frei=check1:5feceb
+impro 5 übt impro.5.riff,impro.5.frei,impro.4.frei play1:0ba98a jam1:0547f6 jam1:bd2689
+impro 5 prüft bass=play1:8a213a frei=jam1:267fb3 frei=check1:5feceb
+impro 6 übt impro.4.bass,impro.4.frei,impro.4.riff play1:190c08 jam1:bd2689 play1:c41af4
+impro 6 prüft bass=play1:f668e4 frei=jam1:72e637 frei=check1:5feceb
+ausdruck 1 übt ausdruck.1.bogen,ausdruck.1.anschlag,ausdruck.1.laut,ausdruck.1.bogen drill-dynamics1:e2854e play1:0fa85e check1:5feceb drill-dynamics1:154344 drill-dynamics1:e2854e
+ausdruck 1 prüft laut=drill-dynamics1:ef5127 bogen=drill-dynamics1:6460fe anschlag=play1:b49f0e anschlag=check1:5feceb
+ausdruck 2 übt ausdruck.2.pedalwissen,ausdruck.2.bogen,ausdruck.1.anschlag,ausdruck.2.pedal quiz1:018695 drill-dynamics1:e2854e play1:0fa85e check1:5feceb play1:f84828 check1:5feceb
+ausdruck 2 prüft pedal=play1:043d53 pedal=check1:5feceb pedalwissen=quiz1:dfd8ec bogen=drill-dynamics1:6460fe
+ausdruck 3 übt ausdruck.3.stufen,ausdruck.3.bogen,ausdruck.2.bogen,ausdruck.3.charakter drill-dynamics1:a7a55e drill-dynamics1:e2854e drill-dynamics1:e2854e play1:dc57db check1:5feceb
+ausdruck 3 prüft charakter=play1:dc57db charakter=check1:5feceb stufen=drill-dynamics1:55eeda
+ausdruck 4 übt ausdruck.4.tanz,ausdruck.4.stufen,ausdruck.3.stufen play1:0dae1e check1:5feceb drill-dynamics1:a7a55e drill-dynamics1:a7a55e
+ausdruck 4 prüft klang=play1:6838be klang=check1:5feceb pedalwissen=quiz1:55e961 stufen=drill-dynamics1:55eeda
+ausdruck 5 übt ausdruck.5.leise,ausdruck.5.stufen,ausdruck.4.pedalwissen,ausdruck.5.sprung play1:af18a0 check1:5feceb drill-dynamics1:a7a55e quiz1:db89c8 play1:94bb24 check1:5feceb
+ausdruck 5 prüft leise=play1:af18a0 leise=check1:5feceb stufen=drill-dynamics1:55eeda
+ausdruck 6 übt ausdruck.4.tanz,ausdruck.4.pedalwissen,ausdruck.5.leise play1:0dae1e check1:5feceb quiz1:8a7b32 play1:af18a0 check1:5feceb
+ausdruck 6 prüft leise=play1:5fce04 leise=check1:5feceb stufen=drill-dynamics1:55eeda
+repertoire 1 übt  
+repertoire 1 prüft neu=pick1:5804ac alt=pick1:5804ac
+repertoire 2 übt  
+repertoire 2 prüft neu=pick1:05ecef alt=pick1:5804ac
+repertoire 3 übt  
+repertoire 3 prüft neu=pick1:42e79e alt=pick1:debece
+repertoire 4 übt  
+repertoire 4 prüft neu=pick1:0ff305 alt=pick1:d0025a
+repertoire 5 übt  
+repertoire 5 prüft neu=pick1:1d1dd5 alt=pick1:3e2d61
+repertoire 6 übt  
+repertoire 6 prüft neu=pick1:c8ac11 alt=pick1:3e2d61

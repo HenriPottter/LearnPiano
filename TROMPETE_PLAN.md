@@ -236,9 +236,28 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 
 | Meilenstein | Stand | Probleme | Entscheidungen |
 |---|---|---|---|
-| M1 | offen | | |
+| M1 | fertig, 27.12.2026, kein App-Code geändert | siehe unten | siehe unten |
 | M2 | offen | | |
 | M3 | offen | | |
 | M4 | offen | | |
 | M5 | offen | | |
 | M6 | offen | | |
+
+### M1: Klavierteil absichern
+
+**Stand**
+- Ausgangswert vor der ersten Änderung: 228 Rechentests, Typprüfung, Bau und 51 Browsertests bestanden.
+- `tests/klavier.test.ts` hält in 11 Tests fest: Töne aller 45 Stücke, Schritte aller 81 Themen, Übungen und Tests aller Stufen, Lektionspläne, Umrechnung aus `v1` und `v2`, Gutschrift, Kreise, Bewertung beim Üben und im Tempo, Tonerkennung.
+- `tests/fixtures/` enthält zwei feste Beispielstände (`stand-v1.json`, `stand-v2.json`) und die Vergleichsdateien `klavier-*.txt`.
+- `e2e/bilder.mjs` nimmt 168 Bilder auf (21 Ansichten, 4 Größen, hell und dunkel) und vergleicht sie mit einem früheren Lauf.
+- Gegenprobe in einer Kopie: 9 eingebaute Fehler fallen alle auf, ohne Fehler bleibt alles grün. Auch der Bildvergleich meldet eingebaute Abweichungen.
+
+**Probleme**
+- Der erste Testspieler setzte bei Stücken mit Auftakt falsch ein. Korrigiert, sauberes Spiel ergibt überall 3 Sterne.
+- Eine geänderte Obergrenze der Kreise fiel zuerst nicht auf. Dafür gibt es jetzt einen eigenen Test.
+- Die Tonerkennung ist hier nur mit künstlichen Klaviertönen festgehalten. Echte Aufnahmen prüfen die Browsertests mit „Mikrofon“ im Namen.
+
+**Entscheidungen**
+- Die Vergleichsdateien nur mit `-u` erneuern, wenn sich am Klavier absichtlich etwas ändert.
+- Bilder liegen nicht im Projekt. Der alte Stand lässt sich aus dem Commit von M1 jederzeit neu aufnehmen.
+- `e2e/bilder.mjs` stand nicht im Plan. Es kam dazu, weil sich die Bilder sonst nur von Hand vergleichen ließen.

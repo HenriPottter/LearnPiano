@@ -1,0 +1,899 @@
+{
+ "version": 2,
+ "onboarded": true,
+ "settings": {
+  "names": "de",
+  "theme": "light",
+  "useMic": true,
+  "headphones": false,
+  "micFrom": "builtin",
+  "a4": 442,
+  "gate": -60,
+  "strict": "genau",
+  "volume": 0.8,
+  "clickVolume": 0.35,
+  "effects": true,
+  "noteNames": "auto",
+  "fingers": false,
+  "keyHints": true,
+  "zoom": 1,
+  "layout": "page",
+  "goalMinutes": 45
+ },
+ "topics": {
+  "u1-1": {
+   "done": 1790866800000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u1-2": {
+   "done": 1791039600000,
+   "depth": 2,
+   "stars": 3
+  },
+  "gehoer-1": {
+   "done": 1791126000000,
+   "depth": 2,
+   "stars": 3
+  },
+  "u1-3": {
+   "done": 1791039600000,
+   "depth": 3,
+   "stars": 1
+  },
+  "u1-4": {
+   "done": 1791126000000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u1-5": {
+   "done": 1791212400000,
+   "depth": 2,
+   "stars": 3
+  },
+  "u2-2": {
+   "done": 1791385200000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u2-1": {
+   "done": 1791385200000,
+   "depth": 3,
+   "stars": 2
+  },
+  "u2-3": {
+   "done": 1791471600000,
+   "depth": 2,
+   "stars": 3
+  },
+  "u2-4": {
+   "done": 1791558000000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u2-5": {
+   "done": 1791730800000,
+   "depth": 2,
+   "stars": 2
+  },
+  "blatt-1": {
+   "done": 1791730800000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u3-1": {
+   "done": 1791817200000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u3-2": {
+   "done": 1791903600000,
+   "depth": 2,
+   "stars": 2
+  },
+  "repertoire-2": {
+   "done": 1792076400000,
+   "depth": 2,
+   "stars": 3
+  },
+  "technik-2": {
+   "done": 1792076400000,
+   "depth": 3,
+   "stars": 1
+  },
+  "u3-3": {
+   "done": 1792162800000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u3-4": {
+   "done": 1792249200000,
+   "depth": 2,
+   "stars": 3
+  },
+  "u3-5": {
+   "done": 1792422000000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u3-6": {
+   "done": 1792422000000,
+   "depth": 3,
+   "stars": 2
+  },
+  "u4-1": {
+   "done": 1792508400000,
+   "depth": 2,
+   "stars": 3
+  },
+  "blatt-2": {
+   "done": 1792594800000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u5-1": {
+   "done": 1792767600000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u5-2": {
+   "done": 1792767600000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u5-3": {
+   "done": 1792854000000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u5-4": {
+   "done": 1792940400000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u5-6": {
+   "done": 1793113200000,
+   "depth": 2,
+   "stars": 3
+  },
+  "u6-4": {
+   "done": 1793113200000,
+   "depth": 3,
+   "stars": 1
+  },
+  "u4-2": {
+   "done": 1793199600000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u4-3": {
+   "done": 1793286000000,
+   "depth": 2,
+   "stars": 3
+  },
+  "technik-3": {
+   "done": 1793458800000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u4-4": {
+   "done": 1793458800000,
+   "depth": 3,
+   "stars": 2
+  },
+  "u4-5": {
+   "done": 1793545200000,
+   "depth": 2,
+   "stars": 3
+  },
+  "impro-1": {
+   "done": 1793631600000,
+   "depth": 2,
+   "stars": 1
+  },
+  "u6-2": {
+   "done": 1793804400000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u9-1": {
+   "done": 1793804400000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u6-1": {
+   "done": 1794150000000,
+   "depth": 2,
+   "stars": 3
+  },
+  "u6-5": {
+   "done": 1794150000000,
+   "depth": 3,
+   "stars": 1
+  },
+  "u5-5": {
+   "done": 1794322800000,
+   "depth": 2,
+   "stars": 3
+  },
+  "impro-2": {
+   "done": 1794495600000,
+   "depth": 2,
+   "stars": 1
+  },
+  "noten-3": {
+   "done": 1794495600000,
+   "depth": 3,
+   "stars": 2
+  }
+ },
+ "skills": {
+  "noten": {
+   "level": 2,
+   "points": 37.449000000000005,
+   "last": 1794495600000,
+   "tries": 0
+  },
+  "blatt": {
+   "level": 1,
+   "points": 77.922,
+   "last": 1794668400000,
+   "tries": 0
+  },
+  "rhythmus": {
+   "level": 1,
+   "points": 89.6016,
+   "last": 1794668400000,
+   "tries": 1,
+   "weak": [
+    "hoch"
+   ]
+  },
+  "gehoer": {
+   "level": 1,
+   "points": 79.911,
+   "last": 1794495600000,
+   "tries": 0
+  },
+  "technik": {
+   "level": 3,
+   "points": 84.10500000000002,
+   "last": 1794668400000,
+   "tries": 0
+  },
+  "tonleitern": {
+   "level": 2,
+   "points": 78.336,
+   "last": 1794582000000,
+   "tries": 0
+  },
+  "haende": {
+   "level": 2,
+   "points": 34.20989999999999,
+   "last": 1794668400000,
+   "tries": 0
+  },
+  "akkorde": {
+   "level": 1,
+   "points": 94.0008,
+   "last": 1794668400000,
+   "tries": 1,
+   "weak": [
+    "hoch"
+   ]
+  },
+  "begleiten": {
+   "level": 1,
+   "points": 0,
+   "last": 1793890800000,
+   "tries": 0
+  },
+  "impro": {
+   "level": 1,
+   "points": 33.813,
+   "last": 1794495600000,
+   "tries": 0
+  },
+  "ausdruck": {
+   "level": 1,
+   "points": 58.687200000000004,
+   "last": 1794582000000,
+   "tries": 0
+  },
+  "repertoire": {
+   "level": 3,
+   "points": 90,
+   "last": 1794668400000,
+   "tries": 0
+  }
+ },
+ "focus": "akkorde",
+ "converted": false,
+ "pieces": {
+  "haenschen": {
+   "stars": 3,
+   "accuracy": 81,
+   "tempo": 100,
+   "plays": 6,
+   "last": 1794409200000,
+   "due": "2026-11-21",
+   "interval": 9
+  },
+  "entchen": {
+   "stars": 3,
+   "accuracy": 83,
+   "tempo": 81,
+   "plays": 7,
+   "last": 1794582000000,
+   "due": "2026-11-23",
+   "interval": 9
+  },
+  "ode-rh": {
+   "stars": 3,
+   "accuracy": 82,
+   "tempo": 80,
+   "plays": 5,
+   "last": 1794495600000,
+   "due": "2026-11-22",
+   "interval": 9
+  },
+  "winter-ade": {
+   "stars": 3,
+   "accuracy": 95,
+   "tempo": 94,
+   "plays": 4,
+   "last": 1793890800000,
+   "due": "2026-11-15",
+   "interval": 9
+  },
+  "haenschen-2": {
+   "stars": 3,
+   "accuracy": 84,
+   "tempo": 82,
+   "plays": 6,
+   "last": 1794668400000,
+   "due": "2026-11-24",
+   "interval": 9
+  },
+  "bruder-jakob": {
+   "stars": 3,
+   "accuracy": 98,
+   "tempo": 97,
+   "plays": 4,
+   "last": 1794150000000,
+   "due": "2026-11-18",
+   "interval": 9
+  },
+  "ode": {
+   "stars": 3,
+   "accuracy": 97,
+   "tempo": 96,
+   "plays": 4,
+   "last": 1794063600000,
+   "due": "2026-11-17",
+   "interval": 9
+  },
+  "jingle": {
+   "stars": 3,
+   "accuracy": 80,
+   "tempo": 99,
+   "plays": 4,
+   "last": 1794322800000,
+   "due": "2026-11-20",
+   "interval": 9
+  },
+  "saints": {
+   "stars": 3,
+   "accuracy": 96,
+   "tempo": 95,
+   "plays": 3,
+   "last": 1793977200000,
+   "due": "2026-11-16",
+   "interval": 9
+  },
+  "largo": {
+   "stars": 3,
+   "accuracy": 99,
+   "tempo": 98,
+   "plays": 2,
+   "last": 1794236400000,
+   "due": "2026-11-19",
+   "interval": 9
+  }
+ },
+ "noteStats": {
+  "treble60": {
+   "ok": 41,
+   "bad": 2,
+   "streak": 12
+  },
+  "treble67": {
+   "ok": 30,
+   "bad": 6,
+   "streak": 1
+  },
+  "bass48": {
+   "ok": 12,
+   "bad": 9,
+   "streak": 0
+  }
+ },
+ "sessions": [
+  {
+   "at": 1790866800000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 90
+  },
+  {
+   "at": 1790953200000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 91
+  },
+  {
+   "at": 1791039600000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 92
+  },
+  {
+   "at": 1791126000000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 93
+  },
+  {
+   "at": 1791212400000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 94
+  },
+  {
+   "at": 1791298800000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 95
+  },
+  {
+   "at": 1791385200000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 96
+  },
+  {
+   "at": 1791471600000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 97
+  },
+  {
+   "at": 1791558000000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 98
+  },
+  {
+   "at": 1791644400000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 99
+  },
+  {
+   "at": 1791730800000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 100
+  },
+  {
+   "at": 1791817200000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 101
+  },
+  {
+   "at": 1791903600000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 102
+  },
+  {
+   "at": 1791990000000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 103
+  },
+  {
+   "at": 1792076400000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 104
+  },
+  {
+   "at": 1792162800000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 105
+  },
+  {
+   "at": 1792249200000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 106
+  },
+  {
+   "at": 1792335600000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 107
+  },
+  {
+   "at": 1792422000000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 108
+  },
+  {
+   "at": 1792508400000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 109
+  },
+  {
+   "at": 1792594800000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 110
+  },
+  {
+   "at": 1792681200000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 111
+  },
+  {
+   "at": 1792767600000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 112
+  },
+  {
+   "at": 1792854000000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 113
+  },
+  {
+   "at": 1792940400000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 114
+  },
+  {
+   "at": 1793026800000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 115
+  },
+  {
+   "at": 1793113200000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 116
+  },
+  {
+   "at": 1793199600000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 117
+  },
+  {
+   "at": 1793286000000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 118
+  },
+  {
+   "at": 1793372400000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 119
+  },
+  {
+   "at": 1793458800000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 120
+  },
+  {
+   "at": 1793545200000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 121
+  },
+  {
+   "at": 1793631600000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 122
+  },
+  {
+   "at": 1793718000000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 123
+  },
+  {
+   "at": 1793804400000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 124
+  },
+  {
+   "at": 1793890800000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 125
+  },
+  {
+   "at": 1793977200000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 126
+  },
+  {
+   "at": 1794063600000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 127
+  },
+  {
+   "at": 1794150000000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 128
+  },
+  {
+   "at": 1794236400000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 129
+  },
+  {
+   "at": 1794322800000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 130
+  },
+  {
+   "at": 1794409200000,
+   "mode": "express",
+   "seconds": 810,
+   "xp": 131
+  },
+  {
+   "at": 1794495600000,
+   "mode": "deep",
+   "seconds": 2700,
+   "xp": 132
+  },
+  {
+   "at": 1794582000000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 133
+  },
+  {
+   "at": 1794668400000,
+   "mode": "standard",
+   "seconds": 1620,
+   "xp": 134
+  }
+ ],
+ "xp": 5040,
+ "badges": {
+  "first": 1790866800000,
+  "streak3": 1791039600000
+ },
+ "streak": {
+  "count": 45,
+  "best": 45,
+  "last": "2026-11-14",
+  "shields": 1
+ },
+ "quests": {
+  "day": "2026-11-14",
+  "list": [
+   {
+    "id": "notes",
+    "have": 20,
+    "need": 20,
+    "claimed": true
+   }
+  ]
+ },
+ "highscores": {
+  "ear": 7,
+  "rhythm": 88,
+  "notes": 24
+ },
+ "activity": {
+  "2026-10-01": 1620,
+  "2026-10-02": 810,
+  "2026-10-03": 2700,
+  "2026-10-04": 1620,
+  "2026-10-05": 1620,
+  "2026-10-06": 810,
+  "2026-10-07": 2700,
+  "2026-10-08": 1620,
+  "2026-10-09": 1620,
+  "2026-10-10": 810,
+  "2026-10-11": 2700,
+  "2026-10-12": 1620,
+  "2026-10-13": 1620,
+  "2026-10-14": 810,
+  "2026-10-15": 2700,
+  "2026-10-16": 1620,
+  "2026-10-17": 1620,
+  "2026-10-18": 810,
+  "2026-10-19": 2700,
+  "2026-10-20": 1620,
+  "2026-10-21": 1620,
+  "2026-10-22": 810,
+  "2026-10-23": 2700,
+  "2026-10-24": 1620,
+  "2026-10-25": 1620,
+  "2026-10-26": 810,
+  "2026-10-27": 2700,
+  "2026-10-28": 1620,
+  "2026-10-29": 1620,
+  "2026-10-30": 810,
+  "2026-10-31": 2700,
+  "2026-11-01": 1620,
+  "2026-11-02": 1620,
+  "2026-11-03": 810,
+  "2026-11-04": 2700,
+  "2026-11-05": 1620,
+  "2026-11-06": 1620,
+  "2026-11-07": 810,
+  "2026-11-08": 2700,
+  "2026-11-09": 1620,
+  "2026-11-10": 1620,
+  "2026-11-11": 810,
+  "2026-11-12": 2700,
+  "2026-11-13": 1620,
+  "2026-11-14": 1620
+ },
+ "counters": {
+  "chords": 12,
+  "jams": 2,
+  "nights": 1
+ },
+ "running": {
+  "mode": "deep",
+  "startedAt": 1794754800000,
+  "seconds": 400,
+  "xpStart": 5040,
+  "index": 1,
+  "step": 2,
+  "blocks": [
+   {
+    "id": "0-warm",
+    "type": "train",
+    "skill": "tonleitern",
+    "level": 3,
+    "seed": 95,
+    "tasks": [
+     "tonleitern.3.a-klang",
+     "tonleitern.3.d",
+     "tonleitern.3.d-klang"
+    ],
+    "minutes": 6,
+    "title": "Aufwärmen",
+    "warm": true
+   },
+   {
+    "id": "1-train-akkorde",
+    "type": "train",
+    "skill": "akkorde",
+    "level": 2,
+    "seed": 45,
+    "tasks": [
+     "akkorde.2.griffe",
+     "akkorde.2.folge",
+     "akkorde.1.griffe",
+     "akkorde.2.sept"
+    ],
+    "minutes": 10,
+    "title": "Akkorde"
+   },
+   {
+    "id": "2-train-rhythmus",
+    "type": "train",
+    "skill": "rhythmus",
+    "level": 2,
+    "seed": 45,
+    "tasks": [
+     "rhythmus.2.achtel",
+     "rhythmus.2.walzer",
+     "rhythmus.1.drei"
+    ],
+    "minutes": 8,
+    "title": "Rhythmus"
+   },
+   {
+    "id": "3-train-impro",
+    "type": "train",
+    "skill": "impro",
+    "level": 2,
+    "seed": 45,
+    "tasks": [
+     "impro.2.frei",
+     "impro.2.riff"
+    ],
+    "minutes": 6,
+    "title": "Improvisieren"
+   },
+   {
+    "id": "4-train-ausdruck",
+    "type": "train",
+    "skill": "ausdruck",
+    "level": 2,
+    "seed": 45,
+    "tasks": [
+     "ausdruck.2.pedal",
+     "ausdruck.2.bogen",
+     "ausdruck.2.pedalwissen"
+    ],
+    "minutes": 6,
+    "title": "Ausdruck"
+   },
+   {
+    "id": "5-piece-winter-ade",
+    "type": "piece",
+    "skill": "repertoire",
+    "piece": "winter-ade",
+    "review": true,
+    "minutes": 9,
+    "title": "Wiederholung",
+    "also": "haende"
+   },
+   {
+    "id": "6-train-gehoer",
+    "type": "train",
+    "skill": "gehoer",
+    "level": 2,
+    "seed": 45,
+    "tasks": [
+     "gehoer.2.schritt",
+     "gehoer.2.intervall",
+     "gehoer.2.schritt"
+    ],
+    "minutes": 5,
+    "title": "Gehör"
+   }
+  ],
+  "mark": 400,
+  "part": {
+   "sum": 0,
+   "n": 0,
+   "done": 0,
+   "skipped": 0
+  },
+  "gain": {
+   "tonleitern": 13.666666666666666
+  },
+  "heard": {
+   "tonleitern": [
+    [
+     60,
+     "R"
+    ],
+    [
+     48,
+     "L"
+    ]
+   ]
+  }
+ }
+}

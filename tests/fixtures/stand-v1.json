@@ -1,0 +1,393 @@
+{
+ "version": 1,
+ "onboarded": true,
+ "skipped": [],
+ "xp": 2140,
+ "settings": {
+  "names": "en",
+  "theme": "dark",
+  "useMic": true,
+  "headphones": true,
+  "a4": 441.5,
+  "gate": -61,
+  "strict": "locker",
+  "volume": 0.6,
+  "clickVolume": 0.2,
+  "effects": false,
+  "zoom": 1.4,
+  "goalMinutes": 20
+ },
+ "lessons": {
+  "u1-1": {
+   "done": 1790866800000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u1-2": {
+   "done": 1790953200000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u1-3": {
+   "done": 1791039600000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u1-4": {
+   "done": 1791126000000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u1-5": {
+   "done": 1791212400000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u2-1": {
+   "done": 1791298800000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u2-2": {
+   "done": 1791385200000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u2-3": {
+   "done": 1791471600000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u2-4": {
+   "done": 1791558000000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u2-5": {
+   "done": 1791644400000,
+   "depth": 1,
+   "stars": 1,
+   "repeat": true
+  },
+  "u3-1": {
+   "done": 1791730800000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u3-2": {
+   "done": 1791817200000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u3-3": {
+   "done": 1791903600000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u3-4": {
+   "done": 1791990000000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u3-5": {
+   "done": 1792076400000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u3-6": {
+   "done": 1792162800000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u4-1": {
+   "done": 1792249200000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u4-2": {
+   "done": 1792335600000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u4-3": {
+   "done": 1792422000000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u4-4": {
+   "done": 1792508400000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u4-5": {
+   "done": 1792594800000,
+   "depth": 3,
+   "stars": 3
+  }
+ },
+ "sessions": [
+  {
+   "at": 1790866800000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 60
+  },
+  {
+   "at": 1790953200000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 61
+  },
+  {
+   "at": 1791039600000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 62
+  },
+  {
+   "at": 1791126000000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 63
+  },
+  {
+   "at": 1791212400000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 64
+  },
+  {
+   "at": 1791298800000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 65
+  },
+  {
+   "at": 1791385200000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 66
+  },
+  {
+   "at": 1791471600000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 67
+  },
+  {
+   "at": 1791558000000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 68
+  },
+  {
+   "at": 1791644400000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 69
+  },
+  {
+   "at": 1791730800000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 70
+  },
+  {
+   "at": 1791817200000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 71
+  },
+  {
+   "at": 1791903600000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 72
+  },
+  {
+   "at": 1791990000000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 73
+  },
+  {
+   "at": 1792076400000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 74
+  },
+  {
+   "at": 1792162800000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 75
+  },
+  {
+   "at": 1792249200000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 76
+  },
+  {
+   "at": 1792335600000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 77
+  },
+  {
+   "at": 1792422000000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 78
+  },
+  {
+   "at": 1792508400000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 79
+  },
+  {
+   "at": 1792594800000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 80
+  }
+ ],
+ "pieces": {
+  "haenschen": {
+   "stars": 3,
+   "accuracy": 98,
+   "tempo": 100,
+   "plays": 6,
+   "last": 1791644400000,
+   "due": "2026-11-04",
+   "interval": 12
+  },
+  "ode": {
+   "stars": 2,
+   "accuracy": 88,
+   "tempo": 85,
+   "plays": 3,
+   "last": 1792076400000,
+   "due": "2026-10-17",
+   "interval": 2
+  }
+ },
+ "noteStats": {
+  "treble60": {
+   "ok": 41,
+   "bad": 2,
+   "streak": 12
+  },
+  "treble67": {
+   "ok": 30,
+   "bad": 6,
+   "streak": 1
+  },
+  "bass48": {
+   "ok": 12,
+   "bad": 9,
+   "streak": 0
+  }
+ },
+ "badges": {
+  "first": 1790866800000,
+  "streak3": 1791039600000
+ },
+ "highscores": {
+  "ear": 7,
+  "rhythm": 88,
+  "notes": 24
+ },
+ "counters": {
+  "chords": 12,
+  "jams": 2,
+  "nights": 1
+ },
+ "streak": {
+  "count": 5,
+  "best": 11,
+  "last": "2026-10-21",
+  "shields": 2
+ },
+ "quests": {
+  "day": "2026-10-21",
+  "list": [
+   {
+    "id": "notes",
+    "have": 4,
+    "need": 20,
+    "claimed": false
+   }
+  ]
+ },
+ "activity": {
+  "2026-10-01": 840,
+  "2026-10-02": 1750,
+  "2026-10-03": 2900,
+  "2026-10-04": 840,
+  "2026-10-05": 1750,
+  "2026-10-06": 2900,
+  "2026-10-07": 840,
+  "2026-10-08": 1750,
+  "2026-10-09": 2900,
+  "2026-10-10": 840,
+  "2026-10-11": 1750,
+  "2026-10-12": 2900,
+  "2026-10-13": 840,
+  "2026-10-14": 1750,
+  "2026-10-15": 2900,
+  "2026-10-16": 840,
+  "2026-10-17": 1750,
+  "2026-10-18": 2900,
+  "2026-10-19": 840,
+  "2026-10-20": 1750,
+  "2026-10-21": 2900
+ },
+ "running": {
+  "mode": "standard",
+  "startedAt": 1792681200000,
+  "seconds": 620,
+  "xpStart": 2100,
+  "index": 1,
+  "step": 3,
+  "blocks": [
+   {
+    "id": "warmup",
+    "type": "warmup",
+    "unit": 4,
+    "seed": 21,
+    "n": 2,
+    "title": "Aufwärmen",
+    "minutes": 4
+   },
+   {
+    "id": "lesson-u4-6",
+    "type": "lesson",
+    "lesson": "u4-6",
+    "depths": [
+     1,
+     2
+    ],
+    "title": "Nach Akkordsymbolen spielen",
+    "minutes": 13
+   },
+   {
+    "id": "rhythm",
+    "type": "rhythm",
+    "unit": 4,
+    "seed": 21,
+    "title": "Rhythmus",
+    "minutes": 5
+   },
+   {
+    "id": "piece-ode",
+    "type": "piece",
+    "piece": "ode",
+    "review": true,
+    "title": "Wiederholung",
+    "minutes": 8
+   }
+  ]
+ }
+}

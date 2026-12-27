@@ -1,0 +1,54 @@
+noten neu offen true Schwierigkeit 1 aufgefüllt 90
+noten v1 offen true Schwierigkeit 5 aufgefüllt 90
+noten v2 offen true Schwierigkeit 5 aufgefüllt 100
+noten bestanden {"level":3,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":2,"points":37.449000000000005,"last":1795186800000,"tries":1,"weak":["b"]}
+blatt neu offen false Schwierigkeit 1 aufgefüllt 90
+blatt v1 offen true Schwierigkeit 3 aufgefüllt 90
+blatt v2 offen true Schwierigkeit 3 aufgefüllt 100
+blatt bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":75,"last":1795186800000,"tries":1,"weak":["b"]}
+rhythmus neu offen true Schwierigkeit 1 aufgefüllt 90
+rhythmus v1 offen true Schwierigkeit 5 aufgefüllt 90
+rhythmus v2 offen true Schwierigkeit 3 aufgefüllt 100
+rhythmus bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":75,"last":1795186800000,"tries":2,"weak":["b"]}
+gehoer neu offen true Schwierigkeit 1 aufgefüllt 90
+gehoer v1 offen true Schwierigkeit 5 aufgefüllt 90
+gehoer v2 offen true Schwierigkeit 3 aufgefüllt 100
+gehoer bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":75,"last":1795186800000,"tries":1,"weak":["b"]}
+technik neu offen true Schwierigkeit 1 aufgefüllt 90
+technik v1 offen true Schwierigkeit 3 aufgefüllt 90
+technik v2 offen true Schwierigkeit 7 aufgefüllt 100
+technik bestanden {"level":4,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":3,"points":75,"last":1795186800000,"tries":1,"weak":["b"]}
+tonleitern neu offen false Schwierigkeit 4 aufgefüllt 90
+tonleitern v1 offen true Schwierigkeit 4 aufgefüllt 90
+tonleitern v2 offen true Schwierigkeit 6 aufgefüllt 100
+tonleitern bestanden {"level":3,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":2,"points":75,"last":1795186800000,"tries":1,"weak":["b"]}
+haende neu offen false Schwierigkeit 1 aufgefüllt 90
+haende v1 offen true Schwierigkeit 5 aufgefüllt 90
+haende v2 offen true Schwierigkeit 5 aufgefüllt 100
+haende bestanden {"level":3,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":2,"points":34.20989999999999,"last":1795186800000,"tries":1,"weak":["b"]}
+akkorde neu offen false Schwierigkeit 3 aufgefüllt 90
+akkorde v1 offen true Schwierigkeit 6 aufgefüllt 90
+akkorde v2 offen true Schwierigkeit 4 aufgefüllt 100
+akkorde bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":75,"last":1795186800000,"tries":2,"weak":["b"]}
+begleiten neu offen false Schwierigkeit 3 aufgefüllt 90
+begleiten v1 offen true Schwierigkeit 4 aufgefüllt 90
+begleiten v2 offen false Schwierigkeit 4 aufgefüllt 90
+begleiten bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":0,"last":1795186800000,"tries":1,"weak":["b"]}
+impro neu offen false Schwierigkeit 3 aufgefüllt 90
+impro v1 offen true Schwierigkeit 3 aufgefüllt 90
+impro v2 offen true Schwierigkeit 5 aufgefüllt 100
+impro bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":33.813,"last":1795186800000,"tries":1,"weak":["b"]}
+ausdruck neu offen false Schwierigkeit 2 aufgefüllt 90
+ausdruck v1 offen true Schwierigkeit 4 aufgefüllt 90
+ausdruck v2 offen true Schwierigkeit 5 aufgefüllt 100
+ausdruck bestanden {"level":2,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":1,"points":58.687200000000004,"last":1795186800000,"tries":1,"weak":["b"]}
+repertoire neu offen true Schwierigkeit 1 aufgefüllt 90
+repertoire v1 offen true Schwierigkeit 3 aufgefüllt 90
+repertoire v2 offen false Schwierigkeit 6 aufgefüllt 90
+repertoire bestanden {"level":4,"points":0,"last":1795186800000,"tries":0} nicht bestanden {"level":3,"points":75,"last":1795186800000,"tries":1,"weak":["b"]}
+Stufe 1: 25.20 31.50 34.65
+Stufe 2: 18.72 23.40 25.74
+Stufe 3: 14.40 18.00 19.80
+Stufe 4: 10.80 13.50 14.85
+Stufe 5: 7.92 9.90 10.89
+Stufe 6: 7.20 9.00 9.90

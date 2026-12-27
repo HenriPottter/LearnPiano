@@ -1,0 +1,188 @@
+neu express 0
+  topic technik 11 u1-1 1
+  piece repertoire 4 entchen false -
+neu express 1
+  topic technik 11 u1-1 1
+  piece repertoire 4 entchen false -
+neu express 2
+  topic technik 11 u1-1 1
+  piece repertoire 4 entchen false -
+neu express 3
+  topic technik 11 u1-1 1
+  piece repertoire 4 entchen false -
+neu standard 0
+  topic technik 13 u1-1 12
+  topic noten 9 u1-2 1
+  piece repertoire 8 haenschen false -
+neu standard 1
+  topic technik 13 u1-1 12
+  topic noten 9 u1-2 1
+  piece repertoire 8 haenschen false -
+neu standard 2
+  topic technik 13 u1-1 12
+  topic noten 9 u1-2 1
+  piece repertoire 8 haenschen false -
+neu standard 3
+  topic technik 13 u1-1 12
+  topic noten 9 u1-2 1
+  piece repertoire 8 haenschen false -
+neu deep 0
+  topic technik 19 u1-1 123
+  topic noten 6 u1-2 1
+  topic gehoer 6 gehoer-1 1
+  piece repertoire 9 haenschen false -
+  topic rhythmus 10 u1-3 1
+neu deep 1
+  topic technik 19 u1-1 123
+  topic noten 6 u1-2 1
+  topic gehoer 6 gehoer-1 1
+  piece repertoire 9 haenschen false -
+  topic rhythmus 10 u1-3 1
+neu deep 2
+  topic technik 19 u1-1 123
+  topic noten 6 u1-2 1
+  topic gehoer 6 gehoer-1 1
+  piece repertoire 9 haenschen false -
+  topic rhythmus 10 u1-3 1
+neu deep 3
+  topic technik 19 u1-1 123
+  topic noten 6 u1-2 1
+  topic gehoer 6 gehoer-1 1
+  piece repertoire 9 haenschen false -
+  topic rhythmus 10 u1-3 1
+v1 express 0
+  train technik 3 2 technik.1.rechts
+  topic haende 8 u2-5 1
+  piece repertoire 4 ode true haende
+v1 express 1
+  train technik 3 2 technik.1.beide
+  topic haende 8 u2-5 1
+  piece repertoire 4 ode true haende
+v1 express 2
+  train technik 3 2 technik.1.beide
+  topic haende 8 u2-5 1
+  piece repertoire 4 ode true haende
+v1 express 3
+  train technik 3 2 technik.1.beide
+  topic haende 8 u2-5 1
+  piece repertoire 4 ode true haende
+v1 standard 0
+  train technik 4 2 technik.1.rechts,technik.1.beide
+  topic haende 13 u2-5 12
+  topic technik 6 u1-1 2
+  piece repertoire 7 ode true haende
+v1 standard 1
+  train technik 4 2 technik.1.beide,technik.1.rechts
+  topic haende 13 u2-5 12
+  topic technik 6 u1-1 2
+  piece repertoire 7 ode true haende
+v1 standard 2
+  train technik 4 2 technik.1.beide,technik.1.rechts
+  topic haende 13 u2-5 12
+  topic technik 6 u1-1 2
+  piece repertoire 7 ode true haende
+v1 standard 3
+  train technik 4 2 technik.1.beide,technik.1.rechts
+  topic haende 13 u2-5 12
+  topic technik 6 u1-1 2
+  piece repertoire 7 ode true haende
+v1 deep 0
+  train technik 6 2 technik.1.rechts,technik.1.beide,technik.1.links
+  topic haende 19 u2-5 123
+  train begleiten 6 2 begleiten.1.wellen,begleiten.1.walzer
+  topic technik 6 u1-1 2
+  piece repertoire 9 ode true haende
+  train ausdruck 4 2 ausdruck.1.bogen,ausdruck.1.anschlag
+v1 deep 1
+  train technik 6 2 technik.1.beide,technik.1.rechts,technik.1.links
+  topic haende 19 u2-5 123
+  train begleiten 6 2 begleiten.1.wellen,begleiten.1.walzer
+  topic technik 6 u1-1 2
+  piece repertoire 9 ode true haende
+  train ausdruck 4 2 ausdruck.1.bogen,ausdruck.1.anschlag
+v1 deep 2
+  train technik 6 2 technik.1.beide,technik.1.rechts,technik.1.links
+  topic haende 19 u2-5 123
+  train begleiten 6 2 begleiten.1.wellen,begleiten.1.walzer
+  topic technik 6 u1-1 2
+  piece repertoire 9 ode true haende
+  train ausdruck 4 2 ausdruck.1.bogen,ausdruck.1.anschlag
+v1 deep 3
+  train technik 6 2 technik.1.beide,technik.1.rechts,technik.1.links
+  topic haende 19 u2-5 123
+  train begleiten 6 2 begleiten.1.wellen,begleiten.1.walzer
+  topic technik 6 u1-1 2
+  piece repertoire 9 ode true haende
+  train ausdruck 4 2 ausdruck.1.bogen,ausdruck.1.anschlag
+v2 express 0
+  train technik 3 4 technik.4.rechts
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe
+  piece repertoire 4 winter-ade true haende
+v2 express 1
+  train tonleitern 3 3 tonleitern.3.d-klang
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe
+  piece repertoire 4 winter-ade true haende
+v2 express 2
+  train technik 3 4 technik.4.beide
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe
+  piece repertoire 4 winter-ade true haende
+v2 express 3
+  train tonleitern 3 3 tonleitern.3.a
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.folge
+  piece repertoire 4 winter-ade true haende
+v2 standard 0
+  train technik 4 4 technik.4.rechts,technik.4.beide
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe
+  train rhythmus 6 2 rhythmus.2.punktiert,rhythmus.2.walzer
+  train impro 5 2 impro.2.frei,impro.2.riff
+  piece repertoire 7 winter-ade true haende
+v2 standard 1
+  train tonleitern 4 3 tonleitern.3.d-klang,tonleitern.3.a
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe
+  train rhythmus 6 2 rhythmus.2.punktiert,rhythmus.2.walzer
+  train impro 5 2 impro.2.frei,impro.2.riff
+  piece repertoire 7 winter-ade true haende
+v2 standard 2
+  train technik 4 4 technik.4.beide,technik.4.rechts
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe
+  train rhythmus 6 2 rhythmus.2.punktiert,rhythmus.2.walzer
+  train impro 5 2 impro.2.frei,impro.2.riff
+  piece repertoire 7 winter-ade true haende
+v2 standard 3
+  train tonleitern 4 3 tonleitern.3.a,tonleitern.3.d
+  train akkorde 8 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.folge
+  train rhythmus 6 2 rhythmus.2.punktiert,rhythmus.2.walzer
+  train impro 5 2 impro.2.frei,impro.2.riff
+  piece repertoire 7 winter-ade true haende
+v2 deep 0
+  train technik 6 4 technik.4.rechts,technik.4.beide,technik.4.links
+  train akkorde 10 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe,akkorde.2.griffe
+  train rhythmus 8 2 rhythmus.2.punktiert,rhythmus.2.walzer,rhythmus.1.vier
+  train impro 6 2 impro.2.frei,impro.2.riff
+  train ausdruck 6 2 ausdruck.2.pedalwissen,ausdruck.2.bogen,ausdruck.2.pedal
+  piece repertoire 9 winter-ade true haende
+  train gehoer 5 2 gehoer.2.schritt,gehoer.2.intervall,gehoer.2.schritt
+v2 deep 1
+  train tonleitern 6 3 tonleitern.3.d-klang,tonleitern.3.a,tonleitern.3.d-gegen
+  train akkorde 10 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe,akkorde.2.griffe
+  train rhythmus 8 2 rhythmus.2.punktiert,rhythmus.2.walzer,rhythmus.1.vier
+  train impro 6 2 impro.2.frei,impro.2.riff
+  train ausdruck 6 2 ausdruck.2.pedalwissen,ausdruck.2.bogen,ausdruck.2.pedal
+  piece repertoire 9 winter-ade true haende
+  train gehoer 5 2 gehoer.2.schritt,gehoer.2.intervall,gehoer.2.schritt
+v2 deep 2
+  train technik 6 4 technik.4.beide,technik.4.rechts,technik.4.links
+  train akkorde 10 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.griffe,akkorde.2.griffe
+  train rhythmus 8 2 rhythmus.2.punktiert,rhythmus.2.walzer,rhythmus.1.drei
+  train impro 6 2 impro.2.frei,impro.2.riff
+  train ausdruck 6 2 ausdruck.2.pedalwissen,ausdruck.2.bogen,ausdruck.2.pedal
+  piece repertoire 9 winter-ade true haende
+  train gehoer 5 2 gehoer.2.schritt,gehoer.2.intervall,gehoer.2.schritt
+v2 deep 3
+  train tonleitern 6 3 tonleitern.3.a,tonleitern.3.d,tonleitern.3.d-klang
+  train akkorde 10 2 akkorde.2.sept,akkorde.2.folge,akkorde.1.folge,akkorde.2.griffe
+  train rhythmus 8 2 rhythmus.2.punktiert,rhythmus.2.walzer,rhythmus.1.pausen
+  train impro 6 2 impro.2.frei,impro.2.riff
+  train ausdruck 6 2 ausdruck.2.pedalwissen,ausdruck.2.bogen,ausdruck.2.pedal
+  piece repertoire 9 winter-ade true haende
+  train gehoer 5 2 gehoer.2.schritt,gehoer.2.intervall,gehoer.2.schritt

@@ -1,0 +1,493 @@
+{
+ "onboarded": true,
+ "settings": {
+  "names": "en",
+  "theme": "dark",
+  "useMic": true,
+  "headphones": true,
+  "micFrom": "builtin",
+  "a4": 441.5,
+  "gate": -61,
+  "strict": "locker",
+  "volume": 0.6,
+  "clickVolume": 0.2,
+  "effects": false,
+  "noteNames": "auto",
+  "fingers": true,
+  "keyHints": true,
+  "zoom": 1.4,
+  "layout": "line",
+  "goalMinutes": 20
+ },
+ "topics": {
+  "u1-1": {
+   "done": 1790866800000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u1-2": {
+   "done": 1790953200000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u1-3": {
+   "done": 1791039600000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u1-4": {
+   "done": 1791126000000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u1-5": {
+   "done": 1791212400000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u2-1": {
+   "done": 1791298800000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u2-2": {
+   "done": 1791385200000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u2-3": {
+   "done": 1791471600000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u2-4": {
+   "done": 1791558000000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u2-5": {
+   "done": 1791644400000,
+   "depth": 1,
+   "stars": 1,
+   "repeat": true
+  },
+  "u3-1": {
+   "done": 1791730800000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u3-2": {
+   "done": 1791817200000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u3-3": {
+   "done": 1791903600000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u3-4": {
+   "done": 1791990000000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u3-5": {
+   "done": 1792076400000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u3-6": {
+   "done": 1792162800000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u4-1": {
+   "done": 1792249200000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u4-2": {
+   "done": 1792335600000,
+   "depth": 3,
+   "stars": 3
+  },
+  "u4-3": {
+   "done": 1792422000000,
+   "depth": 1,
+   "stars": 1
+  },
+  "u4-4": {
+   "done": 1792508400000,
+   "depth": 2,
+   "stars": 2
+  },
+  "u4-5": {
+   "done": 1792594800000,
+   "depth": 3,
+   "stars": 3
+  }
+ },
+ "focus": null,
+ "converted": true,
+ "pieces": {
+  "haenschen": {
+   "stars": 3,
+   "accuracy": 98,
+   "tempo": 100,
+   "plays": 6,
+   "last": 1791644400000,
+   "due": "2026-11-04",
+   "interval": 12
+  },
+  "ode": {
+   "stars": 2,
+   "accuracy": 88,
+   "tempo": 85,
+   "plays": 3,
+   "last": 1792076400000,
+   "due": "2026-10-17",
+   "interval": 2
+  }
+ },
+ "noteStats": {
+  "treble60": {
+   "ok": 41,
+   "bad": 2,
+   "streak": 12
+  },
+  "treble67": {
+   "ok": 30,
+   "bad": 6,
+   "streak": 1
+  },
+  "bass48": {
+   "ok": 12,
+   "bad": 9,
+   "streak": 0
+  }
+ },
+ "sessions": [
+  {
+   "at": 1790866800000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 60
+  },
+  {
+   "at": 1790953200000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 61
+  },
+  {
+   "at": 1791039600000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 62
+  },
+  {
+   "at": 1791126000000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 63
+  },
+  {
+   "at": 1791212400000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 64
+  },
+  {
+   "at": 1791298800000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 65
+  },
+  {
+   "at": 1791385200000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 66
+  },
+  {
+   "at": 1791471600000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 67
+  },
+  {
+   "at": 1791558000000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 68
+  },
+  {
+   "at": 1791644400000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 69
+  },
+  {
+   "at": 1791730800000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 70
+  },
+  {
+   "at": 1791817200000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 71
+  },
+  {
+   "at": 1791903600000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 72
+  },
+  {
+   "at": 1791990000000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 73
+  },
+  {
+   "at": 1792076400000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 74
+  },
+  {
+   "at": 1792162800000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 75
+  },
+  {
+   "at": 1792249200000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 76
+  },
+  {
+   "at": 1792335600000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 77
+  },
+  {
+   "at": 1792422000000,
+   "mode": "express",
+   "seconds": 840,
+   "xp": 78
+  },
+  {
+   "at": 1792508400000,
+   "mode": "standard",
+   "seconds": 1750,
+   "xp": 79
+  },
+  {
+   "at": 1792594800000,
+   "mode": "deep",
+   "seconds": 2900,
+   "xp": 80
+  }
+ ],
+ "xp": 2140,
+ "badges": {
+  "first": 1790866800000,
+  "streak3": 1791039600000
+ },
+ "streak": {
+  "count": 5,
+  "best": 11,
+  "last": "2026-10-21",
+  "shields": 2
+ },
+ "quests": {
+  "day": "2026-10-21",
+  "list": [
+   {
+    "id": "notes",
+    "have": 4,
+    "need": 20,
+    "claimed": false
+   }
+  ]
+ },
+ "highscores": {
+  "ear": 7,
+  "rhythm": 88,
+  "notes": 24
+ },
+ "activity": {
+  "2026-10-01": 840,
+  "2026-10-02": 1750,
+  "2026-10-03": 2900,
+  "2026-10-04": 840,
+  "2026-10-05": 1750,
+  "2026-10-06": 2900,
+  "2026-10-07": 840,
+  "2026-10-08": 1750,
+  "2026-10-09": 2900,
+  "2026-10-10": 840,
+  "2026-10-11": 1750,
+  "2026-10-12": 2900,
+  "2026-10-13": 840,
+  "2026-10-14": 1750,
+  "2026-10-15": 2900,
+  "2026-10-16": 840,
+  "2026-10-17": 1750,
+  "2026-10-18": 2900,
+  "2026-10-19": 840,
+  "2026-10-20": 1750,
+  "2026-10-21": 2900
+ },
+ "counters": {
+  "chords": 12,
+  "jams": 2,
+  "nights": 1
+ },
+ "running": {
+  "mode": "standard",
+  "startedAt": 1792681200000,
+  "seconds": 620,
+  "xpStart": 2100,
+  "index": 1,
+  "step": 3,
+  "blocks": [
+   {
+    "id": "warmup-technik",
+    "title": "Aufwärmen",
+    "minutes": 4,
+    "type": "train",
+    "skill": "technik",
+    "level": 2,
+    "seed": 21,
+    "tasks": [
+     "technik.1.links",
+     "technik.1.beide"
+    ],
+    "warm": true
+   },
+   {
+    "id": "lesson-u4-6",
+    "title": "Nach Akkordsymbolen spielen",
+    "minutes": 13,
+    "type": "topic",
+    "topic": "u4-6",
+    "skill": "begleiten",
+    "depths": [
+     1,
+     2
+    ]
+   },
+   {
+    "id": "rhythm-rhythmus",
+    "title": "Rhythmus",
+    "minutes": 5,
+    "type": "train",
+    "skill": "rhythmus",
+    "level": 3,
+    "seed": 21,
+    "tasks": [
+     "rhythmus.2.punktiert",
+     "rhythmus.2.walzer"
+    ]
+   },
+   {
+    "id": "piece-ode",
+    "title": "Wiederholung",
+    "minutes": 8,
+    "type": "piece",
+    "piece": "ode",
+    "review": true,
+    "skill": "repertoire"
+   }
+  ],
+  "mark": 620,
+  "part": {
+   "sum": 0,
+   "n": 0,
+   "done": 0,
+   "skipped": 0
+  },
+  "gain": {},
+  "heard": {}
+ },
+ "skills": {
+  "noten": {
+   "level": 2,
+   "points": 15,
+   "last": 1792162800000,
+   "tries": 0
+  },
+  "blatt": {
+   "level": 1,
+   "points": 55,
+   "last": 0,
+   "tries": 0
+  },
+  "rhythmus": {
+   "level": 2,
+   "points": 19,
+   "last": 1791817200000,
+   "tries": 0
+  },
+  "gehoer": {
+   "level": 2,
+   "points": 14,
+   "last": 1791990000000,
+   "tries": 0
+  },
+  "technik": {
+   "level": 1,
+   "points": 55,
+   "last": 1791385200000,
+   "tries": 0
+  },
+  "tonleitern": {
+   "level": 0,
+   "points": 0,
+   "last": 0,
+   "tries": 0
+  },
+  "haende": {
+   "level": 2,
+   "points": 0,
+   "last": 1791903600000,
+   "tries": 0
+  },
+  "akkorde": {
+   "level": 2,
+   "points": 6,
+   "last": 1792422000000,
+   "tries": 0
+  },
+  "begleiten": {
+   "level": 1,
+   "points": 0,
+   "last": 1792594800000,
+   "tries": 0
+  },
+  "impro": {
+   "level": 0,
+   "points": 68,
+   "last": 0,
+   "tries": 0
+  },
+  "ausdruck": {
+   "level": 1,
+   "points": 0,
+   "last": 1792076400000,
+   "tries": 0
+  },
+  "repertoire": {
+   "level": 1,
+   "points": 65,
+   "last": 1791212400000,
+   "tries": 0
+  }
+ }
+}
