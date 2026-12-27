@@ -3,13 +3,16 @@ import { loadSamples, playNote } from '../audio/engine.ts'
 import { skillDef, type SkillId } from '../content/skills.ts'
 import { CAP_OPEN } from '../state/skills.ts'
 import type { Gained } from '../state/session.ts'
-import { store } from '../state/store.ts'
+import { store, useHorn } from '../state/store.ts'
+import { written } from '../music/trumpet.ts'
 import { badgeSvg, bellyRing, isCopper, isDouble, palette, ring, type Pal } from './badge.tsx'
 import { Icon } from './kit.tsx'
 import { usePlate } from './nav.ts'
+import { hornBadge, ring as hornRing } from './rohr.ts'
+import { HornFlight } from './rohrflug.ts'
 
 /**
- * Abschluss einer Lektion: Die eben gespielten Noten laufen auf ihren Saiten in die Kreise.
+ * Abschluss einer Lektion: Die eben gespielten Noten laufen auf ihren Saiten in die Kreise, an der Trompete durch ihre Rohre.
  * Rechnen (layout, frame) und Zeichnen (draw) sind getrennt: Überspringen heißt, den letzten Stand
  * zu zeichnen. Gutgeschrieben ist alles schon vorher.
  */
@@ -18,7 +21,7 @@ const ease = (x: number) => { x = Math.max(0, Math.min(1, x)); return x * x * (3
 
 interface Skill { id: SkillId; level: number; /** Kreis vorher und nachher, 0..1 */ p0: number; p1: number; r: number; w: number; cu: boolean; dbl: boolean }
 interface Note { /** Index der Kompetenz */ s: number; /** 0..8 von der untersten Linie */ step: number; hand: 'R' | 'L' | 'n'; midi: number }
-interface Pin extends Skill { i: number; x: number; y: number; R: number; W: number; k: number; pts: number[][]; len: number[]; L: number; count: number }
+export interface Pin extends Skill { i: number; x: number; y: number; R: number; W: number; k: number; pts: number[][]; len: number[]; L: number; count: number }
 interface Flying extends Note { x0: number; y0: number; /** Anteil des Kreises, an dem die Note landet */ a: number; land: number }
 export interface Scene { W: number; H: number; xb: number; g: number; pins: Pin[]; notes: Flying[]; v: number; end: number; lines: number[]; slots: number[]; pad: number; /** Beschriftung kleiner, Testknopf daneben statt darunter, dritte Zeile weglassen */ tight: boolean; beside: boolean; bare: boolean }
 
@@ -31,23 +34,23 @@ export function staffStep(midi: number): number {
   return s
 }
 
-/** Je mehr Zuwachs, desto mehr Noten. Die Kompetenzen wechseln sich beim Fliegen ab. */
-export function flight(gained: Gained[]): Note[] {
+/** Je mehr Zuwachs, desto mehr Noten. Die Kompetenzen wechseln sich beim Fliegen ab. An der Trompete steht der notierte Ton im System. */
+export function flight(gained: Gained[], horn = false): Note[] {
   const list: (Note & { key: number })[] = []
   gained.forEach((g, s) => {
     const m = g.to > g.from ? Math.max(3, Math.min(14, Math.round((g.to - g.from) * 0.62))) : 0
     for (let j = 0; j < m; j++) {
       const h = g.heard.length ? g.heard[Math.floor((j * g.heard.length) / m) % g.heard.length] : ([[60, 64, 67, 69, 72][(j * 3 + s) % 5], 'n'] as const)
       // Beantwortetes und Geklopftes hat keine Tonhöhe: Die Köpfe verteilen sich im System
-      list.push({ s, key: (j + 0.5) / m + s * 0.004, step: h[1] === 'n' ? (j * 3 + s * 2) % 9 : staffStep(h[0]), hand: h[1], midi: h[0] })
+      list.push({ s, key: (j + 0.5) / m + s * 0.004, step: h[1] === 'n' ? (j * 3 + s * 2) % 9 : staffStep(horn ? written(h[0]) : h[0]), hand: h[1], midi: h[0] })
     }
   })
   return list.sort((a, b) => a.key - b.key).map(({ key: _, ...q }) => q)
 }
 
-export function layout(W: number, H: number, gained: Gained[]): Scene {
-  const skills: Skill[] = gained.map((g) => ({ id: g.skill, level: g.level, p0: g.from / 100, p1: g.to / 100, ...ring(g.level), cu: isCopper(g.level), dbl: isDouble(g.level) }))
-  const list = flight(gained)
+export function layout(W: number, H: number, gained: Gained[], horn = false): Scene {
+  const skills: Skill[] = gained.map((g) => ({ id: g.skill, level: g.level, p0: g.from / 100, p1: g.to / 100, ...(horn ? hornRing : ring)(g.level), cu: isCopper(g.level), dbl: isDouble(g.level) }))
+  const list = flight(gained, horn)
   const n = skills.length
   const wide = W > H
   const phone = W < 600
@@ -101,7 +104,7 @@ export function layout(W: number, H: number, gained: Gained[]): Scene {
   })
   notes.sort((a, b) => a.land - b.land)
   const last = notes.length ? Math.max(1, notes[notes.length - 1].land) : 0
-  return { W, H, xb, g, pins, notes, v, end: last + (pins.some((p) => p.p1 >= 1) ? 1.1 : 0.5), lines: [0, 1, 2, 3, 4].map(lineY), slots, pad: tight ? 10 : 18, tight, beside, bare: gap < 62 }
+  return { W, H, xb, g, pins, notes, v, end: last + (pins.some((p) => p.p1 >= 1) ? (horn ? 1.3 : 1.1) : 0.5), lines: [0, 1, 2, 3, 4].map(lineY), slots, pad: tight ? 10 : 18, tight, beside, bare: gap < 62 }
 }
 
 const along = (p: Pin, s: number) => {
@@ -243,7 +246,9 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
   const cv = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState<[number, number]>([0, 0])
   const [view, setView] = useState<{ now: number[]; done: boolean; full: boolean }>({ now: gained.map((g) => pct(g.from / 100)), done: false, full: false })
-  const L = useMemo(() => (size[0] ? layout(size[0], size[1], gained) : null), [size, gained])
+  const horn = useHorn()
+  const tubes = useRef<HornFlight | null>(null)
+  const L = useMemo(() => (size[0] ? layout(size[0], size[1], gained, horn) : null), [size, gained])
   const clock = useRef({ t: 0, raf: 0, t0: 0, landed: 0 })
   const live = useRef(L)
   live.current = L
@@ -259,7 +264,10 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
       const css = getComputedStyle(document.documentElement)
       const dpr = el.width / S.W
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
-      draw(g, S, f, { ...palette(document.documentElement), R: css.getPropertyValue('--rh').trim(), L: css.getPropertyValue('--note-l').trim() })
+      if (horn) {
+        if (!tubes.current?.fits(S, dpr)) tubes.current = new HornFlight(S, dpr)
+        tubes.current.draw(g, f, t)
+      } else draw(g, S, f, { ...palette(document.documentElement), R: css.getPropertyValue('--rh').trim(), L: css.getPropertyValue('--note-l').trim() })
     }
     const now = f.rings.map(pct)
     const full = f.swing.some((s) => s > 0.3)
@@ -289,7 +297,7 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
       // Jede Landung zupft leise ihren Ton
       if (store.get().settings.effects) {
         const order = live.current!.notes
-        while (c.landed < order.length && order[c.landed].land <= t) { const q = order[c.landed++]; playNote(q.hand === 'n' ? 72 : q.midi, 0, 0.6, 0.2) }
+        while (c.landed < order.length && order[c.landed].land <= t) { const q = order[c.landed++]; playNote(q.hand === 'n' ? 72 : q.midi, 0, horn ? 0.3 : 0.6, 0.2, horn && q.hand !== 'n' ? 'trumpet' : 'piano') }
       }
       if (!paint(t)) c.raf = requestAnimationFrame(tick)
     }
@@ -302,7 +310,7 @@ export function Finale({ gained, sub, onDone, onTest }: { gained: Gained[]; sub:
   }, [ready])
 
   const dpr = Math.min(2, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)
-  const pins = useMemo(() => (L ? L.pins.map((p) => `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(4)})">${badgeSvg({ id: p.id, level: p.level, p: 0, uid: `f${p.i}` })}</g>`).join('') : ''), [L])
+  const pins = useMemo(() => (L ? L.pins.map((p) => `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.k.toFixed(4)})">${(horn ? hornBadge : badgeSvg)({ id: p.id, level: p.level, p: 0, uid: `f${p.i}` })}</g>`).join('') : ''), [L])
   const anyFull = gained.some((g) => g.to >= 100)
   return (
     <div class={`finale${L?.tight ? ' tight' : ''}${L?.beside ? ' beside' : ''}${L?.bare ? ' bare' : ''}`} ref={box} onClick={() => { if (!view.done) skip() }}>

@@ -1,41 +1,44 @@
 import { useEffect, useState } from 'preact/hooks'
 import { PIECES } from '../content/index.ts'
-import { SKILL_IDS, skillDef, TOP, topicById } from '../content/skills.ts'
+import { skillDef, topicById } from '../content/skills.ts'
 import { ensureToday, levelOf, levelTitle, liveStreak, QUEST_DEFS } from '../state/game.ts'
-import { buildSession, expressRun, EXPRESS_LIMIT, MODES, openDepth, type Block } from '../state/session.ts'
-import { readySkills } from '../state/skills.ts'
-import { dayKey, useHorn, useStore, type AppState, type Mode } from '../state/store.ts'
+import { buildSession, expressRun, EXPRESS_LIMIT, HORN_TEXT, MODES, openDepth, type Block } from '../state/session.ts'
+import { readySkills, stagesOf } from '../state/skills.ts'
+import { dayKey, focusOf, runOf, sessionsOf, useStore, type AppState, type Instrument, type Mode } from '../state/store.ts'
 import { heft, Mini } from './badge.tsx'
-import { Bar, Icon, Modal, plural } from './kit.tsx'
+import { Bar, Icon, Modal, plural, useWidth } from './kit.tsx'
 import { go } from './nav.ts'
 import { Saite } from './saite.tsx'
 import { dropSession, ExpressNote, startSession } from './session.tsx'
-import { Kick, TrumpetToday } from './trumpet.tsx'
+import { hornStarts, Kick, TrumpetStart } from './trumpet.tsx'
 
 /** Womit sich ein Abschnitt vorstellt: Thema, Stück oder Kompetenz, dazu was dort passiert */
-function describe(b: Block): [title: string, sub: string] {
+function describe(b: Block, on: Instrument): [title: string, sub: string] {
   const name = skillDef(b.skill).name
-  if (b.type === 'topic') return [topicById(b.topic)!.title, `${name}, ${b.catchUp ? 'nachholen' : 'neues Thema'}`]
+  if (b.type === 'topic') return [topicById(b.topic, on)!.title, `${name}, ${b.catchUp ? 'nachholen' : 'neues Thema'}`]
   if (b.type === 'piece') return [PIECES.get(b.piece)?.title ?? b.title, b.review ? 'Repertoire, Wiederholung' : 'Repertoire, neues Stück']
   return b.warm ? ['Aufwärmen', name] : [name, `Übungen, Stufe ${b.level}`]
 }
 /** Der wichtigste Abschnitt steht als Überschrift über der Lektion */
 const mainOf = (plan: Block[]) => plan.find((b) => b.type === 'topic' && !b.catchUp) ?? plan.filter((b) => b.type !== 'train' || !b.warm).sort((a, b) => b.minutes - a.minutes)[0] ?? plan[0]
 
-/** Zeitachse: Die Seitenbreite entspricht 50 Minuten. Jeder Abschnitt ist eine Saite in seiner echten Länge, am Ende ihr Wirbel. */
+/** Zeitachse: Die Seitenbreite entspricht 50 Minuten. Jeder Abschnitt ist eine Saite in seiner echten Länge, am Ende ihr Wirbel.
+    An der Trompete ist beides eine Zeichnung, denn dort läuft das Rohr ohne Absatz in die Windung. */
 function Plan({ plan, span, s, now }: { plan: Block[]; span: number; s: AppState; /** Laufender Abschnitt einer angefangenen Lektion */ now?: number }) {
   let at = 0
+  const [ref, w] = useWidth<HTMLOListElement>()
+  const horn = s.instrument === 'trumpet'
   return (
-    <ol class="plan">{plan.map((b, i) => {
+    <ol class="plan" ref={ref}>{plan.map((b, i) => {
       const from = (at / span) * 100
       at += b.minutes
       const to = (at / span) * 100
-      const [title, sub] = describe(b)
+      const [title, sub] = describe(b, s.instrument)
       const { level, points } = s.skills[b.skill]
       return (
         <li key={`${plan.length}-${b.id}`} class={`${from > 100 - to ? 'late' : ''}${now !== undefined && i < now ? ' past' : ''}`} style={{ '--from': `${from}%`, '--to': `${to}%`, '--i': i }} aria-current={i === now ? 'step' : undefined}>
-          <Saite w={now === undefined ? heft(level) : i < now ? 2 : 0} live={i === now} />
-          <Mini id={b.skill} level={level} p={points / 100} size={42} />
+          {!horn && <Saite w={now === undefined ? heft(level) : i < now ? 2 : 0} live={i === now} />}
+          <Mini id={b.skill} level={level} p={points / 100} size={42} tail={horn ? Math.max(0, Math.min((to / 100) * w, w - 32) - (from / 100) * w) * (72 / 42) : undefined} stand={now === undefined ? undefined : i < now ? 'past' : i === now ? 'now' : 'next'} />
           <span class="lab"><b>{title}</b><small>{sub}, <span class="num">{b.minutes} Min.</span></small></span>
         </li>
       )
@@ -43,9 +46,10 @@ function Plan({ plan, span, s, now }: { plan: Block[]; span: number; s: AppState
   )
 }
 
-/** Tagesaufgaben, Zahlen und Serie. Sie zählen für beide Instrumente gemeinsam, Stufen gibt es bisher nur am Klavier. */
-function Below({ stages }: { stages?: number }) {
+/** Tagesaufgaben, Zahlen und Serie. Sie zählen für beide Instrumente gemeinsam, die Stufen gehören zum gewählten. */
+function Below() {
   const s = useStore((x) => x)
+  const { have, all } = stagesOf(s)
   const lv = levelOf(s.xp)
   const streak = liveStreak(s.streak)
   const today = Math.floor((s.activity[dayKey()] ?? 0) / 60)
@@ -63,7 +67,7 @@ function Below({ stages }: { stages?: number }) {
       <section class="tallies">
         <div><p><b class="num">{today}</b> von {s.settings.goalMinutes} Min. heute</p><Bar v={today} max={s.settings.goalMinutes} label="Tagesziel" /></div>
         <div><p><b class="num">{lv.into}</b> von {lv.need} Punkten bis Level {lv.level + 1}</p><Bar v={lv.into} max={lv.need} label="Punkte bis zum nächsten Level" /></div>
-        {stages !== undefined && <div><p><b class="num">{stages}</b> von {SKILL_IDS.length * TOP} Stufen</p><Bar v={stages} max={SKILL_IDS.length * TOP} label="Bestandene Stufen" /></div>}
+        <div><p><b class="num">{have}</b> von {all} Stufen</p><Bar v={have} max={all} label="Bestandene Stufen" /></div>
       </section>
       <section class="serie">
         <p class={s.streak.last === dayKey() ? 'lit' : ''}><b class="num">{streak}</b><span>{streak === 1 ? 'Tag' : 'Tage'} in Folge</span></p>
@@ -75,13 +79,16 @@ function Below({ stages }: { stages?: number }) {
 
 export function Home() {
   useEffect(ensureToday, [])
-  return useHorn() ? <div class="page home"><TrumpetToday /><Below /></div> : <PianoHome />
+  const starts = useStore((s) => s.instrument === 'trumpet' && hornStarts(s))
+  return <div class="page home">{starts ? <TrumpetStart /> : <Today />}<Below /></div>
 }
-function PianoHome() {
+/** Nächste oder angefangene Lektion am gewählten Instrument */
+function Today() {
   const s = useStore((x) => x)
   const [mode, setMode] = useState<Mode>('standard')
   const [ask, setAsk] = useState(false)
-  const exp = expressRun(s.sessions)
+  const on = s.instrument
+  const exp = expressRun(sessionsOf(s))
   const plan = buildSession(s, mode)
   const open = openDepth(s)
   const ready = readySkills(s)
@@ -89,17 +96,17 @@ function PianoHome() {
   const main = mainOf(plan)
   const span = Math.max(50, plan.reduce((a, b) => a + b.minutes, 0))
   const ends = (Object.keys(MODES) as Mode[]).map((m) => MODES[m].minutes)
-  const stages = SKILL_IDS.reduce((a, id) => a + Math.min(TOP, s.skills[id].level), 0)
-  const run = s.running
+  const run = runOf(s)
+  const focus = focusOf(s)
   const now = run ? run.blocks[run.index] : main
-  const topic = now.type === 'topic' ? topicById(now.topic) : undefined
+  const topic = now.type === 'topic' ? topicById(now.topic, on) : undefined
   return (
-    <div class="page home">
+    <>
       <header class="home-head">
         <div>
-          <Kick>{run ? `Angefangene ${MODES[run.mode].name}-Lektion, Abschnitt ${run.index + 1} von ${run.blocks.length}` : `Nächste Lektion${s.focus ? `, Schwerpunkt ${skillDef(s.focus).name}` : ''}`}</Kick>
-          <h1>{describe(now)[0]}</h1>
-          <p>{topic ? topic.goal : now.type === 'piece' ? describe(now)[1] : skillDef(now.skill).text}</p>
+          <Kick>{run ? `Angefangene ${MODES[run.mode].name}-Lektion, Abschnitt ${run.index + 1} von ${run.blocks.length}` : `Nächste Lektion${focus ? `, Schwerpunkt ${skillDef(focus).name}` : ''}`}</Kick>
+          <h1>{describe(now, on)[0]}</h1>
+          <p>{topic ? topic.goal : now.type === 'piece' ? describe(now, on)[1] : skillDef(now.skill).text}</p>
         </div>
         <div class="home-go">
           {run
@@ -123,7 +130,7 @@ function PianoHome() {
           <div class="modes" role="radiogroup" aria-label="Länge der Lektion">
             {(Object.keys(MODES) as Mode[]).map((m) => (
               <button type="button" role="radio" aria-checked={mode === m} class={`mode${mode === m ? ' on' : ''}`} onClick={() => setMode(m)}>
-                <b>{MODES[m].minutes}<small> Min.</small></b><span>{MODES[m].name}</span><small>{MODES[m].text}</small>
+                <b>{MODES[m].minutes}<small> Min.</small></b><span>{MODES[m].name}</span><small>{on === 'trumpet' ? HORN_TEXT[m] : MODES[m].text}</small>
               </button>
             ))}
           </div>
@@ -132,17 +139,15 @@ function PianoHome() {
         </section>
       )}
 
-      <Below stages={stages} />
-
       {ask && (
         <Modal title="Wieder Express?" onClose={() => setAsk(false)}>
-          <p>Deine letzten {exp} Lektionen waren Express. Für sichere Fortschritte brauchst du regelmäßig auch Übungen und Repertoire. Hast du heute 30 Minuten?</p>
+          <p>Deine letzten {exp} Lektionen waren Express. Für sichere Fortschritte brauchst du regelmäßig auch Übungen und {on === 'trumpet' ? 'Wiederholung' : 'Repertoire'}. Hast du heute 30 Minuten?</p>
           <div class="row wrap end">
             <button type="button" class="btn" onClick={() => startSession('express')}>Trotzdem Express</button>
             <button type="button" class="btn primary" onClick={() => startSession('standard')}>Standard starten</button>
           </div>
         </Modal>
       )}
-    </div>
+    </>
   )
 }

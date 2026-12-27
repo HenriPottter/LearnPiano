@@ -1,6 +1,6 @@
 import { SKILL_IDS, type SkillId } from '../content/skills.ts'
 import { addPoints, applyTest, gainOf, isOpen, passed, topicDone, working, type TestScore } from './skills.ts'
-import { addDays, dayDiff, dayKey, store, type AppState, type Quest } from './store.ts'
+import { addDays, dayDiff, dayKey, store, type AppState, type Instrument, type Quest } from './store.ts'
 
 /** Gesamt-XP, ab denen ein Level beginnt (Level 1 = 0) */
 export const levelStart = (lvl: number) => 60 * (lvl - 1) + 30 * (lvl - 1) * (lvl - 2)
@@ -58,6 +58,21 @@ export function questsFor(day: string, knows: { chords: boolean; scale: boolean 
   return ['lesson', a, b].map((id) => ({ id, have: 0, need: QUEST_DEFS[id].need, claimed: false }))
 }
 
+/** Tagesaufgaben, die sich auch an der Trompete erledigen lassen */
+const HORN_QUESTS = ['lesson', 'minutes', 'rhythm', 'ear']
+/**
+ * Wer zur Trompete wechselt, bekommt nur erreichbare Aufgaben. Was am Klavier schon angefangen
+ * oder erledigt ist, bleibt stehen. Zurück am Klavier ändert sich nichts, denn dort gehen alle.
+ */
+export function questsOn(on: Instrument, list: Quest[]): Quest[] {
+  if (on === 'piano' || list.every((q) => HORN_QUESTS.includes(q.id) || q.have > 0)) return list
+  const spare = HORN_QUESTS.filter((id) => !list.some((q) => q.id === id))
+  return list.map((q) => {
+    const id = HORN_QUESTS.includes(q.id) || q.have > 0 ? undefined : spare.shift()
+    return id ? { id, have: 0, need: QUEST_DEFS[id].need, claimed: false } : q
+  })
+}
+
 export type GameEvent = { kind: 'badge'; badge: Badge } | { kind: 'level'; level: number } | { kind: 'quest'; text: string; xp: number } | { kind: 'gain'; skill: SkillId; from: number; to: number }
 const listeners = new Set<(e: GameEvent) => void>()
 export const onGame = (f: (e: GameEvent) => void) => { listeners.add(f); return () => { listeners.delete(f) } }
@@ -73,7 +88,11 @@ export function hold(f: () => void): GameEvent[] {
 
 export function ensureToday() {
   const today = dayKey()
-  store.set((s) => (s.quests.day === today ? s : { ...s, quests: { day: today, list: questsFor(today, { chords: topicDone(s, 'u4-1'), scale: topicDone(s, 'u5-1') }) } }))
+  store.set((s) => {
+    const old = s.quests.day === today ? s.quests.list : questsFor(today, { chords: topicDone(s, 'u4-1'), scale: topicDone(s, 'u5-1') })
+    const list = questsOn(s.instrument, old)
+    return s.quests.day === today && list === old ? s : { ...s, quests: { day: today, list } }
+  })
 }
 
 export function addXp(n: number) {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { LESSONS, UNITS } from '../src/content/index.ts'
-import { SKILL_IDS, TOPICS, topicsOf, topicSteps, type SkillId } from '../src/content/skills.ts'
+import { ALL_IDS, SKILL_IDS, TOPICS, topicsOf, topicSteps, type SkillId } from '../src/content/skills.ts'
 import { TASKS } from '../src/content/tasks.ts'
 import { addXp, announce, creditFree, hold, levelOf, levelStart, liveStreak, onGame, questsFor, recordPiece, recordTest, streakAfter, type GameEvent } from '../src/state/game.ts'
 import { place, readState } from '../src/state/migrate.ts'
@@ -301,7 +301,7 @@ describe('Alte Spielstände', () => {
     const v2 = readState({ version: 2, skills: { noten: { level: 3.7, points: 400 }, foo: {} }, focus: 'foo', running: { mode: 'express', blocks: [{ type: 'lesson' }] } })
     expect(v2).toMatchObject({ focus: null, running: null })
     expect(v2.skills.noten).toMatchObject({ level: 3, points: 100 })
-    expect(Object.keys(v2.skills)).toEqual(SKILL_IDS)
+    expect(Object.keys(v2.skills)).toEqual(ALL_IDS)
   })
 })
 

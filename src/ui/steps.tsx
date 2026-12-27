@@ -9,6 +9,7 @@ import { hear } from '../state/session.ts'
 import { store, useStore, type Part } from '../state/store.ts'
 import { handPart, handPath, twoHands, type HandSel } from '../practice/hands.ts'
 import type { Result } from '../practice/player.ts'
+import { BreathDrill, PauseStep } from './drills/breath.tsx'
 import { ChordsDrill } from './drills/chords.tsx'
 import { DynamicsDrill } from './drills/dynamics.tsx'
 import { EarDrill } from './drills/ear.tsx'
@@ -17,7 +18,7 @@ import { Jam } from './drills/jam.tsx'
 import { NotesDrill } from './drills/notes.tsx'
 import { RhythmDrill } from './drills/rhythm.tsx'
 import { Gate } from './drills/shared.tsx'
-import { ToneDrill } from './drills/tone.tsx'
+import { HoldDrill, StartDrill, ToneDrill } from './drills/tone.tsx'
 import { Fig } from './figs.tsx'
 import { Foot, Icon, Md, Stars, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
@@ -156,7 +157,10 @@ export function StepView({ step, onDone, exam, gate }: StepProps) {
       {/* Selbst abgehakt: zählt nur im Test, sonst bleibt es ein Merkzettel */}
       {step.t === 'check' && <Check items={step.items} body={step.body} onDone={(p) => onDone(x ? p : null)} />}
       {step.t === 'grips' && <><Md text={step.body ?? ''} /><GripDrill notes={step.notes} count={step.count} onDone={onDone} /></>}
-      {step.t === 'tone' && <><Md text={step.body} /><ToneDrill notes={step.notes} onDone={() => onDone(null)} /></>}
+      {step.t === 'tone' && <><Md text={step.body} />{step.times ? <StartDrill step={step} exam={x} onDone={onDone} /> : <ToneDrill notes={step.notes} onDone={() => onDone(null)} />}</>}
+      {step.t === 'hold' && <><Md text={step.body} /><HoldDrill step={step} exam={x} onDone={onDone} /></>}
+      {step.t === 'breath' && <><Md text={step.body} /><BreathDrill step={step} onDone={onDone} /></>}
+      {step.t === 'pause' && <><Md text={step.body} /><PauseStep seconds={step.seconds} onDone={() => onDone(null)} /></>}
       {step.t === 'jam' && <><Md text={step.body} /><Jam jam={step.jam} exam={x} onDone={() => onDone(null)} doneLabel="Weiter" /></>}
       {step.t === 'drill' && <>
         {step.body && <Md text={step.body} />}
@@ -215,8 +219,9 @@ export function TopicRun({ id, depths, start = 0, part, onStep, onFinish, onExit
   id: string; depths: number[]; start?: number; /** Ergebnisse aus der laufenden Lektion, überstehen ein Neuladen */ part?: Part
   onStep?: (n: number, done?: StepResult) => void; onFinish: (score: number | null) => void; onExit?: () => void
 }) {
-  const topic = topicById(id)!
-  const steps = useMemo(() => topicSteps(id, depths), [id, depths.join()])
+  const on = useStore((s) => s.instrument)
+  const topic = topicById(id, on)!
+  const steps = useMemo(() => topicSteps(id, depths, on), [id, depths.join()])
   const [end, setEnd] = useState(start >= steps.length)
   const own = useRef<number[]>([])
   const [sum, n] = part ? [part.sum, part.n] : [own.current.reduce((a, b) => a + b, 0), own.current.length]

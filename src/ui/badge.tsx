@@ -1,10 +1,12 @@
 import { useMemo } from 'preact/hooks'
 import { skillDef, type SkillId } from '../content/skills.ts'
+import { useHorn } from '../state/store.ts'
+import { hornBadge, hornMini } from './rohr.ts'
 import type { Weight } from './saite.tsx'
 
 /**
  * Abzeichen: der Blick auf einen Stimmwirbel. Der Fortschritt ist die Saite, die sich um ihn legt,
- * jede bestandene Stufe bleibt als Windung liegen.
+ * jede bestandene Stufe bleibt als Windung liegen. An der Trompete zeichnet rohr.ts dieselben Angaben als Horn.
  * Koordinaten: Mitte (0,0), Wirbelkopf r = 59, das ganze Abzeichen passt in ±104.
  */
 export interface Pal { bg: string; ink: string; muted: string; line: string; steel: string; steelHi: string; cu: string; cuD: string; belly: string; pin: string; pinTop: string; ps: string; pc: string; pcD: string; pb: string }
@@ -88,6 +90,8 @@ function emblem(id: SkillId, c: Pick<Pal, 'ps' | 'pc' | 'pcD' | 'pb' | 'pinTop'>
     case 'impro': return [25, 40].map((y) => s(`M-60 ${y}H60`, 2.4)).join('') + cu('M-60 10H-36C-6 10 31 2 27 -23C24 -43 -11 -42 -11 -20', 6.4) + `<path d="M-10 -12C-4 2 18 9 40 10" fill="none" stroke="${c.pinTop}" stroke-width="${n(10.5 * m)}"/>` + cu('M-11 -20.4C-11 4 24 10 60 10', 6.4)
     case 'ausdruck': return s('M-60 0H60', 2) + Array.from({ length: 6 }, (_, i) => `<path d="${lens(-54 + i * 18, 0, -36 + i * 18, 0, [3, 6, 10.5, 17, 25, 34][i])}" fill="${i > 3 ? c.pc : c.ps}"/>`).join('')
     case 'repertoire': return s('M-26 26V-28M-14 26V-38M-2 26V-28M10 26V-8M22 26V2', 2.4) + cu('M-38 27H38', 4.4) + cu('M-38 41V-24C-38 -42 -26 -49 -14 -48C4 -46 4 -28 10 -17C17 -4 38 -8 38 14V41Z', 5.4)
+    // Kompetenzen der Trompete gibt es am Klavier nicht
+    default: return ''
   }
 }
 
@@ -165,16 +169,20 @@ function miniSvg({ id, level, p, locked, uid }: BadgeProps): string {
 
 let uids = 0
 const useUid = () => useMemo(() => `b${++uids}`, [])
-const label = (o: Pick<BadgeProps, 'id' | 'level' | 'p' | 'locked'>) => `${skillDef(o.id).name}, ${o.locked ? 'noch nicht offen' : `Stufe ${o.level}, ${o.p >= 1 ? 'Kreis voll' : `Kreis ${Math.floor(o.p * 100)} Prozent`}`}`
+const label = (o: Pick<BadgeProps, 'id' | 'level' | 'p' | 'locked'>, horn: boolean) => `${skillDef(o.id).name}, ${o.locked ? (horn ? 'kommt später' : 'noch nicht offen') : `Stufe ${o.level}, ${o.p >= 1 ? 'Kreis voll' : `Kreis ${Math.floor(o.p * 100)} Prozent`}`}`
 
 type Shown = Omit<BadgeProps, 'uid'> & { size: number; hide?: boolean }
-/** Großes Abzeichen in Pixeln */
+/** Großes Abzeichen in Pixeln, in der Bildsprache des gewählten Instruments */
 export function Badge({ size, hide, ...o }: Shown) {
   const uid = useUid()
-  return <svg class="badge-svg" width={size} height={size} viewBox="-104 -104 208 208" role={hide ? undefined : 'img'} aria-hidden={hide ? 'true' : undefined} aria-label={hide ? undefined : label(o)} dangerouslySetInnerHTML={{ __html: badgeSvg({ ...o, uid }) }} />
+  const horn = useHorn()
+  const svg = useMemo(() => (horn ? hornBadge : badgeSvg)({ ...o, uid }), [horn, o.id, o.level, o.p, o.tail, o.locked])
+  return <svg class="badge-svg" width={size} height={size} viewBox="-104 -104 208 208" role={hide ? undefined : 'img'} aria-hidden={hide ? 'true' : undefined} aria-label={hide ? undefined : label(o, horn)} dangerouslySetInnerHTML={{ __html: svg }} />
 }
-/** Kleines Abzeichen für Listen und Pläne */
-export function Mini({ size, hide = true, ...o }: Shown) {
+/** Kleines Abzeichen für Listen und Pläne. An der Trompete hängt es am Rohr: `tail` ist dessen Länge, `stand` der Platz in einer laufenden Lektion. */
+export function Mini({ size, hide = true, stand, ...o }: Shown & { stand?: 'past' | 'now' | 'next' }) {
   const uid = useUid()
-  return <svg class="badge-svg mini" width={size} height={size} viewBox="-36 -36 72 72" role={hide ? undefined : 'img'} aria-hidden={hide ? 'true' : undefined} aria-label={hide ? undefined : label(o)} dangerouslySetInnerHTML={{ __html: miniSvg({ ...o, uid }) }} />
+  const horn = useHorn()
+  const svg = useMemo(() => (horn ? hornMini({ ...o, uid, stand }) : miniSvg({ ...o, uid })), [horn, o.id, o.level, o.p, o.tail, o.locked, stand])
+  return <svg class="badge-svg mini" width={size} height={size} viewBox="-36 -36 72 72" role={hide ? undefined : 'img'} aria-hidden={hide ? 'true' : undefined} aria-label={hide ? undefined : label(o, horn)} dangerouslySetInnerHTML={{ __html: svg }} />
 }

@@ -1,10 +1,12 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { loadSamples, playNote } from '../audio/engine.ts'
+import { useHorn } from '../state/store.ts'
 
 /** Das Bildprinzip der App: Die Länge einer Saite ist Zeit oder Menge, ihre Dicke zeigt, wie gründlich
     etwas geübt ist, und sie schwingt, wenn es gerade dran ist.
-    w: 0 unberührt, 1 blanker Stahl, 2 mit Kupfer umsponnen, 3 doppelt umsponnen */
+    w: 0 unberührt, 1 blanker Stahl, 2 mit Kupfer umsponnen, 3 doppelt umsponnen
+    An der Trompete macht das Stylesheet (.horn) daraus Rohre: eng, mittel, weit, und statt der Schwingung strömt Luft. */
 export type Weight = 0 | 1 | 2 | 3
 
 export function Saite({ w = 1, live, up, style, title }: { w?: Weight; live?: boolean; up?: boolean; style?: Record<string, string | number>; title?: string }) {
@@ -22,18 +24,22 @@ function Bauch({ up }: { up?: boolean }) {
     : <svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0 10Q50-10 100 10Q50 30 0 10" /></svg>
 }
 
-/** Saite über die volle Breite, die so weit ausschlägt, wie das Mikrofon hört (Pegel in dB) */
+/** Saite über die volle Breite, die so weit ausschlägt, wie das Mikrofon hört (Pegel in dB). An der Trompete füllt sich ein Rohr. */
 export function Lauschsaite({ on, level }: { on: boolean; level: number }) {
+  const horn = useHorn()
   const a = on ? Math.max(0.04, Math.min(1, (level + 66) / 46)) : 0
+  if (horn) return <div class="lausch" aria-hidden="true"><i />{on && <Saite live style={{ width: `${a * 100}%` }} />}</div>
   return <div class={`lausch${on ? ' on' : ''}`} aria-hidden="true"><svg viewBox="0 0 100 20" preserveAspectRatio="none" style={{ transform: `scaleY(${a})` }}><path d="M0 10Q50-10 100 10Q50 30 0 10" /></svg><i /></div>
 }
 
-/** Lange Saite zum Anzupfen. Jede neue Zahl in `hit` lässt sie einmal ausschlagen und in `secs` ausklingen. */
+/** Lange Saite zum Anzupfen. Jede neue Zahl in `hit` lässt sie einmal ausschlagen und in `secs` ausklingen, durchs Rohr strömt so lange Luft. */
 export function Zupf({ hit, secs = 2.4, w = 2 }: { hit: number; secs?: number; w?: 1 | 2 }) {
+  const horn = useHorn()
   return (
     <span class={`zupf w${w}`} aria-hidden="true">
       <Saite w={w} />
-      {hit > 0 && <svg key={hit} viewBox="0 0 100 20" preserveAspectRatio="none" style={{ '--d': `${secs}s` }}><path d="M0 10Q50-10 100 10Q50 30 0 10" /></svg>}
+      {hit > 0 && horn && <Saite key={hit} live style={{ '--d': `${secs}s` }} />}
+      {hit > 0 && !horn && <svg key={hit} viewBox="0 0 100 20" preserveAspectRatio="none" style={{ '--d': `${secs}s` }}><path d="M0 10Q50-10 100 10Q50 30 0 10" /></svg>}
     </span>
   )
 }

@@ -19,11 +19,11 @@ import { Ventile } from './valves.tsx'
 const HAND: Record<HandSel, string> = { R: 'Rechte Hand', L: 'Linke Hand', both: 'Beide Hände' }
 const RATE: [number, string, string][] = [[1, 'Holprig', 'Viele Stellen waren unsicher'], [2, 'Geht so', 'Mit kleinen Fehlern durchgekommen'], [3, 'Sitzt', 'Flüssig und sicher']]
 /** Selbsteinschätzung: Je sicherer es war, desto dicker die Saite */
-const Rate = ({ onPick }: { onPick: (n: number) => void }) => (
-  <div class="rate">{RATE.map(([n, t, d]) => <button type="button" class="card-btn" onClick={() => onPick(n)}><b>{t}</b><Stars n={n} /><small>{d}</small><Saite w={n as Weight} /></button>)}</div>
+export const Rate = ({ onPick, texts }: { onPick: (n: number) => void; /** Eigene Erklärungen zu den drei Antworten */ texts?: [string, string, string] }) => (
+  <div class="rate">{RATE.map(([n, t, d]) => <button type="button" class="card-btn" onClick={() => onPick(n)}><b>{t}</b><Stars n={n} /><small>{texts?.[n - 1] ?? d}</small><Saite w={n as Weight} /></button>)}</div>
 )
 /** Punkte im Test bei Selbsteinschätzung */
-const SELF = [0, 45, 75, 100]
+export const SELF = [0, 45, 75, 100]
 /** Zwei Sterne reichen immer für 80 Punkte, sonst zählen Treffer zu 70 und Takt zu 30 Prozent */
 export const examScore = (r: Pick<Result, 'accuracy' | 'timing' | 'stars' | 'selfRate'>, rated: number) =>
   r.selfRate ? SELF[rated] : Math.round(Math.max(r.accuracy * 0.7 + r.timing * 0.3, [0, 0, 80, 92][r.stars]))

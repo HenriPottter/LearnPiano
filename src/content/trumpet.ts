@@ -1,10 +1,10 @@
 import type { PieceDef } from '../music/score.ts'
-import type { Step } from './types.ts'
+import type { Lesson, Step } from './types.ts'
 
 const line = (id: string, title: string, tempo: number, rh: string): PieceDef => ({ id, title, key: 'C', time: [4, 4], tempo, rh })
 
 /** Probelektion: die ersten Töne auf der B-Trompete. Die Melodie ist selbst geschrieben. */
-export const TRIAL: { id: string; title: string; goal: string; steps: Step[] } = {
+export const TRIAL: Lesson = {
   id: 't-probe', title: 'Deine ersten Töne', goal: 'Du greifst C, D und E und spielst eine kleine Melodie.',
   steps: [
     { t: 'text', title: 'Stehen, halten, atmen', body: 'Stell dich locker hin oder setz dich aufrecht auf die Stuhlkante. Die Schultern hängen.\n\nDie **linke Hand** trägt die Trompete und fasst um die drei Ventile. Die **rechte Hand** trägt nicht mit: Zeige-, Mittel- und Ringfinger liegen rund auf den Knöpfen.\n\n- Steck das Mundstück mit einer kleinen Drehung ins Rohr, ohne es hineinzuschlagen.\n- Halt die Trompete fast waagerecht, die Ellbogen ein Stück vom Körper weg.\n- Atme tief durch den Mund ein. Der Bauch wird weit, die Schultern bleiben unten.' },
@@ -18,3 +18,171 @@ export const TRIAL: { id: string; title: string; goal: string; steps: Step[] } =
 /** Schritte, die entfallen, wenn jemand schon Noten liest. Die Nummern der übrigen bleiben, damit eine angefangene Lektion passt. */
 const READING = 3
 export const trialSteps = (reads: boolean | null) => TRIAL.steps.map((step, no) => ({ step, no })).filter((x) => !(reads && x.no === READING))
+
+/** C und G gehen beide ohne Ventil. Welcher zuerst kommt, ist bei jedem Menschen anders. */
+export const OPEN = [60, 67]
+const rest = (depth: 1 | 2 | 3, seconds = 45): Step => ({
+  t: 'pause', depth, seconds, title: 'Lippen ausruhen', body: 'Setz die Trompete ab. Lass die Lippen flattern wie ein Pferd, das schnaubt, und atme ruhig weiter.',
+})
+
+/** Themen mit ihrem Platz in der Reihenfolge: Station und Nachkomma */
+export type HornTopic = Lesson & { order: number }
+
+/** Station 1: vom Atmen bis zum gehaltenen Ton */
+export const OWN_TOPICS: HornTopic[] = [
+  {
+    id: 't-haltung', order: 1.1, title: 'Haltung und Atmung', goal: 'Du stehst locker und atmest tief.',
+    steps: [
+      { t: 'text', title: 'Locker stehen', body: 'Stell die Füße hüftbreit hin, die Knie bleiben weich. Zieh die Schultern bis zu den Ohren und lass sie fallen. Da unten bleiben sie beim Spielen.\n\nDie **linke Hand** trägt die Trompete, die rechten Finger liegen rund auf den Ventilen. Zwischen Ellbogen und Körper passt eine Faust.\n\nJetzt kommen Atemübungen. Wird dir dabei schwindelig, setz dich hin und atme normal weiter.' },
+      { t: 'breath', title: 'Tief und leise atmen', body: 'Leg eine Hand auf den Bauch. Beim Einatmen schiebt er sie nach vorn, die Schultern bleiben unten.', inhale: 4, out: 4, rounds: 4, tempo: 60 },
+      { t: 'breath', title: 'Luft durch die Trompete', body: 'Drück alle drei Ventile und blas nur Luft hindurch, ohne dass ein Ton entsteht. Es soll gleichmäßig rauschen.', inhale: 2, out: 6, rounds: 3, tempo: 60 },
+      { t: 'breath', depth: 2, title: 'Länger ausatmen', body: 'Halt ein Blatt Papier eine Handbreit vor den Mund und blas es an. Es soll bis zum letzten Schlag gleich schräg stehen.', inhale: 4, out: 8, rounds: 3, tempo: 60 },
+      { t: 'breath', depth: 3, title: 'Vertiefung: Schnell einatmen', body: 'In einem Stück bleibt zum Einatmen oft nur ein Schlag. Mach den Mund weit auf, dann geht es schnell und leise.', inhale: 1, out: 7, rounds: 4, tempo: 60 },
+      { t: 'text', depth: 3, title: 'Vertiefung: Warum so viel Luft?', body: 'Auf der Trompete macht die **Luft** den Ton, nicht der Druck auf die Lippen. Fehlt Luft, presst man das Mundstück unwillkürlich fester an. Dann werden die Lippen schnell müde, und der Ton wird dünn.\n\nAtme deshalb vor jedem Ton neu ein und blas sofort los, ohne die Luft dazwischen anzuhalten.' },
+      { t: 'check', title: 'Sitzt die Haltung?', body: 'Das kann die App nicht sehen. Hak ab, was gestimmt hat.', items: ['Meine Schultern blieben beim Einatmen unten', 'Mein Bauch wurde beim Einatmen weit', 'Die Luft floss bis zum Schluss gleichmäßig'] },
+    ],
+  },
+  {
+    id: 't-summen', order: 1.2, title: 'Die Lippen summen', goal: 'Deine Lippen summen gleichmäßig, auch im Mundstück.',
+    steps: [
+      { t: 'text', title: 'So entsteht der Ton', body: 'Die Trompete macht den Ton nicht allein. Deine **Lippen schwingen**, und das Rohr macht daraus den Klang.\n\n- Sag **M** und lass die Lippen so geschlossen.\n- Die Mundwinkel sind fest, die Mitte bleibt locker.\n- Blas Luft durch die Mitte, bis es summt.\n\nKlappt es ohne Mundstück noch nicht, macht das nichts. Im Mundstück geht es leichter.' },
+      { t: 'breath', buzz: true, title: 'Summen ohne Mundstück', body: 'Es kitzelt und klingt wie eine Biene. Blas gleichmäßig weiter, bis das gezeichnete Rohr leer ist.', inhale: 2, out: 4, rounds: 3, tempo: 60 },
+      rest(1),
+      { t: 'breath', buzz: true, title: 'Summen im Mundstück', body: 'Nimm nur das Mundstück und halt es mit zwei Fingern am dünnen Ende. Setz es in die Mitte der Lippen, ohne zu drücken, und summ hinein.', inhale: 2, out: 4, rounds: 4, tempo: 60 },
+      rest(2),
+      { t: 'breath', depth: 2, buzz: true, title: 'Länger summen', body: 'Wieder nur mit dem Mundstück. Die Tonhöhe bleibt gleich, bis die Luft zu Ende geht.', inhale: 2, out: 8, rounds: 3, tempo: 60 },
+      rest(3),
+      { t: 'breath', depth: 3, buzz: true, title: 'Vertiefung: Sirene', body: 'Lass den Summton im Mundstück langsam steigen und wieder fallen wie eine Sirene. Nach oben werden die Mundwinkel fester, die Luft fließt weiter.', inhale: 2, out: 6, rounds: 3, tempo: 60 },
+    ],
+  },
+  {
+    id: 't-erster-ton', order: 1.4, title: 'Der erste Ton', goal: 'Ein Ton spricht an, sobald du bläst.',
+    steps: [
+      { t: 'text', title: 'Vom Summen zum Ton', body: 'Steck das Mundstück mit einer kleinen Drehung in die Trompete. Lippen und Luft bleiben genau wie beim Summen.\n\n- Atme ein und setz das Mundstück in die Mitte.\n- Drück kein Ventil.\n- Beginn mit der Zunge, als würdest du **tü** sagen.\n\nHeraus kommt **C** oder **G**. Welcher zuerst kommt, ist bei jedem Menschen anders.' },
+      { t: 'tone', title: 'Dreimal ansetzen', body: 'Halt jeden Ton kurz, setz ab und atme neu ein. Der nächste beginnt wieder ganz von vorn.', notes: OPEN, times: 3 },
+      rest(1),
+      { t: 'tone', title: 'Und noch viermal', body: 'Denk den Ton, bevor du ihn bläst. Summ ihn vorher, wenn er nicht gleich kommt.', notes: OPEN, times: 4 },
+      rest(2),
+      { t: 'hold', depth: 2, title: 'Zwei Schläge', body: 'Jetzt klingt jeder Ton zwei Schläge lang. Blas bis zum Ende gleich weiter.', notes: OPEN, beats: 2, rounds: 4, tempo: 66 },
+      { t: 'text', depth: 3, title: 'Vertiefung: Warum die Trompete tiefer klingt', body: 'Deine Trompete heißt **B-Trompete**, weil ihr C wie ein B auf dem Klavier klingt. Alle Töne klingen einen Ganzton tiefer, als sie in den Noten stehen.\n\nFür dich ändert das nichts: Du liest C und spielst C. Willst du mit einem Klavier zusammenspielen, muss es seine Noten einen Ganzton tiefer nehmen. Diese App macht das von allein.' },
+      { t: 'tone', depth: 3, title: 'Vertiefung: Leise ansetzen', body: 'Nimm weniger Luft, aber lass sie genauso schnell fließen. Der Ton beginnt leise und ist trotzdem sofort da.', notes: OPEN, times: 4 },
+    ],
+  },
+  {
+    id: 't-halten', order: 2.1, title: 'Einen Ton halten', goal: 'Du hältst einen Ton erst vier, dann acht Schläge ruhig.',
+    steps: [
+      { t: 'text', title: 'Wie ein gerader Strich', body: 'Ein langer Ton zeigt, ob die Luft gleichmäßig fließt. Wird sie weniger, sinkt er ab und klingt dünn.\n\n- Atme tief ein und fang sofort an.\n- Blas in Gedanken über den letzten Schlag hinaus.\n- Zum Schluss hörst du einfach auf zu blasen. Die Zunge bleibt weg.' },
+      { t: 'hold', title: 'Vier Schläge', body: 'Nimm den Ton, der dir leichter fällt, und bleib dabei.', notes: OPEN, beats: 4, rounds: 3, tempo: 66 },
+      rest(1),
+      { t: 'hold', title: 'Sechs Schläge', body: 'Atme noch etwas tiefer ein. Der sechste Schlag soll klingen wie der erste.', notes: OPEN, beats: 6, rounds: 2, tempo: 66 },
+      rest(2),
+      { t: 'hold', depth: 2, title: 'Acht Schläge', body: 'Fang nicht zu laut an, dann reicht die Luft bis zum Ende.', notes: OPEN, beats: 8, rounds: 2, tempo: 72 },
+      { t: 'text', depth: 3, title: 'Vertiefung: Höher oder tiefer?', body: 'Die Anzeige misst, wie weit dein Ton neben der richtigen Höhe liegt.\n\n- **Er schwankt hin und her:** Dann fließt die Luft ungleichmäßig.\n- **Er liegt immer zu hoch:** Zieh den Stimmzug ein kleines Stück heraus. Das ist der große Bogen vorn an der Trompete.\n- **Er liegt immer zu tief:** Schieb den Stimmzug hinein.\n\nStimm erst, wenn die Trompete warm gespielt ist. Kalt klingt sie tiefer.' },
+      { t: 'hold', depth: 3, title: 'Vertiefung: Acht Schläge, ganz leise', body: 'So leise, wie der Ton gerade noch anspricht. Das ist schwerer als laut.', notes: OPEN, beats: 8, rounds: 2, tempo: 72 },
+    ],
+  },
+]
+
+/** Schritt aus dem Klavierthema übernehmen, wenn er für beide Instrumente passt */
+type Take = (title: string, over?: { depth?: 1 | 2 | 3; kb?: undefined; score?: PieceDef }) => Step
+
+/** Rhythmus- und Gehörthemen an der Trompete: dieselben Themen wie am Klavier, aber ohne Spielen, damit die Lippen ausruhen */
+export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { title?: string; goal?: string; steps: (take: Take) => Step[] })[] = [
+  {
+    id: 'u1-3', order: 1.3,
+    steps: (take) => [
+      take('Notenwerte'), take('Rhythmus klopfen'),
+      { t: 'drill', depth: 2, kind: 'rhythm', title: 'Halbe und Ganze aushalten', body: 'Klopf nur am Anfang der Note und zähl die übrigen Schläge weiter.', cfg: { time: [4, 4], tempo: 80, patterns: ['1', '2 4 4', '4 2.'] } },
+      take('Vertiefung: gemischte Rhythmen'),
+      { t: 'text', depth: 3, title: 'Vertiefung: Zählen ohne Stimme', body: 'Mit der Trompete am Mund kannst du nicht laut zählen. Deshalb übst du es vorher: Klopf den Rhythmus und sag dazu laut *eins, zwei, drei, vier*.\n\nBeim Spielen zählst du dann **im Kopf** weiter, und der Fuß tippt leise mit.' },
+    ],
+  },
+  {
+    id: 'gehoer-1', order: 1.5,
+    steps: (take) => [
+      { t: 'text', title: 'Erst summen, dann entscheiden', body: 'Auf der Trompete stellst du die Lippen auf die Höhe ein, die du **im Kopf** hast. Deshalb lohnt es sich, genau hinzuhören.\n\nSumm den ersten Ton mit, dann den zweiten: Muss die Stimme **hinauf** oder **hinunter**? Danach hörst du auf die Entfernung:\n\n- **Schritt:** der Nachbarton, wie am Anfang von *Alle meine Entchen*\n- **Sprung:** Dazwischen werden Töne ausgelassen, wie am Anfang von *Hänschen klein*' },
+      take('Höher oder tiefer?'), take('Schritt oder Sprung?'),
+      { t: 'drill', depth: 2, kind: 'ear', title: 'Nachsummen', body: 'Summ beide Töne nach, bevor du antwortest. Zum Schluss liegen sie eng beieinander.', cfg: { mode: 'direction', count: 10 } },
+      take('Vertiefung: Länger dranbleiben'),
+    ],
+  },
+  {
+    id: 'u1-4', order: 1.6, goal: 'Du klopfst im Dreiertakt und hältst Pausen aus.',
+    steps: (take) => [
+      take('Drei Schläge, ein Schwung'), take('Im Dreiertakt klopfen'),
+      { t: 'text', depth: 2, title: 'In der Pause atmen', body: 'Auf der Trompete ist die Pause dein Platz zum **Einatmen**. Sie dauert genau so lange, wie sie dasteht.\n\nAtme deshalb im Takt ein: Bei einer Viertelpause geht es auf **einen** Schlag, bei einer halben Pause auf zwei.' },
+      { t: 'drill', depth: 2, kind: 'rhythm', title: 'Klopfen und atmen', body: 'Atme in jeder Pause hörbar ein.', cfg: { time: [4, 4], tempo: 76, patterns: ['4 4 4 r4', '2 r2', '4 r4 4 4'] } },
+      { t: 'drill', depth: 3, kind: 'rhythm', title: 'Vertiefung: Kleiner Walzer', cfg: { time: [3, 4], tempo: 112, patterns: ['2 4', '4 r4 4', '2.', 'r4 4 4'] } },
+    ],
+  },
+  {
+    id: 'u3-1', order: 2.2, goal: 'Du klopfst zwei gleichmäßige Achtel pro Schlag.',
+    steps: (take) => [
+      take('Zwei auf einen Schlag'), take('Achtel klopfen'),
+      { t: 'drill', depth: 2, kind: 'rhythm', title: 'Viertel und Achtel im Wechsel', cfg: { time: [4, 4], tempo: 84, patterns: ['4 4 8 8 4', '8 8 4 4 8 8', '4 8 8 2'] } },
+      take('Vertiefung: Achtel mit Pausen'),
+    ],
+  },
+  {
+    id: 'u3-4', order: 2.3, title: 'Abstände hören', goal: 'Du erkennst Sekunde, Terz, Quinte und Oktave.',
+    steps: (take) => [
+      take('Intervalle', { kb: undefined, score: line('t-abstaende', 'Abstände', 84, 'c4/4 d4 c4 e4 | c4/4 f4 c4 g4 | c4/4 a4 c4 c5') }), take('Intervalle hören', { depth: 1 }), take('Intervalle erkennen'),
+      { t: 'drill', depth: 3, kind: 'ear', title: 'Vertiefung: Länger dranbleiben', cfg: { mode: 'intervals', count: 12 } },
+    ],
+  },
+  {
+    id: 'u3-2', order: 2.4, goal: 'Du klopfst „lang-kurz“ sicher.',
+    steps: (take) => [
+      take('Lang, kurz'), take('Lang-kurz klopfen'),
+      { t: 'drill', depth: 2, kind: 'rhythm', title: 'Lang-kurz an anderer Stelle', cfg: { time: [4, 4], tempo: 80, patterns: ['4 4. 8 4', '4. 8 8 8 4', '2 4. 8'] } },
+      take('Vertiefung: Rhythmusmix'),
+    ],
+  },
+]
+
+// ------------------------------------------------------------ Blasen und Ausruhen
+/** So viele Minuten dürfen die Lippen am Stück arbeiten */
+export const BLOW_MAX = 4
+/** Ab so vielen Minuten ohne Blasen gelten die Lippen als ausgeruht */
+const RESTED = 0.6
+
+/** Arbeiten die Lippen in diesem Schritt? */
+export const blows = (s: Step) => s.t === 'tone' || s.t === 'hold' || s.t === 'play' || (s.t === 'breath' && !!s.buzz)
+/** Übliche Dauer eines Schritts in Minuten, mit Lesen und einem zweiten Versuch hier und da */
+export function minutesOf(s: Step): number {
+  switch (s.t) {
+    case 'text': return 1.2
+    case 'breath': return 0.6 + (s.rounds * (s.inhale + s.out)) / s.tempo
+    case 'tone': return 0.6 + (s.times ?? 1) * 0.3
+    // Zwischen zwei langen Tönen wird in Ruhe eingeatmet
+    case 'hold': return 0.6 + (s.rounds * (s.beats + 8)) / s.tempo
+    case 'pause': return s.seconds / 60
+    case 'grips': return 0.3 + (s.notes.length + s.count) * 0.12
+    case 'quiz': return 0.3 * s.qs.length
+    case 'check': return 0.5
+    case 'drill': return s.kind === 'rhythm' ? 0.4 + 0.8 * s.cfg.patterns.length : s.kind === 'ear' ? 0.3 + 0.2 * (s.cfg.count ?? 8) : 2
+    default: return 3
+  }
+}
+export const totalMinutes = (steps: Step[]) => steps.reduce((a, s) => a + minutesOf(s), 0)
+
+/** Zählt mit, wie lange die Lippen seit der letzten Erholung arbeiten */
+export function lips(steps: Step[], from = 0): { now: number; most: number } {
+  let now = from, idle = 0, most = from
+  for (const s of steps) {
+    const m = minutesOf(s)
+    if (blows(s)) { now += m; idle = 0; most = Math.max(most, now) }
+    else if ((idle += m) >= RESTED) now = 0
+  }
+  return { now, most }
+}
+/** Pausen einfügen, wo sonst zu lange am Stück geblasen würde. Vor dem ersten Blasen braucht es keine. */
+export function withRests(steps: Step[]): Step[] {
+  const out: Step[] = []
+  for (const s of steps) {
+    if (s.t === 'pause' && lips(out).now === 0) continue
+    if (blows(s) && lips(out).now > 0 && lips(out).now + minutesOf(s) > BLOW_MAX) out.push(rest(s.depth ?? 1))
+    out.push(s)
+  }
+  return out
+}

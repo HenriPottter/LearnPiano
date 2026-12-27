@@ -3,6 +3,7 @@ import type { PieceDef } from '../music/score.ts'
 import { LIBRARY, type DynCfg, type EarCfg, type JamDef, type NotesCfg, type Question, type RhythmCfg, type Step } from './index.ts'
 import { TOP, type SkillId } from './skills.ts'
 import { JAMS } from './training.ts'
+import { OPEN } from './trumpet.ts'
 
 /**
  * Übungen und Tests einer Kompetenz. Jede Aufgabe nennt das Thema, das sie einführt:
@@ -140,6 +141,19 @@ const TOUCH: PieceDef[] = [
   { id: 'touch-2', title: 'Kurz und gebunden', key: 'C', time: [4, 4], tempo: 76, rh: "e4/4'@3 e4' g4'@5 g4' | f4@4( e4 d4 e4) | d4'@2 d4' f4'@4 f4' | e4@3( d4 c4/2)@1" },
 ]
 
+// ------------------------------------------------------------ Trompete
+const tempoOf = (x: Ctx, tempo: number) => Math.round((tempo * x.pace) / 100)
+const buzz = (r: Rnd): Step => {
+  const [title, body, out] = pick(r, [['Summen im Mundstück', 'Setz das Mundstück in die Mitte der Lippen, ohne zu drücken.', 6], ['Sirene', 'Lass den Summton im Mundstück langsam steigen und wieder fallen.', 6], ['Kurz und kräftig summen', 'Der Summton ist vom ersten Moment an da.', 3]] as const)
+  return { t: 'breath', buzz: true, title, body, inhale: 2, out, rounds: 3, tempo: 60 }
+}
+const breath = (r: Rnd): Step => {
+  const [title, body, inhale, out] = pick(r, [['Tief atmen', 'Der Bauch wird weit, die Schultern bleiben unten.', 4, 6], ['Lange ausatmen', 'Die Luft fließt bis zum letzten Schlag gleich stark.', 2, 8], ['Schnell einatmen', 'Mach den Mund weit auf und atme auf einen Schlag ein.', 1, 5]] as const)
+  return { t: 'breath', title, body, inhale, out, rounds: 3, tempo: 60 }
+}
+const hold = (tag: string, from: string, title: string, beats: number, rounds: number, tempo: number, body: string) =>
+  task(tag, from, 2, (_, x) => ({ t: 'hold', title, body, notes: OPEN, beats, rounds, tempo: tempoOf(x, tempo) }))
+
 // ------------------------------------------------------------ Aufgaben je Kompetenz und Stufe
 export const TASKS: Record<SkillId, Task[][]> = {
   noten: [
@@ -227,6 +241,18 @@ export const TASKS: Record<SkillId, Task[][]> = {
   ],
   // Geübt wird an ganzen Stücken, siehe Abschnitt „Repertoire“ in state/session.ts
   repertoire: [[], [], [], [], []],
+  't-ton': [
+    [
+      task('atmen', 't-haltung', 1, breath), task('summen', 't-summen', 1, buzz),
+      task('ansprache', 't-erster-ton', 2, (_, x) => ({ t: 'tone', title: x.exam ? 'Fünf Töne ansetzen' : 'Töne ansetzen', body: x.exam ? 'Fünf Töne sollen klingen. Es zählt, wie viele Versuche du dafür brauchst.' : 'Setz nach jedem Ton ab und atme neu ein.', notes: OPEN, times: x.exam ? 5 : 4 })),
+      hold('kurz', 't-erster-ton', 'Zwei Schläge', 2, 4, 66, 'Jeder Ton ist sofort da und bleibt bis zum Ende gleich.'),
+    ],
+    [
+      hold('vier', 't-halten', 'Vier Schläge', 4, 3, 66, 'Blas in Gedanken über den letzten Schlag hinaus.'),
+      hold('acht', 't-halten', 'Acht Schläge', 8, 2, 72, 'Fang nicht zu laut an, dann reicht die Luft bis zum Ende.'),
+    ],
+  ],
+  't-griffe': [], 't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
 }
 
 /** Stücke, die zu einer Repertoire-Stufe gehören */
@@ -266,6 +292,13 @@ export function planTasks(skill: SkillId, level: number, seed: number, minutes: 
   return out
 }
 
+/** Aufwärmen an der Trompete: erst atmen, dann eine kurze Übung mit den Lippen */
+export function warmUp(seed: number, seen: (topic: string) => boolean): string[] {
+  const all = TASKS['t-ton'].flatMap((list, k) => list.filter((t) => seen(t.from)).map((t) => refOf('t-ton', k + 1, t.tag)))
+  const [first, ...rest] = all
+  return !first ? [] : rest.length ? [first, rest[seed % rest.length]] : [first]
+}
+
 const flat = (s: Step | Step[]) => (Array.isArray(s) ? s : [s])
 export function taskSteps(refs: string[], seed: number, pace = 100): Step[] {
   return refs.flatMap((ref, i) => { const t = findTask(ref); return t ? flat(t.make(seeded(seed * 131 + i * 977 + 3), { exam: false, pace })) : [] })
@@ -285,6 +318,8 @@ const EXAM: Record<SkillId, string[][]> = {
   impro: [['riff', 'frei'], ['riff', 'frei'], ['riff', 'frei'], ['riff', 'bass', 'frei'], ['bass', 'frei']],
   ausdruck: [['laut', 'bogen', 'anschlag'], ['pedal', 'pedalwissen', 'bogen'], ['charakter', 'stufen'], ['klang', 'pedalwissen', 'stufen'], ['leise', 'stufen']],
   repertoire: [[], [], [], [], []],
+  't-ton': [['ansprache', 'kurz'], ['vier', 'acht']],
+  't-griffe': [], 't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
 }
 
 export interface TestTask { tag: string; step: Step }

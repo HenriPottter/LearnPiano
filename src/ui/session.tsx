@@ -5,7 +5,7 @@ import { skillDef, type SkillId } from '../content/skills.ts'
 import { addXp, announce, checkBadges, hold, levelOf, levelTitle, liveStreak, progressQuest, type GameEvent } from '../state/game.ts'
 import { beginSession, blockSteps, closeBlock, collect, creditSession, EXPRESS_LIMIT, expressRun, MODES, noteStep, type Block, type Gained } from '../state/session.ts'
 import { canTrain, gradeOf, isOpen } from '../state/skills.ts'
-import { store, useStore, type Mode, type RunningSession } from '../state/store.ts'
+import { runOf, sessionsOf, store, useHorn, useStore, withRun, type Mode, type RunningSession } from '../state/store.ts'
 import { Finale } from './finale.tsx'
 import { Foot, Icon, Modal, Stars, plural, useMic } from './kit.tsx'
 import { go, usePlate } from './nav.ts'
@@ -68,10 +68,11 @@ function Piece({ b, from, onDone }: { b: Extract<Block, { type: 'piece' }>; from
 }
 
 function BlockView({ b, run, onDone }: { b: Block; run: RunningSession; onDone: () => void }) {
-  const steps = useMemo(() => blockSteps(b), [b])
+  const on = useStore((s) => s.instrument)
+  const steps = useMemo(() => blockSteps(b, on), [b])
   const mark = (n: number, done?: StepResult) => {
     if (done) noteStep(done.score, done.skipped)
-    store.set((s) => (s.running ? { ...s, running: { ...s.running, step: n } } : s))
+    store.set((s) => { const r = runOf(s); return r ? withRun(s, { ...r, step: n }) : s })
   }
   if (b.type === 'piece') return <Piece b={b} from={run.step} onDone={onDone} />
   if (b.type === 'topic') return <TopicRun id={b.topic} depths={b.depths} start={run.step} part={run.part} onStep={mark} onFinish={onDone} />
@@ -82,7 +83,8 @@ interface Done { mode: Mode; minutes: number; xp: number; gained: Gained[]; news
 const BONUS: Record<Mode, number> = { express: 15, standard: 35, deep: 60 }
 
 export function SessionScreen() {
-  const run = useStore((s) => s.running)
+  const run = useStore(runOf)
+  const on = useStore((s) => s.instrument)
   const [leave, setLeave] = useState(false)
   const [done, setDone] = useState<Done | null>(null)
   const [seen, setSeen] = useState(false)
@@ -109,7 +111,7 @@ export function SessionScreen() {
       addXp(BONUS[run.mode] * (through / all))
       progressQuest('lesson')
       xp = store.get().xp - run.xpStart
-      store.set((s) => ({ ...s, sessions: [...s.sessions, { at: Date.now(), mode: run.mode, seconds: run.seconds, xp }].slice(-1000) }))
+      store.set((s) => ({ ...s, sessions: [...s.sessions, { at: Date.now(), mode: run.mode, seconds: run.seconds, xp, ...(on === 'trumpet' ? { on } : {}) }].slice(-1000) }))
       checkBadges()
     })
     if (!gained.length) chime('win')
@@ -125,7 +127,7 @@ export function SessionScreen() {
   const over = run.seconds > m.minutes * 60 && !late && run.index < run.blocks.length - 1
   const last = run.index + 1 >= run.blocks.length
   // Abschnitte mit Stücken enden erst, wenn alles einmal im Tempo gelungen ist
-  const bound = b.type === 'piece' || blockSteps(b).some((x) => x.t === 'play')
+  const bound = b.type === 'piece' || blockSteps(b, on).some((x) => x.t === 'play')
   return (
     <div class="session">
       <header class="s-top">
@@ -165,7 +167,7 @@ function Summary({ d }: { d: Done }) {
   const streak = useStore((s) => liveStreak(s.streak))
   const xp = useStore((s) => s.xp)
   const lv = levelOf(xp)
-  const exp = useStore((s) => expressRun(s.sessions))
+  const exp = useStore((s) => expressRun(sessionsOf(s)))
   return (
     <div class="finished big summary">
       <h1>Lektion abgeschlossen</h1>
@@ -183,5 +185,6 @@ function Summary({ d }: { d: Done }) {
 }
 
 export function ExpressNote({ n }: { n: number }) {
-  return <div class="note warn"><Icon n="clock" s={22} /><span><b>{plural(n, 'Express-Lektion', 'Express-Lektionen')} in Folge.</b> Express hält dich im Rhythmus, aber Übungen und Repertoire kommen dabei zu kurz. Plane als Nächstes eine Standard-Lektion ein.</span></div>
+  const horn = useHorn()
+  return <div class="note warn"><Icon n="clock" s={22} /><span><b>{plural(n, 'Express-Lektion', 'Express-Lektionen')} in Folge.</b> Express hält dich im Rhythmus, aber Übungen und {horn ? 'Wiederholung' : 'Repertoire'} kommen dabei zu kurz. Plane als Nächstes eine Standard-Lektion ein.</span></div>
 }

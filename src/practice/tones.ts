@@ -1,0 +1,76 @@
+import { sounding } from '../music/trumpet.ts'
+
+/** So lange (s) darf ein Ton aussetzen, ohne dass er als beendet gilt */
+const GAP = 0.2
+/** Ansetzen und Absetzen (s) schwanken immer und zählen nicht für die Ruhe */
+const ATTACK = 0.25
+const RELEASE = 0.12
+/** Kürzere Fetzen (s) sind Geräusche, keine Versuche */
+const NOISE = 0.08
+/** So weit (Halbtöne) darf ein Ton neben der richtigen Höhe liegen: Der nächste Naturton ist weit weg, Anfänger liegen oft daneben */
+const NEAR = 0.8
+
+export interface Tone {
+  /** Notierter Ton aus der Auswahl, null = ein anderer */
+  note: number | null
+  /** Gehörte Höhe, notiert, für den Hinweis bei einem anderen Ton */
+  heard: number
+  /** Abstand zur richtigen Höhe in Cent */
+  cents: number
+  secs: number
+  /** Schwankung um die eigene Mitte in Cent: Vier von fünf Messwerten liegen näher */
+  spread: number
+}
+
+/**
+ * Teilt, was das Mikrofon misst, in einzelne Töne. Ein Ton endet mit der Stille danach oder wenn ein anderer
+ * beginnt. Beurteilt werden nur Höhe und Dauer, mehr hört das Mikrofon nicht.
+ */
+export class ToneTracker {
+  private notes: number[]
+  private at: { t: number; p: number }[] = []
+  private last = -1
+  /** Der Rest eines Tons, der schon gezählt hat */
+  private rest = false
+  constructor(notes: number[]) { this.notes = notes }
+
+  private noteAt(p: number) { return this.notes.find((n) => Math.abs(sounding(n) - p) <= NEAR) ?? null }
+  /** Der klingende Ton, null bei Stille */
+  get now(): Tone | null {
+    if (!this.at.length || this.rest) return null
+    const begin = this.at[0].t
+    const p = this.at[this.at.length - 1].p
+    const note = this.noteAt(p)
+    const mid = this.at.filter((x) => x.t >= begin + ATTACK && x.t <= this.last - RELEASE).map((x) => x.p).sort((a, b) => a - b)
+    const median = mid[mid.length >> 1] ?? p
+    const off = mid.map((x) => Math.abs(x - median)).sort((a, b) => a - b)
+    const heard = Math.round(p - sounding(0))
+    return { note, heard, cents: Math.round((p - sounding(note ?? heard)) * 100), secs: this.last - begin, spread: Math.round((off[Math.floor(off.length * 0.8)] ?? 0) * 100) }
+  }
+  /** Ein Messwert: klingende Höhe in Halbtönen mit Nachkommastellen oder null. Liefert den Ton, der damit zu Ende ist. */
+  feed(t: number, p: number | null): Tone | null {
+    let done: Tone | null = null
+    if (this.at.length && t - this.last > GAP) { done = this.now; this.at = []; this.rest = false }
+    if (p === null) return done && done.secs >= NOISE ? done : null
+    const head = this.at[0]
+    // Ein anderer Ton beginnt, ohne dass es dazwischen still war
+    if (head && this.noteAt(p) !== this.noteAt(this.at[this.at.length - 1].p) && Math.abs(p - this.at[this.at.length - 1].p) > NEAR) { done = this.now; this.at = []; this.rest = false }
+    this.at.push({ t, p })
+    this.last = t
+    return done && done.secs >= NOISE ? done : null
+  }
+  /** Der klingende Ton hat gezählt. Der nächste beginnt erst nach dem Absetzen. */
+  take(): Tone | null { const x = this.now; this.rest = true; return x }
+}
+
+/** Bis zu so viel Cent Schwankung ist ein Ton ruhig, ab dem zweiten Wert ganz unruhig */
+export const STEADY = 12
+const SHAKY = 45
+/** Punkte für einen langen Ton: Die Länge zählt voll, eine unruhige Tonhöhe kostet höchstens 40 Prozent */
+export function holdScore(secs: number, target: number, spread: number): number {
+  const length = Math.min(1, secs / (target * 0.95))
+  const shake = Math.max(0, Math.min(1, (spread - STEADY) / (SHAKY - STEADY)))
+  return Math.round(100 * length * (1 - 0.4 * shake))
+}
+/** Punkte fürs Ansetzen: wie viele der Versuche gleich ansprachen */
+export const startScore = (good: number, tries: number) => (tries ? Math.round((100 * good) / tries) : 0)

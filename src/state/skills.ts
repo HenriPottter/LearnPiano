@@ -1,4 +1,4 @@
-import { skillDef, SKILL_IDS, topicById, TOPICS, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
+import { hornOnly, lastLevel, skillDef, skillsOf, TOP, topicById, topicsFor, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
 import type { AppState, Part, SkillRecord } from './model.ts'
 
 /** Punkte je Übungsminute auf Stufe 1–5, danach 1: rund 30 Minuten füllen den ersten Kreis, rund 100 den fünften */
@@ -24,11 +24,19 @@ export function topicDone(s: AppState, id: string): boolean {
   return !!t && (!!s.topics[id] || s.skills[t.skill].level >= t.level)
 }
 /** Themen der aktuellen Stufe, die noch nicht dran waren */
-export const openTopics = (s: AppState, id: SkillId) => topicsOf(id, working(s, id)).filter((t) => !topicDone(s, t.id))
-export const capOf = (s: AppState, id: SkillId) => (openTopics(s, id).length ? CAP_OPEN : 100)
+export const openTopics = (s: AppState, id: SkillId) => topicsOf(id, working(s, id), s.instrument).filter((t) => !topicDone(s, t.id))
+/** Alle Stufen bestanden, für die es am gewählten Instrument Inhalte gibt */
+export const isEnd = (s: AppState, id: SkillId) => working(s, id) > lastLevel(id, s.instrument)
+/** Bestandene Stufen am gewählten Instrument und wie viele es dort gibt */
+export function stagesOf(s: AppState): { have: number; all: number } {
+  const most = skillsOf(s.instrument).map((id): [SkillId, number] => [id, Math.min(TOP, lastLevel(id, s.instrument))])
+  return { have: most.reduce((a, [id, n]) => a + Math.min(n, s.skills[id].level), 0), all: most.reduce((a, [, n]) => a + n, 0) }
+}
+/** Der Kreis einer Trompetenkompetenz ruht nach ihrer letzten Stufe */
+export const capOf = (s: AppState, id: SkillId) => (hornOnly(id) && isEnd(s, id) ? 0 : openTopics(s, id).length ? CAP_OPEN : 100)
 /** Kreis voll: Der Test kann beginnen */
-export const isReady = (s: AppState, id: SkillId) => s.skills[id].points >= 100 && isOpen(s, id)
-export const readySkills = (s: AppState) => SKILL_IDS.filter((id) => isReady(s, id))
+export const isReady = (s: AppState, id: SkillId) => s.skills[id].points >= 100 && isOpen(s, id) && !isEnd(s, id)
+export const readySkills = (s: AppState) => skillsOf(s.instrument).filter((id) => isReady(s, id))
 /** Kam schon etwas dran, das sich üben lässt? */
 export const canTrain = (s: AppState, id: SkillId) => s.skills[id].level > 0 || topicsOf(id, 1).some((t) => topicDone(s, t.id))
 
@@ -47,20 +55,20 @@ export function gradeOf(s: AppState, id: SkillId): number {
  * rückt es etwas vor.
  */
 export function nextTopic(s: AppState, skill?: SkillId, skip: (id: string) => boolean = () => false): Topic | undefined {
-  const free = TOPICS.filter((t) => (!skill || t.skill === skill) && t.level === working(s, t.skill) && !topicDone(s, t.id) && isOpen(s, t.skill) && !skip(t.id))
+  const free = topicsFor(s.instrument).filter((t) => (!skill || t.skill === skill) && t.level === working(s, t.skill) && !topicDone(s, t.id) && isOpen(s, t.skill) && !skip(t.id))
   const rank = (t: Topic) => t.order - (s.skills[t.skill].points >= CAP_OPEN ? 1.5 : 0)
   return free.sort((a, b) => rank(a) - rank(b))[0]
 }
 
 const DAY = 86400000
 /** Wartet eine andere Kompetenz darauf, dass diese Stufe bestanden wird? */
-const unlocks = (s: AppState, id: SkillId) => SKILL_IDS.some((o) => { const n = lockOf(s, o); return n?.[0] === id && n[1] === working(s, id) })
+const unlocks = (s: AppState, id: SkillId) => skillsOf(s.instrument).some((o) => { const n = lockOf(s, o); return n?.[0] === id && n[1] === working(s, id) })
 const daysSince = (s: AppState, id: SkillId, now: number) => (s.skills[id].last ? Math.min(14, (now - s.skills[id].last) / DAY) : 4)
 /** Nicht bestandenes zuerst, dann was andere Kompetenzen öffnet */
 const extra = (s: AppState, id: SkillId) => (s.skills[id].weak?.length ? 150 : 0) + (unlocks(s, id) ? 40 : 0)
 
 /** Kompetenzen, die sich üben lassen und noch Platz im Kreis haben */
-const trainable = (s: AppState) => SKILL_IDS.filter((id) => isOpen(s, id) && canTrain(s, id) && s.skills[id].points < capOf(s, id))
+const trainable = (s: AppState) => skillsOf(s.instrument).filter((id) => isOpen(s, id) && canTrain(s, id) && s.skills[id].points < capOf(s, id))
 const by = (f: (id: SkillId) => number) => (a: SkillId, b: SkillId) => f(a) - f(b)
 /** Für den Hauptteil: niedrige Stufe, aber dem nächsten Test am nächsten */
 export const toFinish = (s: AppState) => trainable(s).sort(by((id) => s.skills[id].level * 100 - s.skills[id].points - extra(s, id)))

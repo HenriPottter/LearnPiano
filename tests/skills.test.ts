@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LESSONS, scoreOf, type Step } from '../src/content/index.ts'
-import { SKILL_IDS, SKILLS, TOP, topicById, TOPICS, topicsOf, type SkillId } from '../src/content/skills.ts'
+import { HORN_IDS, HORN_SKILLS, HORN_TOPICS, lastLevel, SKILL_IDS, SKILLS, TOP, topicById, TOPICS, topicsOf, type SkillId } from '../src/content/skills.ts'
 import { piecesFor, planTasks, TASKS, taskSteps, testMinutes, testSteps } from '../src/content/tasks.ts'
 import { parseChord } from '../src/music/chords.ts'
 import { barTicks, parseScore, stepsOf } from '../src/music/score.ts'
@@ -30,6 +30,10 @@ function checkStep(s: Step, where = '') {
   if (s.t === 'jam') { expect(s.jam.chords.length).toBeGreaterThanOrEqual(2); s.jam.chords.forEach(parseChord) }
   if (s.t === 'check') expect(s.items.length, at).toBeGreaterThanOrEqual(2)
   if (s.t === 'pick') { expect(s.ids.length, at).toBeGreaterThan(1); s.ids.forEach((id) => scoreOf(id)) }
+  if (s.t === 'tone') { expect(s.notes.length, at).toBeGreaterThan(0); expect(s.times ?? 1, at).toBeLessThanOrEqual(8) }
+  if (s.t === 'hold') { expect(s.notes.length, at).toBeGreaterThan(0); expect((s.beats * 60) / s.tempo, `${at}: länger, als Anfänger Luft haben`).toBeLessThanOrEqual(8) }
+  if (s.t === 'breath') { expect(s.inhale, at).toBeGreaterThan(0); expect(s.out, at).toBeGreaterThan(0); expect(s.rounds, at).toBeGreaterThan(0) }
+  if (s.t === 'pause') { expect(s.seconds, at).toBeGreaterThanOrEqual(30); expect(s.seconds, at).toBeLessThanOrEqual(60) }
   if (s.t === 'drill' && s.kind === 'notes') expect(s.cfg.to - s.cfg.from, at).toBeGreaterThanOrEqual(5)
   if (s.t === 'drill' && s.kind === 'chords') s.cfg.names.forEach(parseChord)
   if (s.t === 'drill' && s.kind === 'rhythm') {
@@ -135,5 +139,49 @@ describe('Themen', () => {
     t.steps.forEach((s) => checkStep(s, id))
     expect(topicById(id)).toBe(t)
     expect(t.goal.length).toBeGreaterThan(10)
+  })
+})
+
+describe('Trompete', () => {
+  /** Alles, was ein Schritt sagt */
+  const words = (s: Step) => JSON.stringify([s.title, 'body' in s ? s.body : '', s.t === 'quiz' ? s.qs : '', s.t === 'check' ? s.items : ''])
+  /** Auf der Trompete gibt es keine Tasten, Akkorde und zweite Hand */
+  const forTrumpet = (s: Step, where: string) => {
+    checkStep(s, where)
+    expect(['text', 'quiz', 'check', 'breath', 'tone', 'hold', 'pause', 'drill'], `${where} ${s.title}: ${s.t}`).toContain(s.t)
+    if (s.t === 'drill') expect(['rhythm', 'ear'], `${where} ${s.title}`).toContain(s.kind)
+    if (s.t === 'text') expect(s.kb, `${where} ${s.title}`).toBeUndefined()
+    expect(words(s), `${where} ${s.title}`).not.toMatch(/Taste|Klaviatur|beide Hände|linke Hand spielt|Pedal|Daumen/i)
+    expect(words(s), `${where} ${s.title}: Griffe hört die App nicht`).not.toMatch(/(falsch|richtig)er? Griff|Griff (gehört|erkannt)/i)
+  }
+  it('hat acht Kompetenzen, zwei davon gemeinsam mit dem Klavier', () => {
+    expect(HORN_IDS).toHaveLength(8)
+    expect(HORN_IDS.filter((id) => SKILL_IDS.includes(id))).toEqual(['rhythmus', 'gehoer'])
+    expect(HORN_IDS.map((id) => lastLevel(id, 'trumpet'))).toEqual([2, 0, 0, 2, 2, 0, 0, 0])
+    for (const d of HORN_SKILLS) expect(d.topics.length, d.id).toBeLessThanOrEqual(d.can.length)
+  })
+  it('jeder Schritt der Themen geht ohne Klavier', () => {
+    expect(HORN_TOPICS).toHaveLength(10)
+    for (const t of HORN_TOPICS) {
+      for (const s of t.steps) forTrumpet(s, t.id)
+      expect(`${t.title} ${t.goal}`, t.id).not.toMatch(/Taste|Klavier|spielst/i)
+      // Jeder Umfang gibt etwas her, sonst zeigt die Themenseite eine leere Wahl
+      expect(t.steps.some((s) => (s.depth ?? 1) === 1), t.id).toBe(true)
+      expect(t.steps.some((s) => s.depth === 2), t.id).toBe(true)
+    }
+  })
+  it('die Klavierfassung gemeinsamer Themen bleibt, wie sie war', () => {
+    for (const t of HORN_TOPICS) if (SKILL_IDS.includes(t.skill)) expect(topicById(t.id), t.id).toBe(TOPICS.find((x) => x.id === t.id))
+  })
+  it.each(HORN_IDS.filter((id) => lastLevel(id, 'trumpet')))('%s: Übungen und Tests gehen ohne Klavier', (id) => {
+    for (let lv = 1; lv <= lastLevel(id, 'trumpet'); lv++) for (let seed = 0; seed < 40; seed++) {
+      for (const min of [3, 5, 8]) for (const s of taskSteps(planTasks(id, lv, seed, min, () => true), seed)) forTrumpet(s, `${id} ${lv}/${seed}`)
+      const test = testSteps(id, lv, seed)
+      expect(test.length, `${id} ${lv}`).toBeGreaterThanOrEqual(2)
+      for (const x of test) forTrumpet(x.step, `Test ${id} ${lv}/${seed}`)
+    }
+  })
+  it('jedes eigene Thema kommt in den Übungen vor', () => {
+    for (const t of HORN_TOPICS) if (t.id.startsWith('t-')) expect(TASKS[t.skill].flat().some((x) => x.from === t.id), t.id).toBe(true)
   })
 })

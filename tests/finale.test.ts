@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { SKILL_IDS, type SkillId } from '../src/content/skills.ts'
+import { HORN_IDS, SKILL_IDS, type SkillId } from '../src/content/skills.ts'
 import type { Gained } from '../src/state/session.ts'
 import type { Heard } from '../src/state/model.ts'
 import { flight, frame, layout, staffStep } from '../src/ui/finale.tsx'
+import { hornBadge, hornMini } from '../src/ui/rohr.ts'
 
 const heard: Heard[] = [[60, 'R'], [64, 'R'], [48, 'L'], [67, 'n']]
 const mk = (n: number, full: number[] = []): Gained[] => SKILL_IDS.slice(0, n).map((skill: SkillId, i) => ({ skill, level: i % 7, from: 10 + i * 9, to: full.includes(i) ? 100 : 10 + i * 9 + [6, 18, 0, 30][i % 4], heard: i % 3 === 2 ? [] : heard }))
@@ -14,6 +15,12 @@ describe('Notenflug am Ende einer Lektion', () => {
     expect(staffStep(64)).toBe(0) // e' liegt auf der untersten Linie
     expect(staffStep(71)).toBe(4) // h' auf der mittleren
     expect(staffStep(77)).toBe(8) // f'' auf der obersten
+  })
+
+  it('zeigt an der Trompete den notierten Ton, nicht den klingenden', () => {
+    const one = (horn: boolean) => flight([{ skill: 'rhythmus', level: 1, from: 0, to: 5, heard: [[69, 'R']] }], horn)[0]
+    expect(one(false).step).toBe(staffStep(69))
+    expect(one(true).step).toBe(staffStep(71))
   })
 
   it('lässt mehr Noten fliegen, je größer der Zuwachs ist, und keine ohne Zuwachs', () => {
@@ -56,9 +63,9 @@ describe('Notenflug am Ende einer Lektion', () => {
     expect(L.end).toBeLessThan(1)
   })
 
-  it('hält Kreise und Beschriftungen auseinander und vom Weiter-Knopf fern', () => {
+  it.each([['Klavier', false], ['Trompete', true]] as const)('%s: hält Kreise und Beschriftungen auseinander und vom Weiter-Knopf fern', (_, horn) => {
     for (const [W, H] of SIZES) for (let n = 1; n <= 6; n++) for (const full of [[], [0], [n - 1]]) {
-      const L = layout(W, H, mk(n, full))
+      const L = layout(W, H, mk(n, full), horn)
       const wide = W > H
       const go = wide && H <= 700 ? { w: 150, h: 64 } : { w: 197, h: 86 }
       // Halbe Höhe der Beschriftung wie in styles.css: 3 oder 2 Zeilen, dazu der Testknopf
@@ -77,6 +84,17 @@ describe('Notenflug am Ende einer Lektion', () => {
       const z = L.pins[n - 1]
       const right = z.x + z.R + z.W + L.pad + (L.tight ? 125 : 150)
       expect(right <= W - go.w || z.y + half(n - 1) <= H - go.h, where).toBe(true)
+    }
+  })
+})
+
+describe('Abzeichen der Trompete', () => {
+  it('lassen sich in jedem Zustand zeichnen', () => {
+    for (const id of HORN_IDS) for (const level of [0, 1, 3, 5, 7]) for (const p of [0, 0.02, 0.4, 1]) for (const locked of [false, true]) for (const tail of [undefined, 300]) {
+      for (const svg of [hornBadge({ id, level, p, tail, locked, uid: 'x' }), ...([undefined, 'past', 'now', 'next'] as const).map((stand) => hornMini({ id, level, p, tail, locked, uid: 'x', stand }))]) {
+        expect(svg.length, `${id} ${level} ${p}`).toBeGreaterThan(100)
+        expect(svg, `${id} ${level} ${p} ${locked} ${tail}`).not.toMatch(/NaN|undefined|Infinity/)
+      }
     }
   })
 })

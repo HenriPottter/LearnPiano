@@ -1,7 +1,12 @@
 import { LESSONS, stepsFor, UNITS, type Lesson, type Step } from './index.ts'
+import type { Instrument } from '../state/model.ts'
 import { NEW_TOPICS } from './topics.ts'
+import { OWN_TOPICS, SHARED_TOPICS, withRests } from './trumpet.ts'
 
-export type SkillId = 'noten' | 'blatt' | 'rhythmus' | 'gehoer' | 'technik' | 'tonleitern' | 'haende' | 'akkorde' | 'begleiten' | 'impro' | 'ausdruck' | 'repertoire'
+type PianoSkill = 'noten' | 'blatt' | 'rhythmus' | 'gehoer' | 'technik' | 'tonleitern' | 'haende' | 'akkorde' | 'begleiten' | 'impro' | 'ausdruck' | 'repertoire'
+/** Kompetenzen, die es nur an der Trompete gibt. Rhythmus und Gehör teilen sich beide Instrumente. */
+type HornSkill = 't-ton' | 't-griffe' | 't-zunge' | 't-repertoire' | 't-tonleitern' | 't-ausdruck'
+export type SkillId = PianoSkill | HornSkill
 
 export interface SkillDef {
   id: SkillId
@@ -20,6 +25,7 @@ export interface SkillDef {
 
 export const TOP = 5
 
+/** Die zwölf Kompetenzen am Klavier */
 export const SKILLS: SkillDef[] = [
   {
     id: 'noten', name: 'Notenlesen', text: 'Du siehst eine Note und deine Hand weiß, wohin.', grades: [2, 4, 6, 8, 10],
@@ -92,7 +98,24 @@ export const SKILLS: SkillDef[] = [
   },
 ]
 export const SKILL_IDS = SKILLS.map((s) => s.id)
-const byId = new Map(SKILLS.map((s) => [s.id, s]))
+
+/** Nur an der Trompete. `topics` hat so viele Stufen, wie es Inhalte gibt; ohne Stufe kommt die Kompetenz später. */
+export const HORN_SKILLS: SkillDef[] = [
+  { id: 't-ton', name: 'Ton und Ansatz', text: 'Dein Ton spricht sicher an und bleibt ruhig.', grades: [2, 4, 6, 8, 10], can: ['Ein Ton spricht an', 'Einen Ton ruhig halten'], topics: [['t-haltung', 't-summen', 't-erster-ton'], ['t-halten']] },
+  { id: 't-griffe', name: 'Griffe und Noten', text: 'Du siehst eine Note und weißt ihren Griff.', grades: [2, 4, 6, 8, 10], can: ['Fünf Töne greifen', 'Note sehen, Griff wissen'], topics: [] },
+  { id: 't-zunge', name: 'Zunge und Bindung', text: 'Du beginnst jeden Ton klar und verbindest Töne weich.', grades: [2, 4, 6, 8, 10], can: ['Töne klar beginnen', 'Gleiche Töne sauber trennen'], topics: [] },
+  { id: 't-repertoire', name: 'Repertoire', text: 'Du hast Stücke, die du jederzeit spielen kannst.', grades: [2, 4, 6, 8, 10], can: ['Erste ganze Melodien', 'Im Takt der Begleitung bleiben'], topics: [] },
+  { id: 't-tonleitern', name: 'Tonleitern', text: 'Du spielst Leitern durch deinen ganzen Tonraum.', grades: [2, 4, 6, 8, 10], can: [], topics: [] },
+  { id: 't-ausdruck', name: 'Ausdruck', text: 'Du spielst laut und leise, ohne dass der Ton leidet.', grades: [2, 4, 6, 8, 10], can: [], topics: [] },
+]
+/** Reihenfolge der Kreise an der Trompete */
+export const HORN_IDS: SkillId[] = ['t-ton', 't-griffe', 't-zunge', 'rhythmus', 'gehoer', 't-repertoire', 't-tonleitern', 't-ausdruck']
+export const ALL_IDS: SkillId[] = [...SKILL_IDS, ...HORN_SKILLS.map((s) => s.id)]
+export const skillsOf = (on: Instrument) => (on === 'trumpet' ? HORN_IDS : SKILL_IDS)
+/** Gibt es die Kompetenz nur an der Trompete? */
+export const hornOnly = (id: SkillId) => !SKILL_IDS.includes(id)
+
+const byId = new Map([...SKILLS, ...HORN_SKILLS].map((s) => [s.id, s]))
 export const skillDef = (id: SkillId) => byId.get(id)!
 export const isSkill = (id: unknown): id is SkillId => typeof id === 'string' && byId.has(id as SkillId)
 
@@ -123,11 +146,38 @@ export const TOPICS: Topic[] = SKILLS.flatMap((s) => s.topics.flatMap((ids, k) =
   return { ...t, skill: s.id, level: k + 1, order: ORDER[id], grade: s.grades[k] }
 }))).sort((a, b) => a.order - b.order)
 
-const topicMap = new Map(TOPICS.map((t) => [t.id, t]))
-export const topicById = (id: string) => topicMap.get(id)
-export const topicsOf = (skill: SkillId, level: number) => (skillDef(skill).topics[level - 1] ?? []).map((id) => topicMap.get(id)!)
+const pianoMap = new Map(TOPICS.map((t) => [t.id, t]))
+/** Themen an der Trompete: eigene und die gemeinsamen in ihrer Fassung ohne Blasen */
+export const HORN_TOPICS: Topic[] = [
+  ...OWN_TOPICS.map((t): Topic => {
+    const skill = HORN_SKILLS.find((s) => s.topics.flat().includes(t.id))!
+    const level = skill.topics.findIndex((ids) => ids.includes(t.id)) + 1
+    return { ...t, skill: skill.id, level, grade: skill.grades[level - 1] }
+  }),
+  ...SHARED_TOPICS.map((t): Topic => {
+    const base = pianoMap.get(t.id)!
+    const steps = t.steps((title, over) => {
+      const step = base.steps.find((x) => x.title === title)
+      if (!step) throw new Error(`Schritt fehlt: ${t.id} ${title}`)
+      return { ...step, ...over } as Step
+    })
+    return { ...base, title: t.title ?? base.title, goal: t.goal ?? base.goal, order: t.order, steps }
+  }),
+].sort((a, b) => a.order - b.order)
+const hornMap = new Map(HORN_TOPICS.map((t) => [t.id, t]))
 
-export const topicSteps = (id: string, depths: number[]): Step[] => {
-  const t = topicMap.get(id)
-  return t ? stepsFor(t, 3).filter((x) => depths.includes(x.depth ?? 1)) : []
+export const topicsFor = (on: Instrument) => (on === 'trumpet' ? HORN_TOPICS : TOPICS)
+/** Gemeinsame Themen in der Fassung des Instruments, alle anderen in ihrer einzigen */
+export const topicById = (id: string, on: Instrument = 'piano') => (on === 'trumpet' ? hornMap.get(id) : undefined) ?? pianoMap.get(id) ?? hornMap.get(id)
+export const topicsOf = (skill: SkillId, level: number, on: Instrument = 'piano') => (skillDef(skill).topics[level - 1] ?? []).map((id) => topicById(id, on)!)
+
+const LAST = new Map(HORN_IDS.map((id) => [id, Math.max(0, ...HORN_TOPICS.filter((t) => t.skill === id).map((t) => t.level))]))
+/** Letzte Stufe mit Inhalten: an der Trompete vorerst begrenzt, 0 = kommt später. Am Klavier geht es nach Stufe 5 offen weiter. */
+export const lastLevel = (id: SkillId, on: Instrument) => (on === 'trumpet' || hornOnly(id) ? LAST.get(id) ?? 0 : Infinity)
+
+export const topicSteps = (id: string, depths: number[], on: Instrument = 'piano'): Step[] => {
+  const t = topicById(id, on)
+  if (!t) return []
+  const steps = stepsFor(t, 3).filter((x) => depths.includes(x.depth ?? 1))
+  return on === 'trumpet' ? withRests(steps) : steps
 }

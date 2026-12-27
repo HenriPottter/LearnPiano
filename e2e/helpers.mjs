@@ -1,9 +1,10 @@
 /* Gemeinsames der Browsertests: Server, Browser, Spielstände, nachgebildetes Mikrofon, Bedienung. */
 import { createRequire } from 'node:module'
 import { preview } from 'vite'
-import { SKILL_IDS, TOP, TOPICS, topicsOf } from '../src/content/skills.ts'
+import { SKILL_IDS, skillsOf, TOP, topicsFor, topicsOf } from '../src/content/skills.ts'
+import { TRIAL } from '../src/content/trumpet.ts'
 import { place } from '../src/state/migrate.ts'
-import { DEFAULT_SETTINGS, initialState } from '../src/state/model.ts'
+import { DEFAULT_SETTINGS, initialState, runOf, withRun } from '../src/state/model.ts'
 import { beginSession } from '../src/state/session.ts'
 
 let pw
@@ -23,24 +24,30 @@ export const PIANO = 'learnpiano-v2'
 export const OLD = 'learnpiano-v1'
 export const base = { ...initialState(), onboarded: true, settings: { ...DEFAULT_SETTINGS, useMic: false } }
 /** Trompete gewählt, Frage zum Notenlesen beantwortet; mit `step` läuft die erste Lektion schon */
-export const horn = (reads = false, step = null, more = {}) => ({ ...base, instrument: 'trumpet', trumpet: { ...base.trumpet, reads, running: step === null ? null : { step } }, ...more })
+export const horn = (reads = false, step = null, more = {}) => ({ ...base, instrument: 'trumpet', trumpet: { ...base.trumpet, reads, trial: step === null ? null : { step } }, ...more })
+/** Trompete nach der Probelektion, ab hier plant die App; `topics` sind schon erledigt */
+export const horned = (topics = [], more = {}) => horn(false, null, { topics: Object.fromEntries([TRIAL.id, ...topics].map((id) => [id, { done: Date.now() - DAY, depth: 3, stars: 3 }])), ...more })
 export const listening = (s) => ({ ...s, settings: { ...s.settings, useMic: true } })
 /** Stand nach den ersten Kapiteln des alten Lehrgangs */
 export const at = (chapters, more = {}) => ({ ...place(base, chapters), ...more })
 /** Alle Themen der laufenden Stufe erledigt, Kreis auf `points` */
 export const near = (s, id, points = 100) => ({
   ...s,
-  topics: { ...s.topics, ...Object.fromEntries(topicsOf(id, s.skills[id].level + 1).map((t) => [t.id, s.topics[t.id] ?? { done: Date.now(), depth: 3, stars: 3 }])) },
+  topics: { ...s.topics, ...Object.fromEntries(topicsOf(id, s.skills[id].level + 1, s.instrument).map((t) => [t.id, s.topics[t.id] ?? { done: Date.now(), depth: 3, stars: 3 }])) },
   skills: { ...s.skills, [id]: { ...s.skills[id], points } },
 })
 /** Alles offen, nur `id` steht auf `level` mit vollem Kreis */
-export const ready = (id, level) => ({ ...base, topics: Object.fromEntries(TOPICS.map((t) => [t.id, { done: 1, depth: 3, stars: 3 }])), skills: Object.fromEntries(SKILL_IDS.map((x) => [x, { level: x === id ? level : TOP, points: x === id ? 100 : 0, last: 0, tries: 0 }])) })
+export const ready = (id, level, on = 'piano') => ({
+  ...(on === 'trumpet' ? horned() : base),
+  topics: Object.fromEntries([TRIAL, ...topicsFor(on)].map((t) => [t.id, { done: 1, depth: 3, stars: 3 }])),
+  skills: { ...base.skills, ...Object.fromEntries((on === 'trumpet' ? skillsOf(on) : SKILL_IDS).map((x) => [x, { level: x === id ? level : on === 'trumpet' ? 0 : TOP, points: x === id ? 100 : 0, last: 0, tries: 0 }])) },
+})
 /** Lektion im letzten Abschnitt, in der schon jede Kompetenz etwas dazugewonnen hat */
 export const ending = (s, mode) => {
-  const r = beginSession(s, mode).running
+  const r = runOf(beginSession(s, mode))
   const ids = [...new Set(r.blocks.flatMap((b) => (b.also ? [b.skill, b.also] : [b.skill])))]
   const heard = [[60, 'R'], [64, 'R'], [48, 'L'], [67, 'R'], [72, 'n']]
-  return { ...s, running: { ...r, index: r.blocks.length - 1, seconds: 900, mark: 900, gain: Object.fromEntries(ids.map((id, i) => [id, 9 + i * 6])), heard: Object.fromEntries(ids.map((id) => [id, heard])) } }
+  return withRun(s, { ...r, index: r.blocks.length - 1, seconds: 900, mark: 900, gain: Object.fromEntries(ids.map((id, i) => [id, 9 + i * 6])), heard: Object.fromEntries(ids.map((id) => [id, heard])) })
 }
 /** Stand aus der Zeit des Lehrgangs: Kapitel 1 übersprungen, 2 und 3 erledigt */
 export const v1 = (more = {}) => ({
@@ -187,6 +194,9 @@ export async function act(p, rate = 3) {
     const chord = by(/^Ja, richtig/) ?? by(/^Gegriffen/)
     if (chord) return tap(chord, 'akkord')
     if (document.querySelector('.jam')) { const b = by(/^Weiter/) ?? by(/^Begleitung starten/); return b ? tap(b, 'begleitung') : 'warte' }
+    // Trompete: Führung durch Atmen, Summen und lange Töne, Ansetzen selbst zählen
+    const horn = by(/^Los$/) ?? by(/^Der Ton war da$/)
+    if (horn) return tap(horn, 'blasen')
     const next = by(/^(Weiter|Alles geschafft)$/)
     if (next) return tap(next, 'weiter')
     const pick = $('.answer') ?? $('.ear-play')

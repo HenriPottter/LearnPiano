@@ -52,8 +52,14 @@ export type Step = { depth?: Depth } & (
   | { t: 'check'; title: string; body?: string; items: string[] }
   /** Trompete: Griffe auf den Ventilen antippen; `notes` sind notierte Midi-Nummern */
   | { t: 'grips'; title: string; body?: string; notes: number[]; count: number }
-  /** Trompete: einen Ton anblasen, mit Stimmanzeige; jeder aus `notes` zählt */
-  | { t: 'tone'; title: string; body: string; notes: number[] }
+  /** Trompete: einen Ton anblasen, mit Stimmanzeige; jeder aus `notes` zählt. Mit `times` so oft neu ansetzen, bewertet wird, wie oft er anspricht. */
+  | { t: 'tone'; title: string; body: string; notes: number[]; times?: number }
+  /** Trompete: einen Ton `beats` Schläge ruhig halten, `rounds` Mal */
+  | { t: 'hold'; title: string; body: string; notes: number[]; beats: number; rounds: number; tempo: number }
+  /** Trompete: im Takt ein- und ausatmen (Schläge); mit `buzz` summen die Lippen beim Ausatmen */
+  | { t: 'breath'; title: string; body: string; inhale: number; out: number; rounds: number; tempo: number; buzz?: boolean }
+  /** Trompete: absetzen und die Lippen ausruhen */
+  | { t: 'pause'; title: string; body: string; seconds: number }
 )
 
 export interface Lesson { id: string; title: string; goal: string; steps: Step[] }

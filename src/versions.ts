@@ -6,6 +6,12 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.5.0', date: '2026-12-27', notes: [
+    'Trompete: Nach der ersten Lektion plant die App jede weitere, mit 15, 30 oder 50 Minuten. Blasen wechselt sich mit Rhythmus, Gehör und Pausen ab.',
+    'Vier neue Themen: Haltung und Atmung, Summen, der erste Ton, lange Töne. Rhythmus und Gehör zählen für beide Instrumente.',
+    'Acht Kreise mit Stufen und Tests. An der Trompete wächst beim Üben ein Rohr statt einer Saite. Fünf Kompetenzen sind noch blass und kommen später.',
+    'Jedes Instrument hat seine eigene angefangene Lektion und seinen eigenen Schwerpunkt. Am Klavier bleibt alles wie bisher.',
+  ] },
   { nr: '2.4.0', date: '2026-12-27', notes: [
     'Neu: Trompete. Auf „Heute“ wechselst du zwischen Klavier und Trompete, beide angefangenen Lektionen bleiben stehen.',
     'Die erste Trompetenlektion zeigt Haltung, drei Griffe, den ersten Ton und eine kleine Melodie. Weitere folgen.',

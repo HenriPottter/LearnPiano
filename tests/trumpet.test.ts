@@ -75,19 +75,25 @@ describe('Spielstand mit Trompete', () => {
   it('alte Stände bekommen nur leere Trompetenfelder dazu', () => {
     for (const name of ['stand-v1', 'stand-v2']) {
       const s = readState(file(name))
-      expect(s, name).toMatchObject({ version: 3, instrument: 'piano', trumpet: { begun: '', reads: null, running: null, activity: {}, a4: 440, gate: -50 } })
+      expect(s, name).toMatchObject({ version: 3, instrument: 'piano', trumpet: { begun: '', reads: null, trial: null, running: null, focus: null, activity: {}, a4: 440, gate: -50 } })
       expect(readState(JSON.parse(JSON.stringify(s))), name).toEqual(s)
     }
     const v2 = file('stand-v2')
     expect(readState(v2)).toMatchObject({ xp: v2.xp, pieces: v2.pieces, sessions: v2.sessions, settings: v2.settings })
   })
   it('kaputte Trompetenfelder werden ersetzt, der Rest bleibt', () => {
-    const s = readState({ ...JSON.parse(JSON.stringify({ ...initialState(), xp: 50 })), instrument: 'tuba', trumpet: { reads: 'ja', running: { step: 'x' }, activity: { '2026-01-02': 60, x: 'y' }, a4: 9000, gate: 'laut' } })
-    expect(s).toMatchObject({ xp: 50, instrument: 'piano', trumpet: { reads: null, running: { step: 0 } } })
+    const s = readState({ ...JSON.parse(JSON.stringify({ ...initialState(), xp: 50 })), instrument: 'tuba', trumpet: { reads: 'ja', running: { step: 'x' }, focus: 'akkorde', activity: { '2026-01-02': 60, x: 'y' }, a4: 9000, gate: 'laut' } })
+    expect(s).toMatchObject({ xp: 50, instrument: 'piano', trumpet: { reads: null, trial: { step: 0 }, running: null, focus: null } })
     expect(s.trumpet.activity['2026-01-02']).toBe(60)
     expect(s.trumpet.a4).toBeLessThanOrEqual(470)
     expect(s.trumpet.gate).toBe(-50)
     expect(readState({ ...JSON.parse(JSON.stringify(initialState())), trumpet: undefined }).trumpet).toEqual(initialState().trumpet)
+  })
+  it('eine in 2.4.0 angefangene Probelektion geht beim selben Schritt weiter', () => {
+    const old = JSON.parse(JSON.stringify({ ...initialState(), instrument: 'trumpet', trumpet: { begun: '2026-12-01', reads: false, running: { step: 3 }, activity: {}, a4: 442, gate: -50 } }))
+    const s = readState(old)
+    expect(s.trumpet).toMatchObject({ begun: '2026-12-01', reads: false, trial: { step: 3 }, running: null, a4: 442 })
+    expect(readState(JSON.parse(JSON.stringify(s)))).toEqual(s)
   })
   it('die Probelektion bleibt als erledigt gespeichert', () => {
     const s = { ...initialState(), instrument: 'trumpet' as const, topics: { [TRIAL.id]: { done: 5, depth: 1 as const, stars: 3 } } }

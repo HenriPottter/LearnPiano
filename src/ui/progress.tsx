@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks'
 import { LIBRARY } from '../content/index.ts'
-import { SKILL_IDS, TOP } from '../content/skills.ts'
 import { BADGES, levelOf, levelTitle, liveStreak } from '../state/game.ts'
 import { MODES } from '../state/session.ts'
-import { addDays, dayKey, useStore } from '../state/store.ts'
+import { stagesOf } from '../state/skills.ts'
+import { addDays, dayKey, useHorn, useStore } from '../state/store.ts'
 import { Seg, plural, useWidth } from './kit.tsx'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 
@@ -11,11 +11,12 @@ const DOW = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
 const long = (k: string) => parse(k).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 
-/** Übungsminuten je Tag: eine Reihe, eine Farbe, Ziel als Referenzlinie */
+/** Übungsminuten je Tag: eine Reihe, eine Farbe, Ziel als Referenzlinie. An der Trompete Rohre statt Saiten. */
 function Minutes({ days }: { days: number }) {
   const act = useStore((s) => s.activity)
   const goal = useStore((s) => s.settings.goalMinutes)
   const [sel, setSel] = useState<string | null>(null)
+  const horn = useHorn()
   const today = dayKey()
   const data = Array.from({ length: days }, (_, i) => { const k = addDays(today, i - days + 1); return { k, v: Math.round((act[k] ?? 0) / 60) } })
   const max = Math.max(goal * 1.25, ...data.map((d) => d.v), 20)
@@ -47,7 +48,7 @@ function Minutes({ days }: { days: number }) {
           return (
             <g class={sel === d.k ? 'on' : ''} onPointerEnter={() => setSel(d.k)} onPointerDown={() => setSel(d.k)}>
               <rect class="hit" x={L + slot * i} y={0} width={slot} height={H} />
-              {d.v > 0 && (now
+              {d.v > 0 && (horn ? <g class={now ? 'rohr an' : 'rohr'}>{[1, 2, 3].map((k) => <path class={`r${k}`} d={`M${x} ${T}V${e}`} />)}</g> : now
                 ? <path class="bauch" d={`M${x} ${T}Q${x - 18} ${(T + e) / 2} ${x} ${e}Q${x + 18} ${(T + e) / 2} ${x} ${T}`} />
                 : <><path class="kern" d={`M${x} ${T}V${e}`} /><path class="wickel" d={`M${x} ${T}V${e}`} /></>)}
               {(days <= 14 || i % 7 === (days - 1) % 7) && <text class={`ax${now ? ' now' : ''}`} x={x} y={16} text-anchor="middle">{days <= 14 ? DOW[parse(d.k).getDay()] : `${parse(d.k).getDate()}.${parse(d.k).getMonth() + 1}.`}</text>}
@@ -73,8 +74,7 @@ export function ProgressPage() {
   const hours = Object.values(s.activity).reduce((a, b) => a + b, 0) / 3600
   const pieces = Object.values(s.pieces).filter((p) => p.stars >= 2).length
   const sure = Object.values(s.noteStats).filter((n) => n.streak >= 3).length
-  const stages = SKILL_IDS.reduce((a, id) => a + Math.min(TOP, s.skills[id].level), 0)
-  const all = SKILL_IDS.length * TOP
+  const { have: stages, all } = stagesOf(s)
   const streak = liveStreak(s.streak)
   const goal = hours < 10 ? 10 : hours < 50 ? 50 : Math.ceil((hours + 1) / 100) * 100
   const got = Object.keys(s.badges).length
@@ -94,7 +94,7 @@ export function ProgressPage() {
       {s.sessions.length > 0 && <section><h2>Letzte Lektionen</h2>
         <div class="rows two">{s.sessions.slice(-8).reverse().map((x) => {
           const min = Math.max(1, Math.round(x.seconds / 60))
-          return <Zeile title={new Date(x.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} sub={`${MODES[x.mode].name}, ${min} Min.`} right={<span class="num">+{x.xp}</span>} w={2} len={(min / 50) * 100} />
+          return <Zeile title={new Date(x.at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} sub={`${MODES[x.mode].name}, ${min} Min.${x.on ? ', Trompete' : ''}`} right={<span class="num">+{x.xp}</span>} w={2} len={(min / 50) * 100} />
         })}</div></section>}
     </div>
   )

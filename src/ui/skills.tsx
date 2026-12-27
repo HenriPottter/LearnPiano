@@ -1,17 +1,18 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { chime } from '../audio/engine.ts'
-import { SKILL_IDS, skillDef, TOP, topicById, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
+import { hornOnly, lastLevel, skillDef, skillsOf, TOP, topicById, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
 import { paceOf, testMinutes, testSteps } from '../content/tasks.ts'
 import type { Step } from '../content/types.ts'
 import { hold, recordTest, type GameEvent } from '../state/game.ts'
 import { blockSteps, pickPiece, trainBlock } from '../state/session.ts'
-import { AFTER_FAIL, average, canTrain, CAP_OPEN, FLOOR, isOpen, isReady, lockOf, nextTopic, openTopics, PASS, topicDone, type TestScore } from '../state/skills.ts'
-import { store, useStore, type AppState } from '../state/store.ts'
+import { AFTER_FAIL, average, canTrain, CAP_OPEN, FLOOR, isEnd, isOpen, isReady, lockOf, nextTopic, openTopics, PASS, topicDone, type TestScore } from '../state/skills.ts'
+import { focusOf, store, useHorn, useStore, withFocus, type AppState } from '../state/store.ts'
 import { Badge, heft, ring } from './badge.tsx'
 import { useCredit } from './credit.ts'
 import { Foot, Icon, Modal, plural, Stars, useMic, useWidth } from './kit.tsx'
 import { back, go, usePlate } from './nav.ts'
+import { FACE, ring as hornRing } from './rohr.ts'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 import { News } from './session.tsx'
 import { plainTitle, Runner, StepView, TopicRun } from './steps.tsx'
@@ -20,9 +21,15 @@ const pct = (points: number) => Math.floor(points + 1e-6)
 const stage = ([id, level]: [SkillId, number]) => `${skillDef(id).name} Stufe ${level}`
 const listing = (a: string[]) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} und ${a[a.length - 1]}`)
 
+/** An der Trompete stehen Kompetenzen, für die es noch keine Themen gibt, blass da */
+const isPale = (s: AppState, id: SkillId) => lastLevel(id, s.instrument) === 0
+
 /** Was der Kreis gerade bedeutet, in einer Zeile */
 export function ringText(s: AppState, id: SkillId): string {
   const { level, points } = s.skills[id]
+  if (isPale(s, id)) return 'kommt später'
+  // Hinter der letzten Stufe mit Trompetenthemen geht es am Klavier weiter oder vorerst gar nicht
+  if (isEnd(s, id)) return hornOnly(id) ? 'weitere Stufen kommen später' : points >= 100 ? 'Kreis voll, den Test machst du am Klavier' : `${pct(points)} % bis Stufe ${level + 1}, weiter am Klavier`
   const lock = lockOf(s, id)
   if (lock) return `${level ? 'weiter' : 'öffnet sich'} mit ${stage(lock)}`
   if (points >= 100) return 'Kreis voll, der Test ist bereit'
@@ -32,25 +39,26 @@ export function ringText(s: AppState, id: SkillId): string {
 // ------------------------------------------------------------ Übersicht
 function Cell({ id, s, w, plain }: { id: SkillId; s: AppState; w: number; plain?: boolean }) {
   const { level, points } = s.skills[id]
+  const pale = isPale(s, id)
   const lock = lockOf(s, id)
-  const locked = !!lock && !level
+  const locked = pale || (!!lock && !level)
   const full = isReady(s, id)
   const k = Math.min(0.745, w / 464)
   const right = 78 * (k / 0.745)
   const text = (
     <span class="cell-t">
       <b>{skillDef(id).name}</b>
-      <span>{locked ? 'Noch nicht offen' : `Stufe ${level}${s.focus === id && !plain ? ', dein Schwerpunkt' : ''}`}</span>
-      {(!full || plain) && <small>{plain && !locked ? (full ? 'Kreis voll' : `${pct(points)} % bis Stufe ${level + 1}`) : lock ? `${level ? 'weiter' : 'ab'} ${level ? 'mit ' : ''}${stage(lock)}` : ringText(s, id)}</small>}
+      <span>{pale ? 'kommt später' : locked ? 'Noch nicht offen' : `Stufe ${level}${focusOf(s) === id && !plain ? ', dein Schwerpunkt' : ''}`}</span>
+      {(!full || plain) && !pale && <small>{plain && !locked ? (full ? 'Kreis voll' : `${pct(points)} % bis Stufe ${level + 1}`) : lock ? `${level ? 'weiter' : 'ab'} ${level ? 'mit ' : ''}${stage(lock)}` : ringText(s, id)}</small>}
     </span>
   )
   return (
     <li class={`cell${locked ? ' locked' : ''}`} data-skill={id}>
       {w > 0 && <span class="cell-b" style={{ right: `${right - 104 * k}px` }}>
-        {locked && <i style={{ width: `${w - right}px`, right: `${104 * k}px`, top: `${45 * k}px` }} />}
+        {locked && <i style={{ width: `${w - right}px`, right: `${104 * k}px`, top: `${(s.instrument === 'trumpet' ? 104 - FACE : 45) * k}px` }} />}
         <Badge id={id} level={level} p={points / 100} locked={locked} tail={(w - right) / k} size={208 * k} hide={!plain} />
       </span>}
-      {plain ? <div class="cell-go">{text}</div> : <button type="button" class="cell-go" aria-label={`${skillDef(id).name}, ${locked ? 'noch nicht offen' : `Stufe ${level}`}, ${ringText(s, id)}`} onClick={() => go({ name: 'skill', id })}>{text}</button>}
+      {plain ? <div class="cell-go">{text}</div> : <button type="button" class="cell-go" aria-label={`${skillDef(id).name}, ${pale ? '' : locked ? 'noch nicht offen, ' : `Stufe ${level}, `}${ringText(s, id)}`} onClick={() => go({ name: 'skill', id })}>{text}</button>}
       {full && !plain && <button type="button" class="btn primary small cell-test" aria-label={`Test in ${skillDef(id).name} starten`} onClick={() => go({ name: 'test', id })}>Test starten</button>}
     </li>
   )
@@ -61,12 +69,13 @@ function Grid({ plain }: { plain?: boolean }) {
   // Alle Spalten sind gleich breit: eine Messung genügt für alle Saiten
   const cols = w >= 860 ? 3 : w >= 560 ? 2 : 1
   const gap = cols > 1 ? Math.min(40, w * 0.036) : 0
-  return <ul class="cells" ref={ref} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, columnGap: `${gap}px` }}>{SKILL_IDS.map((id) => <Cell key={id} id={id} s={s} w={(w - gap * (cols - 1)) / cols} plain={plain} />)}</ul>
+  return <ul class="cells" ref={ref} style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, columnGap: `${gap}px` }}>{skillsOf(s.instrument).map((id) => <Cell key={id} id={id} s={s} w={(w - gap * (cols - 1)) / cols} plain={plain} />)}</ul>
 }
 export function Skills() {
+  const horn = useHorn()
   return (
     <div class="page skills">
-      <header class="page-head"><div><h1>Kompetenzen</h1></div><p class="legend">Üben wickelt die Saite um ihren Wirbel. Ist der Kreis voll, schwingt sie und du kannst den Test machen. Jede bestandene Stufe bleibt als Windung liegen.</p></header>
+      <header class="page-head"><div><h1>Kompetenzen</h1></div><p class="legend">{horn ? 'Üben verlängert das Rohr. Ist der Kreis voll, strömt Luft hindurch und du kannst den Test machen.' : 'Üben wickelt die Saite um ihren Wirbel. Ist der Kreis voll, schwingt sie und du kannst den Test machen.'} Jede bestandene Stufe bleibt als Windung liegen.</p></header>
       <Grid />
     </div>
   )
@@ -83,18 +92,21 @@ export function Converted() {
 }
 
 // ------------------------------------------------------------ Kopf mit großem Abzeichen
-/** Die Saite kommt vom linken Rand und wickelt sich rechts um den Wirbel. Der Text hängt darunter. */
+/** Die Saite kommt vom linken Rand und wickelt sich rechts um den Wirbel, an der Trompete ein Rohr um den Ventilknopf. Der Text hängt darunter. */
 function Hero({ id, level, p, locked, top, children }: { id: SkillId; level: number; p: number; locked?: boolean; top?: ComponentChildren; children: ComponentChildren }) {
   const [ref, w] = useWidth<HTMLElement>()
+  const horn = useHorn()
   const phone = w < 620
   const size = phone ? 190 : Math.min(300, w * 0.3)
   const k = size / 208
-  const r = locked ? 59 : ring(level).r + (p >= 1 ? 1.6 : 0)
+  const r = horn ? (locked ? FACE : hornRing(level).r) : locked ? 59 : ring(level).r + (p >= 1 ? 1.6 : 0)
+  // Die Saite kommt von jenseits des Rands, das Mundstück beginnt genau an ihm
+  const tail = locked ? 0 : (w - size / 2 + (horn ? 0 : phone ? 16 : 32)) / k
   const y = 56
   return (
     <section class="hero" ref={ref} style={{ minHeight: `${y + r * k + size / 2}px` }}>
       {top}
-      {w > 0 && <div class="hero-b" style={{ top: `${y + r * k - size / 2}px` }}><Badge id={id} level={level} p={p} locked={locked} tail={locked ? 0 : (w - size / 2 + (phone ? 16 : 32)) / k} size={size} /></div>}
+      {w > 0 && <div class="hero-b" style={{ top: `${y + r * k - size / 2}px` }}><Badge id={id} level={level} p={p} locked={locked} tail={tail} size={size} /></div>}
       <div class="hero-t" style={{ paddingTop: `${phone ? y + r * k + size / 2 : y + 26}px`, paddingRight: phone ? 0 : `${size + 40}px` }}>{children}</div>
     </section>
   )
@@ -118,6 +130,10 @@ const weakNames = (s: AppState, id: SkillId) => {
 export function SkillPage({ id }: { id: SkillId }) {
   const s = useStore((x) => x)
   const def = skillDef(id)
+  const on = s.instrument
+  const pale = isPale(s, id)
+  const last = lastLevel(id, on)
+  const focus = focusOf(s) === id
   const { level, points } = s.skills[id]
   const lock = lockOf(s, id)
   const full = isReady(s, id)
@@ -128,40 +144,41 @@ export function SkillPage({ id }: { id: SkillId }) {
   const train = () => (id === 'repertoire' ? go({ name: 'piece', id: pickPiece(s).id }) : go({ name: 'train', id }))
   return (
     <div class="page skill">
-      <Hero id={id} level={level} p={points / 100} locked={!!lock && !level} top={<button type="button" class="btn ghost small hero-back" onClick={() => back({ name: 'skills' })}><Icon n="back" s={20} />Kompetenzen</button>}>
+      <Hero id={id} level={level} p={points / 100} locked={pale || (!!lock && !level)} top={<button type="button" class="btn ghost small hero-back" onClick={() => back({ name: 'skills' })}><Icon n="back" s={20} />Kompetenzen</button>}>
         <h1>{def.name}</h1>
-        <p class="hero-s">{lock && !level ? 'Noch nicht offen' : `Stufe ${level}`}<span> · {ringText(s, id)}</span></p>
-        <p>{def.text}</p>
+        <p class="hero-s">{pale ? 'Kommt später' : <>{lock && !level ? 'Noch nicht offen' : `Stufe ${level}`}<span> · {ringText(s, id)}</span></>}</p>
+        <p>{on === 'trumpet' && id === 'gehoer' ? 'Du erkennst, was klingt, ohne auf die Ventile zu schauen.' : def.text}</p>
         {weak.length > 0 && !full && <p class="muted">Im letzten Test fehlte noch: {listing(weak)}. Das kommt jetzt öfter dran.</p>}
-        <div class="row wrap">
+        {!pale && <div class="row wrap">
           {full && <button type="button" class="btn primary" onClick={() => go({ name: 'test', id })}>Test starten</button>}
           {lock && <button type="button" class="btn primary" onClick={() => go({ name: 'skill', id: lock[0] })}>Zu {skillDef(lock[0]).name}</button>}
           {first && <button type="button" class="btn primary" onClick={() => go({ name: 'topic', id: next.id })}>Neues Thema</button>}
           {canDo && <button type="button" class={`btn${full || lock || first ? '' : ' primary'}`} onClick={train}>Jetzt üben</button>}
-          {!lock && <button type="button" class="btn" aria-pressed={s.focus === id} onClick={() => store.set((x) => ({ ...x, focus: x.focus === id ? null : id }))}>{s.focus === id ? 'Schwerpunkt aufheben' : 'Als Schwerpunkt'}</button>}
-        </div>
+          {!lock && <button type="button" class="btn" aria-pressed={focus} onClick={() => store.set((x) => withFocus(x, focus ? null : id))}>{focus ? 'Schwerpunkt aufheben' : 'Als Schwerpunkt'}</button>}
+        </div>}
       </Hero>
-      <ol class="stages">{def.can.map((can, i) => {
+      <ol class="stages">{(pale ? def.can : def.can.slice(0, last)).map((can, i) => {
         const lv = i + 1
-        const how = level >= lv ? 'done' : level + 1 === lv && !lock ? 'here' : 'later'
+        const how = level >= lv ? 'done' : level + 1 === lv && !lock && !pale ? 'here' : 'later'
         const need = how === 'done' ? [] : (def.needs?.[lv] ?? []).filter(([o, n]) => s.skills[o].level < n)
         return (
           <li class={how}>
             <span class="stage-no num" aria-label={`Stufe ${lv}`}>{lv}</span>
             <div class="stage-t"><b>{can}</b>{need.length > 0 && <small>braucht {listing(need.map(stage))}</small>}{how === 'done' && <small class="sr">bestanden</small>}</div>
-            <div class="topics">{topicsOf(id, lv).map((t) => <button type="button" class="topic" onClick={() => go({ name: 'topic', id: t.id })}><span>{t.title}</span><small>{topicState(s, t)}</small></button>)}</div>
+            <div class="topics">{topicsOf(id, lv, on).map((t) => <button type="button" class="topic" onClick={() => go({ name: 'topic', id: t.id })}><span>{t.title}</span><small>{topicState(s, t)}</small></button>)}</div>
             <div class="stage-s">{how === 'here' && points >= 1 && <Saite live style={{ width: `${Math.max(5, Math.min(100, points))}%` }} />}<Saite w={how === 'done' ? heft(lv) : 0} /></div>
           </li>
         )
       })}</ol>
-      <p class="muted small">{level > TOP ? `Du bist über Stufe ${TOP} hinaus: volles Material bei ${paceOf(level + 1)} % Tempo.` : `Nach Stufe ${TOP} geht es weiter: Das Material bleibt, das Tempo steigt mit jeder Stufe um 5 %.`}</p>
+      <p class="muted small">{on === 'trumpet' ? (pale ? 'Diese Kompetenz ist blass zu sehen, bis es Themen dafür gibt.' : hornOnly(id) ? 'Weitere Stufen kommen später.' : `Die Stufen ${last + 1} bis ${TOP} übst du am Klavier.`) : level > TOP ? `Du bist über Stufe ${TOP} hinaus: volles Material bei ${paceOf(level + 1)} % Tempo.` : `Nach Stufe ${TOP} geht es weiter: Das Material bleibt, das Tempo steigt mit jeder Stufe um 5 %.`}</p>
     </div>
   )
 }
 
 // ------------------------------------------------------------ Thema
 export function TopicPage({ id, depth }: { id: string; depth?: 1 | 2 | 3 }) {
-  const t = topicById(id)
+  const on = useStore((s) => s.instrument)
+  const t = topicById(id, on)
   const rec = useStore((s) => s.topics[id])
   const early = useStore((s) => !!t && !topicDone(s, id) && (!isOpen(s, t.skill) || t.level > s.skills[t.skill].level + 1))
   const credit = useCredit(t?.skill ?? null)
@@ -188,7 +205,7 @@ export function TrainPage({ id }: { id: SkillId }) {
   const [round, setRound] = useState(() => ({ seed: roll(), from: pct(store.get().skills[id].points) }))
   const [end, setEnd] = useState(false)
   const block = useMemo(() => trainBlock(store.get(), id, round.seed, 10), [round])
-  const steps = useMemo(() => (block ? blockSteps(block) : []), [block])
+  const steps = useMemo(() => (block ? blockSteps(block, store.get().instrument) : []), [block])
   const points = useStore((s) => s.skills[id].points)
   const credit = useCredit(id)
   useEffect(() => { if (!block) go({ name: 'skill', id }, true) }, [])
@@ -244,10 +261,11 @@ export function TestPage({ id }: { id: SkillId }) {
     setScores(list)
     scrollTo(0, 0)
     if (i + 1 < tasks.length) { setI(i + 1); return }
-    const before = SKILL_IDS.filter((o) => isOpen(store.get(), o))
+    const ids = skillsOf(store.get().instrument)
+    const before = ids.filter((o) => isOpen(store.get(), o))
     let ok = false
     const news = hold(() => { ok = recordTest(id, list) })
-    setRes({ ok, news, opened: SKILL_IDS.filter((o) => o !== id && isOpen(store.get(), o) && !before.includes(o)) })
+    setRes({ ok, news, opened: ids.filter((o) => o !== id && isOpen(store.get(), o) && !before.includes(o)) })
   }
   return (
     <div class="lesson">
@@ -267,8 +285,8 @@ export function TestPage({ id }: { id: SkillId }) {
   )
 }
 
-/** Aufgaben, die am Klavier gespielt und ohne Mikrofon selbst eingeschätzt werden */
-const played = (x: Step) => x.t === 'play' || x.t === 'pick' || (x.t === 'drill' && (x.kind === 'chords' || x.kind === 'dynamics'))
+/** Aufgaben, die gespielt und ohne Mikrofon selbst eingeschätzt werden */
+const played = (x: Step) => x.t === 'play' || x.t === 'tone' || x.t === 'hold' || x.t === 'pick' || (x.t === 'drill' && (x.kind === 'chords' || x.kind === 'dynamics'))
 function TestIntro({ id, level, steps, onStart }: { id: SkillId; level: number; steps: Step[]; onStart: () => void }) {
   usePlate()
   const mic = useMic()
@@ -296,7 +314,7 @@ export function whyNot(r: TestScore[], level: number): string {
 
 function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res: Outcome; rows: Row[] }) {
   usePlate()
-  // Die schwingende Saite legt sich als feste Windung an den Wirbel
+  // Die schwingende Saite legt sich als feste Windung an den Wirbel, das offene Horn als Rohr um den Knopf
   const [laid, setLaid] = useState(false)
   useEffect(() => {
     if (!res.ok) return

@@ -4,7 +4,7 @@ import type { EarCfg } from '../../content/index.ts'
 import { midiName } from '../../music/pitch.ts'
 import { addXp, checkBadges, highscore, progressQuest } from '../../state/game.ts'
 import { hear } from '../../state/session.ts'
-import { useStore } from '../../state/store.ts'
+import { useHorn, useStore } from '../../state/store.ts'
 import { Bar, Foot, Icon } from '../kit.tsx'
 import { Keys, keyRange } from '../keys.tsx'
 import { Antwort, Zupf } from '../saite.tsx'
@@ -53,6 +53,7 @@ const plur = (n: number) => (n === 1 ? 'einen Halbton' : `${n} Halbtöne`)
 const LISTENS = 2
 export function EarDrill({ cfg, onDone, doneLabel, exam }: DrillProps<EarCfg>) {
   const total = cfg.count ?? 8
+  const horn = useHorn()
   const sys = useStore((s) => s.settings.names)
   const [n, setN] = useState(0)
   const [q, setQ] = useState<EarQ>(() => earQuestion(cfg.mode, 0))
@@ -90,7 +91,7 @@ export function EarDrill({ cfg, onDone, doneLabel, exam }: DrillProps<EarCfg>) {
       <div class="answers">{q.answers.map((t, i) => <Antwort how={pick === null ? '' : i === q.c ? 'right' : i === pick ? 'wrong' : 'dim'} disabled={!plays || pick !== null} onClick={() => choose(i)}>{t}</Antwort>)}</div>
       <p class="feedback" role="status">{pick !== null ? `${pick === q.c ? 'Richtig.' : `Es war: ${q.answers[q.c]}.`} ${q.why}` : exam ? (spent ? 'Zweimal gehört. Jetzt entscheidest du.' : 'Jede Frage erklingt höchstens zweimal.') : 'Hör in Ruhe zu. Du kannst beliebig oft wiederholen.'}</p>
       <Foot>{pick !== null && <button type="button" class="btn primary" onClick={nextQ}>Weiter<Icon n="next" s={20} /></button>}</Foot>
-      <Keys from={a} to={b} marks={new Map(pick === null ? [] : q.keys.map((m) => [m, { cls: 'next', label: midiName(m, sys) }]))} />
+      {!horn && <Keys from={a} to={b} marks={new Map(pick === null ? [] : q.keys.map((m) => [m, { cls: 'next', label: midiName(m, sys) }]))} />}
     </div>
   )
 }

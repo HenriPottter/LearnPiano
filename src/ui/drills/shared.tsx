@@ -14,13 +14,13 @@ export interface DrillProps<C> {
 }
 
 /** Ergebnis einer Übung: Die Saite ist so lang wie der Anteil, der saß, und schwingt ab 80 % */
-export function Finished({ title, text, score, onAgain, onDone, label }: { title: string; text: string; score: number; onAgain?: () => void; onDone: () => void; label?: string }) {
+export function Finished({ title, text, score, onAgain, onDone, label, extra }: { title: string; text: string; score: number; onAgain?: () => void; onDone: () => void; label?: string; /** Weiterer Knopf davor */ extra?: ComponentChildren }) {
   return (
     <div class="finished" role="status">
       <h2>{title}</h2>
       <Saite w={score >= 80 ? 2 : 1} live={score >= 80} style={{ width: `${Math.max(3, score)}%` }} />
       <p>{text}</p>
-      <Foot>{onAgain && <button type="button" class="btn" onClick={onAgain}><Icon n="redo" s={20} />Noch einmal</button>}<button type="button" class="btn primary" onClick={onDone}>{label ?? 'Weiter'}<Icon n="next" s={20} /></button></Foot>
+      <Foot>{extra}{onAgain && <button type="button" class="btn" onClick={onAgain}><Icon n="redo" s={20} />Noch einmal</button>}<button type="button" class="btn primary" onClick={onDone}>{label ?? 'Weiter'}<Icon n="next" s={20} /></button></Foot>
     </div>
   )
 }

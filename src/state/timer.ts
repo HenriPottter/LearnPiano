@@ -1,6 +1,6 @@
 import { addPractice, checkBadges, progressQuest } from './game.ts'
 import { isCollecting } from './session.ts'
-import { store } from './store.ts'
+import { runOf, store, withRun } from './store.ts'
 
 /** Übungszeit läuft nur, solange tatsächlich etwas passiert */
 const IDLE = 100_000
@@ -17,7 +17,7 @@ export function startClock() {
     if (document.visibilityState !== 'visible' || Date.now() - last > IDLE) return
     addPractice(5)
     // Freies Üben neben einer angefangenen Lektion zählt für sich
-    store.set((s) => (s.running && isCollecting() ? { ...s, running: { ...s.running, seconds: s.running.seconds + 5 } } : s))
+    store.set((s) => { const r = runOf(s); return r && isCollecting() ? withRun(s, { ...r, seconds: r.seconds + 5 }) : s })
     if ((carry += 5) >= 60) { carry = 0; progressQuest('minutes'); checkBadges() }
   }, 5000)
 }

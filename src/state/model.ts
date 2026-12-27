@@ -1,4 +1,4 @@
-import { isSkill, SKILL_IDS, topicById, type SkillId } from '../content/skills.ts'
+import { ALL_IDS, HORN_IDS, isSkill, SKILL_IDS, topicById, type SkillId } from '../content/skills.ts'
 import { LIBRARY } from '../content/index.ts'
 import { TRIAL } from '../content/trumpet.ts'
 import type { NameSystem } from '../music/pitch.ts'
@@ -73,6 +73,8 @@ export interface SessionRecord {
   mode: Mode
   seconds: number
   xp: number
+  /** Fehlt bei Lektionen am Klavier */
+  on?: 'trumpet'
 }
 
 export interface Quest { id: string; have: number; need: number; claimed: boolean }
@@ -107,8 +109,12 @@ export interface TrumpetState {
   begun: string
   /** Antwort auf „Kannst du schon Noten lesen?“, null = noch nicht gefragt */
   reads: boolean | null
-  /** Angefangene Lektion und der Schritt, bei dem es weitergeht */
-  running: { step: number } | null
+  /** Angefangene Probelektion und der Schritt, bei dem es weitergeht */
+  trial: { step: number } | null
+  /** Angefangene Lektion, neben der am Klavier */
+  running: RunningSession | null
+  /** Schwerpunkt an der Trompete */
+  focus: SkillId | null
   /** Übungssekunden je Tag, die in `activity` schon enthalten sind */
   activity: Record<string, number>
   a4: number
@@ -124,7 +130,7 @@ export interface AppState {
   settings: Settings
   topics: Record<string, TopicRecord>
   skills: Record<SkillId, SkillRecord>
-  /** Kompetenz, die in den Lektionen Vorrang hat */
+  /** Kompetenz, die in den Lektionen am Klavier Vorrang hat */
   focus: SkillId | null
   /** Umgerechneter alter Stand, dessen Übersicht noch nicht gesehen wurde */
   converted: boolean
@@ -139,8 +145,17 @@ export interface AppState {
   /** Übungssekunden je Tag */
   activity: Record<string, number>
   counters: Record<string, number>
+  /** Angefangene Lektion am Klavier */
   running: RunningSession | null
 }
+
+/** Angefangene Lektion und Schwerpunkt gelten je Instrument. Diese vier Wege treffen immer das gewählte. */
+export const runOf = (s: AppState) => (s.instrument === 'trumpet' ? s.trumpet.running : s.running)
+export const withRun = (s: AppState, running: RunningSession | null): AppState => (s.instrument === 'trumpet' ? { ...s, trumpet: { ...s.trumpet, running } } : { ...s, running })
+export const focusOf = (s: AppState) => (s.instrument === 'trumpet' ? s.trumpet.focus : s.focus)
+export const withFocus = (s: AppState, focus: SkillId | null): AppState => (s.instrument === 'trumpet' ? { ...s, trumpet: { ...s.trumpet, focus } } : { ...s, focus })
+/** Fertige Lektionen am gewählten Instrument */
+export const sessionsOf = (s: AppState) => s.sessions.filter((x) => (x.on ?? 'piano') === s.instrument)
 
 export const DEFAULT_SETTINGS: Settings = {
   names: 'de', theme: 'auto', useMic: true, headphones: false, micFrom: 'builtin', a4: 440, gate: -58, strict: 'normal', volume: 0.8, clickVolume: 0.35, effects: true,
@@ -148,9 +163,9 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Trompeten sind viel lauter als ein Klavier, deshalb darf die Schwelle höher liegen */
-const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, running: null, activity: {}, a4: 440, gate: -50 })
+const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, trial: null, running: null, focus: null, activity: {}, a4: 440, gate: -50 })
 
-export const emptySkills = () => Object.fromEntries(SKILL_IDS.map((id) => [id, { level: 0, points: 0, last: 0, tries: 0 }])) as Record<SkillId, SkillRecord>
+export const emptySkills = () => Object.fromEntries(ALL_IDS.map((id) => [id, { level: 0, points: 0, last: 0, tries: 0 }])) as Record<SkillId, SkillRecord>
 
 export const initialState = (): AppState => ({
   version: 3, instrument: 'piano', trumpet: emptyTrumpet(), onboarded: false, settings: { ...DEFAULT_SETTINGS }, topics: {}, skills: emptySkills(), focus: null, converted: false, pieces: {}, noteStats: {}, sessions: [], xp: 0, badges: {},
@@ -211,7 +226,9 @@ function readTrumpet(v: unknown): TrumpetState {
   if (!isObj(v)) return base
   return {
     begun: typeof v.begun === 'string' ? v.begun : '', reads: typeof v.reads === 'boolean' ? v.reads : null,
-    running: isObj(v.running) ? { step: num(v.running.step, 0, 99, 0) } : null,
+    // Version 2.4.0 kannte nur die Probelektion und legte ihren Schritt unter `running` ab
+    trial: [v.trial, v.running].filter((x) => isObj(x) && !Array.isArray(x.blocks)).map((x) => ({ step: num((x as { step?: unknown }).step, 0, 99, 0) }))[0] ?? null,
+    running: readRunning(v.running), focus: isSkill(v.focus) && HORN_IDS.includes(v.focus) ? v.focus : null,
     activity: pickMap(v.activity, number), a4: num(v.a4, 415, 466, base.a4), gate: num(v.gate, -72, -38, base.gate),
   }
 }
@@ -220,14 +237,14 @@ function readTrumpet(v: unknown): TrumpetState {
 export function normalize(raw: unknown): AppState {
   if (!isObj(raw) || (raw.version !== 2 && raw.version !== 3)) throw new Error('Unbekanntes Datenformat')
   const skills = emptySkills()
-  if (isObj(raw.skills)) for (const id of SKILL_IDS) {
+  if (isObj(raw.skills)) for (const id of ALL_IDS) {
     const v = raw.skills[id]
     if (isObj(v)) skills[id] = { level: Math.floor(num(v.level, 0, 99, 0)), points: num(v.points, 0, 100, 0), last: num(v.last, 0, Infinity, 0), tries: num(v.tries, 0, 999, 0), ...(Array.isArray(v.weak) ? { weak: v.weak.filter((x): x is string => typeof x === 'string') } : {}) }
   }
   return {
     ...readShared(raw), version: 3, instrument: raw.instrument === 'trumpet' ? 'trumpet' : 'piano', trumpet: readTrumpet(raw.trumpet),
     topics: pickMap(raw.topics, (v, id) => (topicById(id) || id === TRIAL.id ? readTopic(v) : undefined)), skills,
-    focus: isSkill(raw.focus) ? raw.focus : null, converted: raw.converted === true, running: readRunning(raw.running),
+    focus: isSkill(raw.focus) && SKILL_IDS.includes(raw.focus) ? raw.focus : null, converted: raw.converted === true, running: readRunning(raw.running),
   }
 }
 
