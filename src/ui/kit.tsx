@@ -102,7 +102,7 @@ export function Stepper({ value, min, max, step = 1, onChange, fmt, label }: { v
   )
 }
 
-export function Modal({ title, children, onClose, wide }: { title: string; children: ComponentChildren; onClose: () => void; wide?: boolean }) {
+export function Modal({ title, children, onClose }: { title: string; children: ComponentChildren; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current!
@@ -110,7 +110,7 @@ export function Modal({ title, children, onClose, wide }: { title: string; child
     return () => d.close()
   }, [])
   return (
-    <dialog ref={ref} class={`modal${wide ? ' wide' : ''}`} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
+    <dialog ref={ref} class="modal" aria-label={title} onCancel={(e) => { e.preventDefault(); onClose() }} onClick={(e) => { if (e.target === ref.current) onClose() }}>
       <div class="modal-in">
         <header><h2>{title}</h2><button type="button" class="icon-btn" aria-label="Schließen" onClick={onClose}><Icon n="x" /></button></header>
         {children}

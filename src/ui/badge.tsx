@@ -178,4 +178,3 @@ export function Mini({ size, hide = true, ...o }: Shown) {
   const uid = useUid()
   return <svg class="badge-svg mini" width={size} height={size} viewBox="-36 -36 72 72" role={hide ? undefined : 'img'} aria-hidden={hide ? 'true' : undefined} aria-label={hide ? undefined : label(o)} dangerouslySetInnerHTML={{ __html: miniSvg({ ...o, uid }) }} />
 }
-export { label as badgeLabel }

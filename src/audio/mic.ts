@@ -1,5 +1,5 @@
 import { audioCtx, soundingUntil } from './engine.ts'
-import { Detector, type Frame, type Onset } from './detector.ts'
+import { Detector, type Frame } from './detector.ts'
 import { betterMic, micKind, type MicInfo } from './device.ts'
 import { RateFit } from './rate.ts'
 import { setSettings, store } from '../state/store.ts'
@@ -220,8 +220,6 @@ export function applyMicSettings() {
   detector.gate = s.gate
   if (detector.a4 !== s.a4) detector.setTuning(s.a4)
 }
-
-export type { Frame, Onset }
 
 /** Schätzt die Stimmung (Kammerton) aus einem gehaltenen Ton nahe `midi` */
 export function measurePitch(midi: number): number | null {

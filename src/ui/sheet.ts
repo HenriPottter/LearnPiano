@@ -17,7 +17,6 @@ export function loadVex(): Promise<VF> {
 export interface SheetOptions {
   names: boolean
   fingers: boolean
-  chords: boolean
   zoom: number
   sys: NameSystem
   /** Takte pro Zeile höchstens */
@@ -131,7 +130,7 @@ export class Sheet {
     const maxOf = (h: Hand) => Math.max(...score.events.filter((e) => e.hand === h).map((e) => e.midi), h === 'R' ? 77 : 57)
     const minOf = (h: Hand) => Math.min(...score.events.filter((e) => e.hand === h).map((e) => e.midi), h === 'R' ? 64 : 43)
     const [highest, lowest] = [hi === 'R' ? 77 : 57, lo === 'R' ? 64 : 43]
-    const above = 26 + Math.max(0, (maxOf(hi) - highest) * 3) + (o.fingers ? 21 : 0) + (o.chords && def.chords ? (o.fingers ? 30 : 18) : 0)
+    const above = 26 + Math.max(0, (maxOf(hi) - highest) * 3) + (o.fingers ? 21 : 0) + (def.chords ? (o.fingers ? 30 : 18) : 0)
     const gap = 60 + (o.names && o.fingers ? 14 : 0) + Math.max(0, (64 - minOf('R')) * 2.6) + (two ? Math.max(0, (maxOf('L') - 57) * 2.6) : 0) + (o.names ? 14 : 0)
     const below = 26 + Math.max(0, (lowest - minOf(lo)) * 3) + (o.names ? 16 : 0) + (o.fingers && lo === 'L' && !o.names ? 12 : 0)
     const sysH = above + 40 + (two ? gap + 40 : 0) + below
@@ -345,13 +344,11 @@ export class Sheet {
           }
           if (el.dynamic) text(x - 4, top.getYForLine(4) + (two ? gap / 2 + 4 : 30), el.dynamic, 'sheet-dyn')
         }
-        if (o.chords) {
-          for (const c of bar.chords) {
-            const near = [...at.entries()].filter(([t]) => t >= c.tick - 2).sort((p, q) => p[0] - q[0])[0]
-            const frac = (c.tick - bar.start) / bar.len
-            const nx = top.getNoteStartX() + frac * (top.getNoteEndX() - top.getNoteStartX())
-            text(near && near[0] - c.tick < 3 ? near[1] - 6 : nx, y0 - (o.fingers ? 40 : 16) - Math.max(0, (maxOf(hi) - highest - 2) * 2.6), chordLabel(c.name, o.sys), 'sheet-chord')
-          }
+        for (const c of bar.chords) {
+          const near = [...at.entries()].filter(([t]) => t >= c.tick - 2).sort((p, q) => p[0] - q[0])[0]
+          const frac = (c.tick - bar.start) / bar.len
+          const nx = top.getNoteStartX() + frac * (top.getNoteEndX() - top.getNoteStartX())
+          text(near && near[0] - c.tick < 3 ? near[1] - 6 : nx, y0 - (o.fingers ? 40 : 16) - Math.max(0, (maxOf(hi) - highest - 2) * 2.6), chordLabel(c.name, o.sys), 'sheet-chord')
         }
         for (const [tick, x] of at) this.xs.push({ tick, x: x * zoom, sys: si })
         xPos += w

@@ -116,7 +116,6 @@ export class Player {
   }
 
   get step(): Step | undefined { return this.steps[this.i] }
-  get progress(): number { return this.steps.length ? this.i / this.steps.length : 0 }
 
   start(o: StartOptions) {
     this.o = o

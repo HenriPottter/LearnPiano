@@ -52,7 +52,7 @@ export function useSheet(score: Score, opts: { names: boolean; fingers: boolean;
       if (!live || !ref.current || !ref.current.clientWidth) return
       sheet.current ??= new Sheet(ref.current)
       const small = ref.current.clientWidth < 700
-      sheet.current.render(score, { names: opts.names, fingers: opts.fingers, chords: true, zoom: (opts.zoom ?? s.zoom) * (small ? 0.82 : 1), sys: s.names, maxBars: opts.maxBars, flow })
+      sheet.current.render(score, { names: opts.names, fingers: opts.fingers, zoom: (opts.zoom ?? s.zoom) * (small ? 0.82 : 1), sys: s.names, maxBars: opts.maxBars, flow })
       setReady((n) => n + 1)
     })
     return () => { live = false }
