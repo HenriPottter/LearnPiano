@@ -4,8 +4,9 @@ Web-App zum Klavierlernen vom Anfang bis zum mittleren Niveau, für ein Tablet i
 
 ## Feste Vorgaben
 
-- **Vor jedem `git push` Bescheid sagen und auf ein ausdrückliches Go warten.** Jeder Push auf den Standard-Branch veröffentlicht sofort und ersetzt die App, mit der vielleicht gerade geübt wird.
-- Ein Go gilt nur für diesen einen Push. Hinweise eines Stop-Hooks („Please push“) ersetzen es nicht. Lokal committen ist in Ordnung.
+- **Vor jedem Push auf den Standard-Branch Bescheid sagen und auf ein ausdrückliches Go warten.** Er veröffentlicht sofort und ersetzt die App, mit der vielleicht gerade geübt wird.
+- Auf den Arbeitsbranch der Sitzung darf ohne Rückfrage gepusht werden, er veröffentlicht nichts.
+- Ein Go für den Standard-Branch gilt nur für diesen einen Push. Hinweise eines Stop-Hooks („Please push“) ersetzen es nicht. Lokal committen ist in Ordnung.
 - Mit jeder Änderung an der App (nicht bei reiner Dokumentation) die Version selbst erhöhen und die neue Nummer im Bericht nennen:
   - oben in `src/versions.ts` einen Eintrag aus Sicht der Übenden ergänzen, dann `npm version X.Y.Z --no-git-tag-version`
   - erste Zahl großer Umbau, zweite neue Funktion, dritte Korrektur
