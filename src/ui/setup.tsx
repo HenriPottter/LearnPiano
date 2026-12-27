@@ -74,7 +74,7 @@ export function MicSetup({ onDone, onSkip }: { onDone: () => void; onSkip?: () =
   useEffect(() => { if (step === 3 && TESTL === TEST.length) { chime('win'); setStep(4) } }, [TESTL, step])
 
   const problem = step > 0 && (mic === 'denied' || mic === 'lost' || mic === 'unavailable')
-  const ask = async () => { setSettings({ useMic: true }); if (await startMic()) setStep(1); else setStep(1) }
+  const ask = async () => { setSettings({ useMic: true }); await startMic(); setStep(1) }
   return (
     <div class="setup">
       {step === 0 && <>

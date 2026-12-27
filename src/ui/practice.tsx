@@ -199,7 +199,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     setRunning(true)
     const q = over.pct ?? live.current.pct
     p.start({
-      mode: m, hands: m === 'listen' ? (hs === 'both' ? score.hands : [hs]) : hs === 'both' ? score.hands : [hs],
+      mode: m, hands: hs === 'both' ? score.hands : [hs],
       from: range2?.[0] ?? 0, to: range2?.[1] ?? score.bars.length - 1,
       bpm: Math.max(20, Math.round((score.def.tempo * q) / 100)), strict: set.strict, listening: micOn,
       metronome: metro && m === 'tempo', accompany: accompany && hs !== 'both', countIn: m === 'tempo',
@@ -255,7 +255,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     }
     setResult(r)
     if (!r.selfRate) {
-      done(r, r.mode === 'wait' ? Math.min(3, r.stars) : r.stars)
+      done(r, r.stars)
       if (r.stars >= 2) chime(r.stars === 3 ? 'win' : 'ok')
     }
   }
