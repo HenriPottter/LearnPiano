@@ -10,6 +10,7 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "check": "vitest run --reporter=agent && npm run --silent build -- --logLevel warn",
     "e2e": "node e2e/run.mjs"
   },
   "dependencies": {
