@@ -269,7 +269,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Spielstand Version 3 im Eintrag `learnpiano-v3`. `learnpiano-v2` und `learnpiano-v1` bleiben unverändert liegen. Ein unlesbarer Stand wird unter `learnpiano-unlesbar` aufgehoben.
 - Eigene Erkennung in `src/audio/mono.ts`, die Klaviererkennung ist unverändert.
 - Klavier geprüft: Die Vergleichsdateien aus M1 sind unverändert grün. Von 168 Bildern unterscheiden sich nur „Heute“ (Umschalter) und die Einstellungen (Quellen, Versionsnummer).
-- Neu: `tests/trumpet.test.ts` mit 22 Tests und `e2e/trumpet.mjs` mit 8 Browsertests, drei davon mit Aufnahmen einer Trompete am nachgebildeten Mikrofon.
+- Neu: `tests/trumpet.test.ts` mit 22 Tests und `e2e/trumpet.mjs` mit 8 Browsertests, drei davon mit Aufnahmen einer Trompete am nachgebildeten Mikrofon. Alle 261 Rechentests und 59 Browsertests bestehen.
 
 **Messwerte der Erkennung, nur simuliert**
 - Aufnahmen und künstliche Töne, je Fall 12 bis 48 Töne: alle erkannt, keiner doppelt, keiner falsch. Geprüft mit gestoßen, gebunden, ganzem Umfang, leise, Nachhall, bis 45 Cent verstimmt, Vibrato, 4 Sekunden gehalten, Wiederholungen mit 100 bis 30 ms Lücke, luftigen Anfängertönen und Metronom.
@@ -277,7 +277,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Echte Trompete, echtes iPad und AirPods sind ungetestet.
 
 **Probleme**
-- Aufnahmen beginnen bis zu 70 Cent zu tief und erreichen die Tonhöhe erst nach etwa 0,1 Sekunden. Schiefe Töne müssen deshalb länger stehen, bevor sie zählen.
+- Trompetentöne beginnen oft daneben. In den zehn Aufnahmen liegen 50 Millisekunden nach dem Ansetzen noch fünf Töne mehr als 20 Cent zu tief. Die meisten stehen nach etwa 0,1 Sekunden, einzelne erst nach 0,3. Schiefe Töne müssen deshalb länger stehen, bevor sie zählen.
 - Der Hinweis nach einem falschen Ton machte die Leiste höher. Dadurch zeichnete sich das Notenbild neu, und die Übung begann von vorn. Der Hinweis liegt jetzt über dem Rand der Noten, ein Browsertest prüft das. Beim Drehen des Tablets beginnt eine Übung weiterhin von vorn, am Klavier war das schon immer so.
 - Der Umschalter kostete auf „Heute“ zuerst 60 Pixel Höhe und schob die Tagesaufgaben aus dem Bild. Er steht jetzt in der Zeile über dem Titel.
 

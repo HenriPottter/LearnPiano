@@ -15,7 +15,7 @@ const CLEAR = 0.7
 const FIRST = 0.9
 /** So lange (s) muss eine Tonhöhe stehen, bevor sie zählt. Kiekser beim Ansetzen sind kürzer. */
 const HOLD = 0.06
-/** Schiefe Töne länger abwarten: Trompetentöne beginnen oft bis zu 40 Cent zu tief und stehen erst nach 0,2 s */
+/** Schiefe Töne länger abwarten: Trompetentöne beginnen oft daneben und stehen meist erst nach 0,1 s, einzelne nach 0,3 s */
 const HOLD_BENT = 0.2
 const BENT = 0.15
 /** „Steht“ heißt: Alle Werte liegen so dicht (Halbtöne) beieinander */
