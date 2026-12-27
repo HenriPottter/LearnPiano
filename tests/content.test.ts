@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LESSONS, LIBRARY, PIECES, scoreOf, stepsFor, UNITS } from '../src/content/index.ts'
+import { LIBRARY, PIECES, scoreOf } from '../src/content/index.ts'
 import { chordsFor, JAMS, rhythmFor, SCALE_KEYS, sightFor } from '../src/content/training.ts'
 import { chordLabel, chordNoteNames, parseChord, voicing } from '../src/music/chords.ts'
 import { arpeggioExercise, scaleExercise } from '../src/music/generate.ts'
@@ -49,31 +49,6 @@ describe('Namen', () => {
 })
 
 describe('Inhalte', () => {
-  it('hat 10 Kapitel und eindeutige Lektionen', () => {
-    expect(UNITS).toHaveLength(10)
-    expect(new Set(LESSONS.map((l) => l.id)).size).toBe(LESSONS.length)
-  })
-  it.each(LESSONS.map((l) => [l.id, l] as const))('Lektion %s ist vollständig', (_, l) => {
-    const n = [1, 2, 3].map((d) => stepsFor(l, d as 1).length)
-    expect(n[0]).toBeGreaterThanOrEqual(2)
-    expect(n[1]).toBeGreaterThan(n[0])
-    expect(n[2]).toBeGreaterThan(n[1])
-    for (const s of l.steps) {
-      if (s.t === 'play') {
-        const sc = scoreOf(s.piece, s.bars)
-        const hands = !s.hands || s.hands === 'both' ? sc.hands : [s.hands]
-        expect(stepsOf(sc, hands).length, s.title).toBeGreaterThan(1)
-      }
-      if (s.t === 'text' && s.score) scoreOf(s.score)
-      if (s.t === 'quiz') for (const q of s.qs) expect(q.a[q.c], q.q).toBeTruthy()
-      if (s.t === 'jam') s.jam.chords.forEach(parseChord)
-      if (s.t === 'drill' && s.kind === 'chords') s.cfg.names.forEach(parseChord)
-      if (s.t === 'drill' && s.kind === 'rhythm') for (const p of s.cfg.patterns) {
-        const r = parseScore(rhythmDef(p, s.cfg))
-        expect(r.bars.map((b) => Math.round(b.len)), `${s.title}: ${p}`).toEqual([barTicks(s.cfg.time), barTicks(s.cfg.time)])
-      }
-    }
-  })
   it('Bibliothek und Stücke passen zusammen', () => {
     expect(LIBRARY.map((l) => l.id).sort()).toEqual([...PIECES.keys()].sort())
     for (const id of PIECES.keys()) {

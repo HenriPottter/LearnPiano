@@ -7,7 +7,7 @@ import { barTicks, parseScore, stepsOf } from '../src/music/score.ts'
 import { rhythmDef } from '../src/ui/drills.tsx'
 
 /** Jeder Schritt muss sich ohne Fehler zeigen und spielen lassen */
-export function checkStep(s: Step, where = '') {
+function checkStep(s: Step, where = '') {
   const at = `${where} ${s.title}`
   if (s.t === 'play') {
     const sc = scoreOf(s.piece, s.bars)
