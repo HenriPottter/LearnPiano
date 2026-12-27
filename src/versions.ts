@@ -6,6 +6,7 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.3.1', date: '2026-12-27', notes: ['Im Hintergrund aufgeräumt. Am Üben ändert sich nichts.'] },
   { nr: '2.3.0', date: '2026-12-27', notes: [
     'Mit AirPods oder einem anderen Headset hört das eingebaute Mikrofon zu, denn Headsets unterdrücken das Klavier. In den Einstellungen lässt sich das umstellen.',
     'Beim Üben steht, welches Mikrofon zuhört. Ist es doch ein Headset, warnt die App.',
