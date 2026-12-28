@@ -49,7 +49,7 @@ Node ab 22.18.
 **Lernen**
 - Längen Express 15, Standard 30, In-Depth 50 Minuten. Nach drei Express-Lektionen in Folge kommt ein Hinweis. Beides ist ausdrücklich gewünscht.
 - 12 Kompetenzen mit 5 Stufen, danach offen. Die App mischt, ein Schwerpunkt ist wählbar. Nach einem nicht bestandenen Test geht der Kreis auf 75 % zurück, nicht auf null.
-- Spielübungen in Lektionen: Übungsplatz → „Ich bin bereit“ → einmal im Tempo mit mindestens 2 Sternen, erst dann weiter. Es reichen 80 % des Zieltempos.
+- Spielübungen in Lektionen: Übungsplatz → „Ich bin bereit“ → einmal im Tempo mit mindestens 2 Sternen, erst dann weiter. Das Vorspielen läuft immer mit 100 %, jede Übung und jede Hand beginnt wieder mit 100 %. Wem das zu schnell ist, dem reicht beim Üben ein Durchgang „Im Tempo“ mit 80 % des Zieltempos.
 - Vor jedem zweihändigen Stück einer Lektion kommt jede Hand einzeln. Lange Stücke dafür nur abschnittsweise, sonst sprengt es die Lektionslänge.
 - Freies Üben bleibt ohne diese Sperre, aber mit Handwahl.
 - „Mikrofon lag falsch“ bleibt als Ausweg, sonst steckt man bei schlechter Erkennung in der Lektion fest.
