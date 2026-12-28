@@ -1,6 +1,7 @@
 /* Browsertests der Trompete: Umschalter, erste und geplante Lektionen mit und ohne Mikrofon, Kreise, Einstellungen.
    Die nachgebildeten Töne sind Aufnahmen einer Trompete, notiert c' (60) klingt als b (58). */
 import { gripOf, HIGHEST, LOWEST, withGrip } from '../src/music/trumpet.ts'
+import { HORN_TOPICS } from '../src/content/skills.ts'
 import { DAY, ok, base, at, near, ready, horn, horned, ending, listening, KEY, PIANO, open, close, visit, state, click, title, noOverflow, act, asked, until, endOfFlight } from './helpers.mjs'
 
 const lesson = { name: 'session' }
@@ -10,6 +11,15 @@ const shown = (p) => p.locator('.tromp').getAttribute('aria-label')
 const GRIP = { C: '', D: '13', E: '12' }
 /** Alles bis „F und G“ */
 const FIRST = ['t-haltung', 't-summen', 't-erster-ton', 't-halten', 't-ventile', 't-cde', 't-fg']
+/** Alles vor „Mit dem Klavier zusammen“ */
+const SONGS = HORN_TOPICS.filter((t) => t.id !== 't-klavier').map((t) => t.id)
+/** Zählt die Töne, die die App selbst abspielt; das nachgebildete Mikrofon hat seinen eigenen Klang mit einer Endlosschleife */
+const listenIn = (p) => p.evaluate(() => {
+  const start = AudioBufferSourceNode.prototype.start
+  window.played = 0
+  AudioBufferSourceNode.prototype.start = function (...a) { if (!window.micAudio?.has(this.context)) window.played++; return start.apply(this, a) }
+})
+const played = (p) => p.evaluate(() => { const n = window.played; window.played = 0; return n })
 /** Beantwortet die Frage im Griff-Trainer: richtig oder mit einem Ventil zu viel oder zu wenig */
 async function grab(p, right = true) {
   const want = await asked(p)
@@ -146,9 +156,8 @@ export const trumpetTests = {
     await p.getByText('Angefangene Lektion, Schritt 2 von 6').waitFor()
     await click(p, 'Kompetenzen'); await p.locator('.cells').waitFor()
     ok((await p.locator('.cell').count()) === 8, 'An der Trompete sind es acht Kreise')
-    await click(p, 'Repertoire'); await title(p, 'Das gibt es für die Trompete noch nicht')
-    await click(p, 'Zum Klavier wechseln'); await p.getByRole('heading', { name: 'Repertoire' }).waitFor()
-    await click(p, 'Heute'); await p.getByText(/Angefangene Standard-Lektion/).waitFor()
+    await click(p, 'Repertoire'); await p.getByText('9 Stücke, alle offen. Das Rohr zeigt').waitFor()
+    await click(p, 'Heute'); await click(p, 'Klavier', { exact: true }); await p.getByText(/Angefangene Standard-Lektion/).waitFor()
     const after = await state(p)
     for (const k of ['running', 'skills', 'pieces', 'sessions', 'focus', 'noteStats']) ok(JSON.stringify(after[k]) === JSON.stringify(before[k]), `${k} hat sich verändert`)
     ok(after.trumpet.trial.step === 1 && after.instrument === 'piano', JSON.stringify(after.trumpet))
@@ -244,6 +253,88 @@ export const trumpetTests = {
     await p.getByRole('button', { name: 'Lektion starten' }).waitFor()
     return p
   }])),
+  async 'Trompete: Lektion mit Stück aus dem Repertoire'() {
+    const start = { ...at(4), ...horned(SONGS), skills: { ...at(4).skills, 't-griffe': { level: 1, points: 0, last: 0, tries: 0 } } }
+    const p = await open(start, { name: 'home' }, { speed: 20 })
+    await p.getByRole('radio', { name: /Express/ }).click(); await click(p, 'Lektion starten')
+    const { blocks } = (await state(p)).trumpet.running
+    const i = blocks.findIndex((b) => b.type === 'piece')
+    ok(i > 0, `kein Stück in ${blocks.map((b) => b.id)}`)
+    // Bis zum Stück spielen, dort ein anderes wählen
+    const end = Date.now() + 60000
+    while ((await state(p)).trumpet.running.index < i) { ok(Date.now() < end, 'Stück nicht erreicht'); await act(p) }
+    await click(p, 'Anderes Stück'); await p.getByRole('dialog').getByRole('button', { name: /^Abends am Fluss/ }).click(); await title(p, 'Abends am Fluss')
+    const b = (await state(p)).trumpet.running.blocks[i]
+    ok(b.piece === 't-fluss' && !b.also, JSON.stringify(b))
+    await until(p, '.finale', { secs: 60 })
+    const s = await state(p)
+    ok(s.trumpet.pieces['t-fluss']?.stars === 3 && s.skills['t-repertoire'].points > 0, JSON.stringify([s.trumpet.pieces, s.skills['t-repertoire']]))
+    ok(JSON.stringify(s.pieces) === JSON.stringify(start.pieces) && JSON.stringify(s.skills.repertoire) === JSON.stringify(start.skills.repertoire), 'Das Repertoire am Klavier hat sich verändert')
+    return p
+  },
+  async 'Trompete: Stück mit Klavierbegleitung'() {
+    const p = await open(horned(SONGS), { name: 'library' }, { speed: 10 })
+    ok((await p.locator('main button.piece').count()) === 9, `${await p.locator('main button.piece').count()} Stücke`)
+    await click(p, /Hänschen klein/); await title(p, 'Hänschen klein'); await p.waitForSelector('.now')
+    ok(!(await p.locator('.keys').count()) && !(await p.getByRole('button', { name: /Hand/ }).count()), 'Klaviertasten oder Handwahl an der Trompete')
+    ok(!(await p.locator('.p-sheet .vf-annotation').count()), 'Fingersätze vom Klavier stehen über den Noten und sehen aus wie Ventile')
+    const piano = p.getByRole('checkbox', { name: 'Klavier spielt mit' })
+    ok(await piano.isChecked(), 'Ohne Mikrofon begleitet das Klavier von selbst')
+    const all = await p.evaluate(() => window.__score().length)
+    await listenIn(p)
+    // Üben: Das Klavier geht Ton für Ton mit
+    for (let i = 0; i < 4; i++) await click(p, 'Gespielt, weiter')
+    await p.waitForTimeout(100); ok((await played(p)) > 0, 'Beim Üben schweigt das Klavier')
+    // Im Tempo ohne Metronom: nur das Klavier, die Melodie bleibt dir überlassen
+    await click(p, 'Im Tempo spielen'); await p.waitForTimeout(100); await played(p)
+    await click(p, 'Start', { exact: true }); await p.getByText('Wie lief es?').waitFor({ timeout: 20000 })
+    const duo = await played(p)
+    ok(duo > 3 && duo < all, `${duo} Klaviertöne bei ${all} Tönen der Trompete`)
+    await p.locator('.result .card-btn:nth-child(3)').click()
+    await piano.uncheck(); await played(p); await click(p, 'Start', { exact: true }); await p.getByText('Wie lief es?').waitFor({ timeout: 20000 })
+    ok((await played(p)) === 0, 'Das Klavier spielt, obwohl es aus ist')
+    // Anhören: Melodie, auf Wunsch mit Klavier
+    await click(p, 'Anhören', { exact: true }); await played(p)
+    await click(p, 'Start', { exact: true }); await p.getByRole('button', { name: 'Start', exact: true }).waitFor({ timeout: 20000 })
+    ok((await played(p)) === all, 'Ohne Klavier erklingt genau die Melodie')
+    await piano.check(); await played(p); await click(p, 'Start', { exact: true }); await p.getByRole('button', { name: 'Start', exact: true }).waitFor({ timeout: 20000 })
+    ok((await played(p)) === all + duo, 'Mit Klavier erklingt beides')
+    const s = await state(p)
+    ok(s.trumpet.pieces['t-haenschen'] && !Object.keys(s.pieces).length, JSON.stringify([s.trumpet.pieces, s.pieces]))
+    // Ein Klavierstück gibt es an der Trompete nicht
+    await visit(p, { name: 'piece', id: 'chopin-7' }); await p.getByText('9 Stücke, alle offen.').waitFor()
+    return p
+  },
+  async 'Mikrofon: ohne Kopfhörer schweigt das Klavier'() {
+    const p = await open(listening(horned(SONGS)), { name: 'piece', id: 't-stufen' }, { mic: true })
+    await p.waitForSelector('.mic-chip.on'); await p.waitForSelector('.now'); await listenIn(p)
+    const piano = p.getByRole('checkbox', { name: 'Klavier spielt mit' })
+    ok(!(await piano.isChecked()), 'Mit Mikrofon und ohne Kopfhörer ist das Klavier an')
+    const song = async () => {
+      await click(p, 'Im Tempo spielen'); await p.waitForTimeout(200)
+      const end = await p.evaluate(async () => {
+        const seq = window.__score(), beat = 60 / window.__score.def.tempo
+        await window.horn([...new Set(seq.map((n) => n.midi))].map((m) => ({ m, t: 0, d: 0.06, v: 0 })))
+        window.played = 0
+        ;[...document.querySelectorAll('.p-tools button')].find((b) => b.textContent.trim() === 'Start').click()
+        const from = 0.12 + 4 * beat
+        // Nur bis zum letzten Ton zählen, danach kommt der Erfolgston
+        setTimeout(() => { window.during = window.played }, (from + (seq.at(-1).start / 960) * beat) * 1000)
+        await window.horn(seq.map((n) => ({ m: n.midi, t: from + (n.start / 960) * beat, d: (n.dur / 960) * beat })))
+        return from + ((seq.at(-1).start + seq.at(-1).dur) / 960) * beat
+      })
+      await p.locator('.result h3').waitFor({ timeout: end * 1000 + 6000 })
+      ok(/gespielt/.test(await p.locator('.result h3').innerText()), `Bewertung: ${await p.locator('.result').innerText()}`)
+      return p.evaluate(() => window.during)
+    }
+    ok((await song()) === 0, 'Das Klavier spielt in das Mikrofon')
+    // Der Schalter erklärt, warum, und merkt sich die Kopfhörer
+    await piano.click(); await title(p, 'Klavier nur mit Kopfhörern'); await click(p, 'Ohne Klavier'); ok(!(await piano.isChecked()), 'Klavier ist trotzdem an')
+    await piano.click(); await click(p, 'Ich trage Kopfhörer'); await p.waitForTimeout(100)
+    ok(await piano.isChecked() && (await state(p)).settings.headphones, 'Kopfhörer nicht gemerkt')
+    ok((await song()) > 3, 'Mit Kopfhörern fehlt das Klavier')
+    return p
+  },
   async 'Trompete: Voller Kreis, Notenflug und Test'() {
     const full = { ...near(horned(['t-haltung', 'u1-3', 'gehoer-1']), 't-ton', 95) }
     for (const size of [[1180, 820], [820, 1180], [390, 844], [800, 480]]) {
@@ -258,7 +349,7 @@ export const trumpetTests = {
   },
   async 'Trompete: Kreise, blasse Kompetenzen und eigener Schwerpunkt'() {
     const p = await open(horned(['t-haltung'], { focus: 'akkorde' }), { name: 'skills' }, { speed: 4 })
-    await p.getByRole('button', { name: /^Zunge und Bindung, kommt später/ }).click(); await title(p, 'Zunge und Bindung')
+    await p.getByRole('button', { name: /^Ausdruck, kommt später/ }).click(); await title(p, 'Ausdruck')
     ok(!(await p.getByRole('button', { name: /Jetzt üben|Schwerpunkt/ }).count()), 'Eine blasse Kompetenz lässt sich üben')
     await p.goBack(); await p.getByRole('button', { name: /^Gehör, Stufe 0/ }).click(); await title(p, 'Gehör')
     await p.getByText('Die Stufen 3 bis 5 übst du am Klavier.').waitFor()
@@ -394,7 +485,6 @@ export const trumpetTests = {
     const sessions = [4, 3, 2, 1].map((i) => ({ at: Date.now() - i * DAY, mode: 'express', seconds: 900, xp: 50, ...(i < 4 ? { on: 'trumpet' } : {}) }))
     const p = await open(horned(['t-haltung'], { sessions }), { name: 'home' })
     await p.getByText('3 Express-Lektionen in Folge.').waitFor()
-    ok(!(await p.getByText('Repertoire kommen').count()), 'Der Hinweis nennt Repertoire, das es noch nicht gibt')
     await click(p, 'Klavier', { exact: true }); await p.getByRole('radio', { name: /Express/ }).waitFor()
     ok(!(await p.getByText('Express-Lektionen in Folge.').count()), 'Trompetenlektionen zählen am Klavier mit')
     return p
@@ -432,11 +522,11 @@ export const trumpetTests = {
     }
     // Übersichten und die neuen Übungen
     const full = near(horned(['t-haltung', 't-summen', 'u1-3']), 't-ton', 60)
-    const views = ['home', 'skills', 'training', 'progress', 'settings'].map((name) => ({ name })).concat(['t-ton', 't-griffe', 't-zunge', 'rhythmus'].map((id) => ({ name: 'skill', id })), [{ name: 'topic', id: 't-summen' }, { name: 'train', id: 't-ton' }], ['grips', 'gripsprint', 'long', 'tuner', 'gripchart'].map((id) => ({ name: 'tool', id })))
+    const views = ['home', 'skills', 'library', 'training', 'progress', 'settings'].map((name) => ({ name })).concat(['t-ton', 't-griffe', 't-zunge', 't-repertoire', 't-leiter', 'rhythmus'].map((id) => ({ name: 'skill', id })), [{ name: 'piece', id: 't-saints' }, { name: 'topic', id: 't-summen' }, { name: 'train', id: 't-ton' }], ['grips', 'gripsprint', 'long', 'tuner', 'gripchart'].map((id) => ({ name: 'tool', id })))
     for (const size of [[1180, 820], [820, 1180], [390, 844], [360, 640], [800, 480]]) {
       const p = await open(full, views[0], { size })
       for (const v of views) { await visit(p, v); await p.waitForTimeout(60); await noOverflow(p, `${v.name} ${v.id ?? ''} ${size}`) }
-      if (size[1] >= 480 && size[0] !== 360) for (const [id, n] of [['t-haltung', 1], ['t-summen', 2], ['t-erster-ton', 1], ['t-halten', 1], ['t-ventile', 1], ['t-cde', 0], ['t-noten', 1], ['t-wechsel', 1]]) {
+      if (size[1] >= 480 && size[0] !== 360) for (const [id, n] of [['t-haltung', 1], ['t-summen', 2], ['t-erster-ton', 1], ['t-halten', 1], ['t-ventile', 1], ['t-cde', 0], ['t-noten', 1], ['t-wechsel', 1], ['t-stoss', 2], ['t-klavier', 1]]) {
         await visit(p, { name: 'topic', id, depth: 1 }); for (let i = 0; i < n; i++) await click(p, 'Schritt überspringen')
         await noOverflow(p, `${id} ${size}`)
         const h = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight)

@@ -1,9 +1,9 @@
-import { defOf, LIBRARY, type Step } from '../content/index.ts'
-import { skillDef, SKILL_IDS, topicById, topicsFor, topicSteps, type SkillId, type Topic } from '../content/skills.ts'
+import { defOf, libraryOn, type Step } from '../content/index.ts'
+import { REPERTOIRE_OF, skillDef, SKILL_IDS, topicById, topicsFor, topicSteps, type SkillId, type Topic } from '../content/skills.ts'
 import { paceOf, planTasks, taskSteps, warmUp } from '../content/tasks.ts'
-import { blows, lips, totalMinutes, withRests } from '../content/trumpet.ts'
+import { BLOW_MAX, blows, lips, totalMinutes, withRests } from '../content/trumpet.ts'
 import { addPoints, canTrain, gainOf, gradeOf, isEnd, isOpen, nextTopic, toFinish, topicDone, toRefresh, working } from './skills.ts'
-import { dayKey, emptyPart, focusOf, runOf, sessionsOf, store, withRun, type AppState, type Heard, type Instrument, type Mode, type SessionRecord } from './store.ts'
+import { dayKey, emptyPart, focusOf, piecesOf, runOf, sessionsOf, store, withRun, type AppState, type Heard, type Instrument, type Mode, type SessionRecord } from './store.ts'
 
 /** Ein Abschnitt der Lektion. Muss sich als JSON speichern lassen. */
 export type Block = { id: string; title: string; minutes: number; skill: SkillId } & (
@@ -21,7 +21,7 @@ export const MODES: Record<Mode, { name: string; minutes: number; depth: 1 | 2 |
 /** Dasselbe an der Trompete, wo Blasen und Ausruhen sich abwechseln */
 export const HORN_TEXT: Record<Mode, string> = {
   express: 'Aufwärmen und ein Thema',
-  standard: 'Ein ganzes Thema und Übungen',
+  standard: 'Ein ganzes Thema, Übungen und Repertoire',
   deep: 'Dazu Vertiefung und Wiederholung',
 }
 
@@ -43,16 +43,17 @@ export function blockSteps(b: Block, on: Instrument = 'piano'): Step[] {
 }
 
 export function pickPiece(s: AppState, avoid: string[] = [], today = dayKey()): { id: string; review: boolean } {
-  const grade = gradeOf(s, 'repertoire')
-  const due = Object.entries(s.pieces)
-    .filter(([id, p]) => p.due <= today && !avoid.includes(id) && LIBRARY.some((l) => l.id === id))
+  const all = libraryOn(s.instrument), pieces = piecesOf(s)
+  const grade = gradeOf(s, REPERTOIRE_OF[s.instrument])
+  const due = Object.entries(pieces)
+    .filter(([id, p]) => p.due <= today && !avoid.includes(id) && all.some((l) => l.id === id))
     .sort((a, b) => a[1].due.localeCompare(b[1].due))
   if (due.length) return { id: due[0][0], review: true }
-  const fit = LIBRARY.filter((l) => l.level <= grade && !avoid.includes(l.id))
-  const fresh = fit.filter((l) => (s.pieces[l.id]?.stars ?? 0) < 3).sort((a, b) => b.level - a.level || (s.pieces[a.id]?.last ?? 0) - (s.pieces[b.id]?.last ?? 0))
-  if (fresh.length) return { id: fresh[0].id, review: !!s.pieces[fresh[0].id] }
-  const old = fit.sort((a, b) => (s.pieces[a.id]?.last ?? 0) - (s.pieces[b.id]?.last ?? 0))
-  return { id: (old[0] ?? LIBRARY[0]).id, review: true }
+  const fit = all.filter((l) => l.level <= grade && !avoid.includes(l.id))
+  const fresh = fit.filter((l) => (pieces[l.id]?.stars ?? 0) < 3).sort((a, b) => b.level - a.level || (pieces[a.id]?.last ?? 0) - (pieces[b.id]?.last ?? 0))
+  if (fresh.length) return { id: fresh[0].id, review: !!pieces[fresh[0].id] }
+  const old = fit.sort((a, b) => (pieces[a.id]?.last ?? 0) - (pieces[b.id]?.last ?? 0))
+  return { id: (old[0] ?? all[0]).id, review: true }
 }
 
 /** Ein einzelner Übungsabschnitt, auch außerhalb der Lektion */
@@ -68,7 +69,7 @@ export function trainBlock(s: AppState, skill: SkillId, seed: number, minutes: n
  * Gibt es gerade kein neues Thema, übt die Lektion die Kompetenz, die es am nötigsten hat.
  */
 export function buildSession(s: AppState, mode: Mode, seed = sessionsOf(s).length, today = dayKey(), now = Date.now()): Block[] {
-  if (s.instrument === 'trumpet') return buildHorn(s, mode, seed, now)
+  if (s.instrument === 'trumpet') return buildHorn(s, mode, seed, today, now)
   const { depth } = MODES[mode]
   const out: Block[] = []
   const planned = new Set<string>()
@@ -148,12 +149,13 @@ export function buildSession(s: AppState, mode: Mode, seed = sessionsOf(s).lengt
 const FRESH: Record<Mode, number> = { express: 1, standard: 2, deep: 3 }
 /** Kompetenzen mit Übungen, bei denen die Lippen ausruhen, und mit solchen, bei denen sie arbeiten. Griffe gehen beides. */
 const LIPFREE: SkillId[] = ['rhythmus', 'gehoer', 't-griffe']
-const BLOWN: SkillId[] = ['t-ton', 't-griffe']
+const BLOWN: SkillId[] = ['t-ton', 't-griffe', 't-zunge', 't-repertoire']
 /**
  * Lektion für die Trompete: Aufwärmen, Hauptthema, danach im Wechsel Blasen und etwas ohne Blasen,
  * bis die Zeit um ist. Der nächste Abschnitt richtet sich danach, ob die Lippen gerade gearbeitet haben.
+ * Sobald es die ersten Melodien gab, kommt ein Stück dazu, wenn die Zeit dafür reicht.
  */
-function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] {
+function buildHorn(s: AppState, mode: Mode, seed: number, today: string, now: number): Block[] {
   const { depth, minutes: total } = MODES[mode]
   const out: Block[] = []
   const planned = new Set<string>()
@@ -164,7 +166,7 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
     // Ein Rest von zwei Minuten reicht für keinen eigenen Abschnitt mehr
     const minutes = left() - b.minutes < 3 ? left() : b.minutes
     out.push({ ...b, id: `${out.length}-${b.id}`, minutes })
-    tired = lips(blockSteps(b, 'trumpet'), tired).now
+    tired = b.type === 'piece' ? tired + minutes : lips(blockSteps(b, 'trumpet'), tired).now
   }
   let fresh = 0
   const reads = s.trumpet.reads === true
@@ -172,12 +174,30 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
   const topic = (t: Topic, depths: number[], catchUp = false) => {
     planned.add(t.id)
     const steps = stepsOf(t, depths)
+    for (const x of steps) if (x.t === 'play' && !x.bars) pieces.push(defOf(x.piece).id)
     if (!catchUp && steps.some(blows)) fresh++
     add({ id: `topic-${t.id}`, type: 'topic', skill: t.skill, topic: t.id, depths, minutes: Math.max(3, Math.round(totalMinutes(steps))), title: t.title, ...(catchUp ? { catchUp: true } : {}), ...(reads ? { reads } : {}) })
   }
   const upTo = (d: number) => [1, 2, 3].filter((x) => x <= d)
+  /** Stücke dieser Lektion, auch die aus ihren Themen */
+  const pieces: string[] = []
+  // Stücke gibt es auch, wenn die nächste Stufe noch gesperrt ist. In der kurzen Lektion ist aber nur für einmal Blasen
+  // Platz: Dann wechseln sie mit den Übungen ab, die diese Stufe öffnen.
+  const songs = canTrain(s, 't-repertoire') && (mode !== 'express' || isOpen(s, 't-repertoire') || seed % 2 === 0)
+  /** Ein Stück hat innen keine Pausen: Es kommt nur, wenn die Lippen ausgeruht sind und danach kein kurzer Rest bleibt, der es verlängern würde */
+  const fits = (room: number) => room >= 3 && (room <= BLOW_MAX || room >= BLOW_MAX + 3)
+  const piece = () => {
+    if (!songs || tired > 0 || !fits(left())) return false
+    const minutes = Math.min(BLOW_MAX, left())
+    const p = pickPiece(s, pieces, today)
+    pieces.push(p.id)
+    add({ id: `piece-${p.id}`, type: 'piece', skill: 't-repertoire', piece: p.id, review: p.review, minutes, title: p.review ? 'Wiederholung' : 'Repertoire' })
+    return true
+  }
   const train = (id: SkillId, minutes: number, blown: boolean) => {
-    const b = trainBlock(s, id, seed + out.length * 17, minutes, seen, blown)
+    if (id === 't-repertoire') return piece()
+    // Beim Blasen kommen Pausen dazu, mehr als sechs Minuten Übungen sprengen den Abschnitt
+    const b = trainBlock(s, id, seed + out.length * 17, blown ? Math.min(6, minutes) : minutes, seen, blown)
     if (b) add(b)
     return !!b
   }
@@ -202,6 +222,7 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
     if (late && open && blown(open, [2])) { late = false; topic(open, [2], true); return true }
     const next = nextTopic(s, undefined, (id) => seen(id) || !BLOWN.includes(topicById(id)!.skill))
     if (next && fresh < FRESH[mode] && minutes >= 4 && totalMinutes(stepsOf(next, side)) < left() + 2) { topic(next, side); return true }
+    if (!out.some((b) => b.type === 'piece') && piece()) return true
     return urgent(BLOWN).some((id) => train(id, minutes, true))
   }
   /** Etwas ohne Blasen. Griffe sind schnell durch, davon genügen drei Minuten am Stück. */
@@ -209,9 +230,11 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
     if (late && open && !blown(open, [2])) { late = false; topic(open, [2], true); return true }
     return urgent(LIPFREE).some((id) => {
       if (train(id, id === 't-griffe' ? Math.min(3, minutes) : minutes, false)) return true
+      // Gemeinsame Themen enden im Standard-Umfang mit Blasen: Dann kommt hier nur der Kern dran, der Rest wird nachgeholt
       const next = nextTopic(s, id, seen)
-      if (!next || blown(next, side)) return false
-      topic(next, side)
+      const depths = next && [side, [1]].find((d) => !blown(next, d))
+      if (!depths) return false
+      topic(next, depths)
       return true
     })
   }
@@ -220,7 +243,9 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
   if (warm.length) add({ id: 'warm', type: 'train', skill: 't-ton', level: working(s, 't-ton'), seed: seed + 50, tasks: warm, minutes: { express: 3, standard: 3, deep: 4 }[mode], title: 'Aufwärmen', warm: true })
   if (main) topic(main, upTo(depth))
   while (left() > 0) {
-    const minutes = Math.round(left() / Math.max(1, Math.round(left() / 5)))
+    let minutes = Math.round(left() / Math.max(1, Math.round(left() / 5)))
+    // Solange noch ein Stück aussteht, bekommt das Ausruhen davor so viel Zeit, dass es danach hineinpasst
+    if (songs && tired > 0 && !out.some((b) => b.type === 'piece')) minutes = [0, -1, 1, -2, 2, -3, -4].map((d) => minutes + d).find((m) => m >= 3 && fits(left() - m)) ?? minutes
     const [first, second] = tired > 0 ? [free, blow] : [blow, free]
     if (!first(minutes) && !second(minutes)) break
   }

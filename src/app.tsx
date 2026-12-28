@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
+import { piecesOn } from './content/index.ts'
 import { skillDef, skillsOf, topicsFor } from './content/skills.ts'
 import { onGame, checkBadges, ensureToday, levelTitle, type GameEvent } from './state/game.ts'
 import { startClock, stopClock } from './state/timer.ts'
-import { useHorn, useStore } from './state/store.ts'
+import { useHorn, useStore, type Instrument } from './state/store.ts'
 import { chime } from './audio/engine.ts'
 import { micInfo, onMicState } from './audio/mic.ts'
 import { micSpeaks } from './audio/device.ts'
@@ -13,15 +14,25 @@ import { Saite } from './ui/saite.tsx'
 import { SessionScreen } from './ui/session.tsx'
 import { Converted, SkillPage, Skills, TestPage, TopicPage, TrainPage } from './ui/skills.tsx'
 import { hasTool, Tool, Training } from './ui/training.tsx'
-import { OnlyPiano, TrumpetSession } from './ui/trumpet.tsx'
+import { TrumpetSession } from './ui/trumpet.tsx'
 import { ProgressPage } from './ui/progress.tsx'
 import { SettingsPage } from './ui/settings.tsx'
 import { MicSetup, Onboarding, Placement } from './ui/setup.tsx'
 
 const NAV: [Route['name'], string][] = [['home', 'Heute'], ['skills', 'Kompetenzen'], ['library', 'Repertoire'], ['training', 'Training'], ['progress', 'Fortschritt'], ['settings', 'Einstellungen']]
 
-/** Ansichten, die auch mit der Trompete gehen */
-const BOTH: Route['name'][] = ['home', 'session', 'skills', 'skill', 'topic', 'train', 'test', 'training', 'tool', 'progress', 'settings', 'mic']
+/** Nach einem Wechsel des Instruments führt „Zurück“ womöglich zu etwas, das es hier nicht gibt. Dann geht es zur Übersicht darüber. */
+function here(r: Route, on: Instrument): Route {
+  switch (r.name) {
+    case 'skill': case 'train': case 'test': return skillsOf(on).some((id) => id === r.id) ? r : { name: 'skills' }
+    case 'topic': return topicsFor(on).some((t) => t.id === r.id) ? r : { name: 'skills' }
+    case 'piece': return piecesOn(on).has(r.id) ? r : { name: 'library' }
+    case 'tool': return hasTool(r.id, on) ? r : { name: 'training' }
+    // Eine Einstufung gibt es nur am Klavier
+    case 'placement': return on === 'piano' ? r : { name: 'home' }
+    default: return r
+  }
+}
 
 export function App() {
   const onboarded = useStore((s) => s.onboarded)
@@ -29,15 +40,11 @@ export function App() {
   const route = useRoute()
   const converted = useStore((s) => s.converted)
   const horn = useHorn()
-  const on = horn ? 'trumpet' : 'piano'
-  // Nach einem Wechsel führt „Zurück“ womöglich zu einer Kompetenz oder einem Thema des anderen Instruments
-  const away = 'id' in route && ((['skill', 'train', 'test'].includes(route.name) && !skillsOf(on).some((id) => id === route.id)) || (route.name === 'topic' && !topicsFor(on).some((t) => t.id === route.id)))
-  const r: Route = away ? { name: 'skills' } : route.name === 'tool' && !hasTool(route.id, on) ? { name: 'training' } : route
-  const none = horn && !BOTH.includes(r.name)
-  const practice = !none && (['session', 'train', 'test', 'piece', 'tool'].includes(r.name) || (r.name === 'topic' && !!r.depth))
+  const r = here(route, horn ? 'trumpet' : 'piano')
+  const practice = ['session', 'train', 'test', 'piece', 'tool'].includes(r.name) || (r.name === 'topic' && !!r.depth)
   useEffect(() => { ensureToday(); checkBadges() }, [])
   useEffect(() => { if (practice) startClock(); else stopClock(); scrollTo(0, 0) }, [practice, route])
-  const focus = !none && (practice || r.name === 'mic' || r.name === 'placement')
+  const focus = practice || r.name === 'mic' || r.name === 'placement'
   const plate = !onboarded || converted || !focus || onPlate()
   useLayoutEffect(() => {
     const mq = matchMedia('(prefers-color-scheme: dark)')
@@ -57,7 +64,7 @@ export function App() {
   return (
     <div class={`shell${focus ? ' focus' : ''}`}>
       {!focus && <nav class="nav" aria-label="Hauptbereiche">{NAV.map(([n, t]) => <button type="button" aria-current={r.name === n || (n === 'skills' && (r.name === 'skill' || r.name === 'topic')) ? 'page' : undefined} onClick={() => go({ name: n } as Route)}>{t}</button>)}</nav>}
-      <main>{none ? <OnlyPiano /> : <>
+      <main>
         {r.name === 'home' && <Home />}
         {r.name === 'skills' && <Skills />}
         {r.name === 'skill' && <SkillPage key={r.id} id={r.id} />}
@@ -73,7 +80,7 @@ export function App() {
         {r.name === 'session' && (horn ? <TrumpetSession /> : <SessionScreen />)}
         {r.name === 'mic' && <MicSetup onDone={() => back({ name: 'settings' })} onSkip={() => back({ name: 'settings' })} />}
         {r.name === 'placement' && <Placement onDone={() => back({ name: 'home' })} />}
-      </>}</main>
+      </main>
       <Toasts />
     </div>
   )

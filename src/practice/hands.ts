@@ -3,7 +3,11 @@ import { secondsPerTick, type PieceDef, type Score } from '../music/score.ts'
 
 export type HandSel = 'R' | 'L' | 'both'
 /** Hat das Stück für beide Hände etwas zu tun? */
-export const twoHands = (s: Score) => (['R', 'L'] as const).every((h) => s.events.some((e) => e.hand === h))
+export const twoHands = (s: Score) => (['R', 'L'] as const).every((h) => s.hands.includes(h) && s.events.some((e) => e.hand === h))
+/** Trompete: Gibt es zur Melodie eine Klavierbegleitung? */
+export const hasPiano = (s: Score) => s.events.some((e) => !s.hands.includes(e.hand))
+/** Die Töne, die zu spielen sind, ohne die Begleitung */
+export const ownNotes = (s: Score) => s.events.filter((e) => s.hands.includes(e.hand))
 
 type Bars = [number, number]
 /** Ab dieser Spieldauer üben die Hände einzeln nur einen Abschnitt, sonst sprengt ein langes Stück die Lektion */

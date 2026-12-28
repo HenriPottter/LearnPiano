@@ -104,11 +104,3 @@ function Learned({ news, onDone }: { news: GameEvent[]; onDone: () => void }) {
     </div>
   )
 }
-
-/** Bereiche, die es bisher nur für das Klavier gibt */
-export const OnlyPiano = () => (
-  <div class="page">
-    <header class="page-head"><div><h1>Das gibt es für die Trompete noch nicht</h1><p>Bisher übst du sie in den Lektionen auf „Heute“, unter „Kompetenzen“ und im „Training“. Dieser Bereich kommt in einer der nächsten Versionen dazu.</p></div></header>
-    <div class="row wrap"><button type="button" class="btn primary" onClick={() => go({ name: 'home' })}>Zu „Heute“</button><button type="button" class="btn" onClick={() => choose('piano')}>Zum Klavier wechseln</button></div>
-  </div>
-)

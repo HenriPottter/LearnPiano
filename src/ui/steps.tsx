@@ -1,12 +1,12 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { audioCtx, chime, loadSamples, playNote } from '../audio/engine.ts'
-import { LIBRARY, PIECES, defOf, scoreOf, type KeyFig, type Question, type Step } from '../content/index.ts'
+import { defOf, libraryOn, piecesOn, scoreOf, type KeyFig, type Question, type Step } from '../content/index.ts'
 import { topicById, topicSteps } from '../content/skills.ts'
 import { secondsPerTick, swingTick, type PieceDef, type Score } from '../music/score.ts'
 import { addXp, checkBadges, progressQuest, recordPiece } from '../state/game.ts'
 import { hear } from '../state/session.ts'
-import { store, useStore, type Part } from '../state/store.ts'
+import { piecesOf, store, useStore, type Part } from '../state/store.ts'
 import { handPart, handPath, twoHands, type HandSel } from '../practice/hands.ts'
 import type { Result } from '../practice/player.ts'
 import { BreathDrill, PauseStep } from './drills/breath.tsx'
@@ -31,7 +31,7 @@ export function bookResult(def: PieceDef, r: Result, stars: number, whole: boole
   addXp(r.mode === 'tempo' ? stars * 5 : stars * 2)
   if (def.id.startsWith('scale-') && stars >= 1) progressQuest('scale')
   if (r.mode === 'tempo' && stars >= 1 && whole && allHands) progressQuest('piece')
-  if (whole && allHands && PIECES.has(def.id)) {
+  if (whole && allHands && piecesOn(store.get().instrument).has(def.id)) {
     // Drei Sterne gibt es nur im Tempo-Modus
     recordPiece(def.id, { accuracy: r.selfRate ? stars * 30 : r.accuracy, tempo: r.mode === 'tempo' ? r.tempo : 0, stars: r.mode === 'tempo' ? (r.tempo >= 80 ? stars : Math.min(2, stars)) : Math.min(2, stars) })
   }
@@ -89,12 +89,12 @@ function Check({ items, body, onDone }: { items: string[]; body?: string; onDone
 
 /** Stück für den Repertoire-Test wählen */
 function Pick({ ids, body, onPick }: { ids: string[]; body?: string; onPick: (id: string) => void }) {
-  const pieces = useStore((s) => s.pieces)
-  const list = LIBRARY.filter((l) => ids.includes(l.id)).sort((a, b) => (pieces[b.id]?.stars ?? 0) - (pieces[a.id]?.stars ?? 0) || (pieces[b.id]?.last ?? 0) - (pieces[a.id]?.last ?? 0))
+  const pieces = useStore(piecesOf)
+  const list = libraryOn(useStore((s) => s.instrument)).filter((l) => ids.includes(l.id)).sort((a, b) => (pieces[b.id]?.stars ?? 0) - (pieces[a.id]?.stars ?? 0) || (pieces[b.id]?.last ?? 0) - (pieces[a.id]?.last ?? 0))
   return (
     <div class="quiz">
       {body && <Md text={body} />}
-      <div class="rows">{list.map((l) => <Zeile title={PIECES.get(l.id)!.title} sub={PIECES.get(l.id)!.composer ?? l.genre} right={<Stars n={pieces[l.id]?.stars ?? 0} s={18} />} w={(pieces[l.id]?.stars ?? 0) as Weight} onClick={() => onPick(l.id)} />)}</div>
+      <div class="rows">{list.map((l) => <Zeile title={defOf(l.id).title} sub={defOf(l.id).composer ?? l.genre} right={<Stars n={pieces[l.id]?.stars ?? 0} s={18} />} w={(pieces[l.id]?.stars ?? 0) as Weight} onClick={() => onPick(l.id)} />)}</div>
     </div>
   )
 }

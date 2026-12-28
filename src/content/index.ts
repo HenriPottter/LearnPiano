@@ -3,6 +3,7 @@ import { OFFSET } from '../music/trumpet.ts'
 import type { Instrument } from '../state/model.ts'
 import { CLASSICS } from './pieces-classic.ts'
 import { SONGS } from './pieces-songs.ts'
+import { HORN_LIBRARY, HORN_SONGS } from './pieces-trumpet.ts'
 import type { Lesson, Step, Unit } from './types.ts'
 import { UNITS_1 } from './units-1.ts'
 import { UNITS_2 } from './units-2.ts'
@@ -65,10 +66,15 @@ export const LIBRARY: LibraryItem[] = [
   { id: 'elise', genre: 'Klassik', level: 10, note: 'Original, alle Teile – anspruchsvoll' },
 ]
 
+const HORN_PIECES = new Map(HORN_SONGS.map((p) => [p.id, p]))
+/** Jedes Instrument hat seine eigenen Stücke */
+export const piecesOn = (on: Instrument) => (on === 'trumpet' ? HORN_PIECES : PIECES)
+export const libraryOn = (on: Instrument) => (on === 'trumpet' ? HORN_LIBRARY : LIBRARY)
+
 /** Partituren sind teuer zu lesen: einmal je Definition, Ausschnitt und Instrument */
 const cache = new WeakMap<PieceDef, Map<string, Score>>()
 export function defOf(piece: PieceDef | string): PieceDef {
-  const def = typeof piece === 'string' ? PIECES.get(piece) : piece
+  const def = typeof piece === 'string' ? PIECES.get(piece) ?? HORN_PIECES.get(piece) : piece
   if (!def) throw new Error(`Stück fehlt: ${piece}`)
   return def
 }
@@ -78,7 +84,12 @@ export function scoreOf(piece: PieceDef | string, bars?: [number, number], on: I
   if (!m) cache.set(def, (m = new Map()))
   const key = `${on} ${bars?.join('-') ?? ''}`
   let s = m.get(key)
-  if (!s) m.set(key, (s = parseScore(bars ? sliceDef(def, bars[0], bars[1]) : def, on === 'trumpet' ? OFFSET : 0)))
+  if (!s) {
+    s = parseScore(bars ? sliceDef(def, bars[0], bars[1]) : def, on === 'trumpet' ? OFFSET : 0)
+    // Die Trompete spielt und liest nur die Melodie. Was in der linken Hand steht, begleitet die App am Klavier.
+    if (on === 'trumpet') s.hands = ['R']
+    m.set(key, s)
+  }
   return s
 }
 

@@ -1,8 +1,9 @@
 import { arpeggioExercise, duo, fingerExercise, progression, scaleExercise, seeded, sightReading, type DuoKind, type Pattern, type Rnd } from '../music/generate.ts'
 import type { PieceDef } from '../music/score.ts'
 import type { Grip } from '../music/trumpet.ts'
-import { LIBRARY, type DynCfg, type EarCfg, type JamDef, type NotesCfg, type Question, type RhythmCfg, type Step } from './index.ts'
-import { TOP, type SkillId } from './skills.ts'
+import type { Instrument } from '../state/model.ts'
+import { libraryOn, type DynCfg, type EarCfg, type JamDef, type NotesCfg, type Question, type RhythmCfg, type Step } from './index.ts'
+import { REPERTOIRE_OF, TOP, type SkillId } from './skills.ts'
 import { JAMS } from './training.ts'
 import { blows, FIVE, OPEN } from './trumpet.ts'
 
@@ -162,6 +163,23 @@ const grips = (tag: string, from: string, title: string, notes: number[], o: { r
 const lines = (tag: string, from: string, title: string, span: 2 | 4, body: string) =>
   task(tag, from, 3, (r, x) => { const def = sightReading(r, { level: 1, hand: 'R', span }); return play(title, { ...def, id: `t-${span}-${def.id}`, title }, x, { body }) })
 const SWITCH = ['c4/2 g4 | c4/1 | g4/2 c4 | c4/1', 'g4/2 c4 | g4/1 | c4/2 g4 | c4/1', 'c4/1 | g4/2 c4 | g4/1 | c4/1', 'g4/1 | c4/2 g4 | g4/2 c4 | c4/1']
+/** Drei Takte aus den Rhythmen `cells` und ein langer Schlusston. `tone` nennt den Ton zu jedem Schlag, gezählt über die ganze Zeile. */
+const cells = (tag: string, from: string, title: string, tempo: number, list: string[], tones: (r: Rnd) => (beat: number) => string, body: string) =>
+  task(tag, from, 3, (r, x) => {
+    const at = tones(r)
+    const bars = [0, 1, 2].map((b) => { let beat = b * 4; return pick(r, list).split(' ').map((d) => { const n = `${at(Math.floor(beat))}/${d}`; beat += (4 / parseInt(d)) * (d.endsWith('.') ? 1.5 : 1); return n }).join(' ') })
+    return play(title, { id: `t-${tag}-${bars.join('').replace(/[ /]/g, '')}`, title, key: 'C', time: [4, 4], tempo, rh: [...bars, 'c4/1'].join(' | ') }, x, { body })
+  })
+const SCALE = ['c4', 'd4', 'e4', 'f4', 'g4']
+/** Eine ganze Zeile auf demselben Ton */
+const same = (r: Rnd) => { const n = pick(r, ['c4', 'd4', 'e4']); return () => n }
+/** Je `beats` Schläge ein Ton, immer zum Nachbarn */
+const steps = (beats: number) => (r: Rnd) => {
+  const line = [Math.floor(r() * 3) + 1]
+  while (line.length < 12) { const i = line.at(-1)! + (r() < 0.5 ? 1 : -1); line.push(i < 0 ? 1 : i > 4 ? 3 : i) }
+  return (beat: number) => SCALE[line[Math.floor(beat / beats)]]
+}
+const RUNS = ['c4/4 d4 e4 f4 | g4/2 g4 | g4/4 f4 e4 d4 | c4/1', 'g4/4 f4 e4 d4 | c4/2 e4 | g4/4 f4 e4 d4 | c4/1', 'c4/4 d4 e4 d4 | e4 f4 g4/2 | f4/4 e4 d4 e4 | c4/1', 'c4/4 e4 d4 f4 | e4 g4 f4/2 | g4/4 e4 f4 d4 | c4/1', 'e4/4 f4 g4 f4 | e4 d4 c4/2 | d4/4 e4 f4 d4 | c4/1']
 
 // ------------------------------------------------------------ Aufgaben je Kompetenz und Stufe
 export const TASKS: Record<SkillId, Task[][]> = {
@@ -274,17 +292,37 @@ export const TASKS: Record<SkillId, Task[][]> = {
       grips('noten', 't-noten', 'Note sehen, Griff tippen', FIVE, { read: true, body: 'Es zählt, dass die Finger ihn finden, nicht der Name.' }),
       grips('zeit', 't-noten', 'Griffe auf Zeit', FIVE, { read: true, limit: 6, body: 'Nach jeder Antwort geht es von allein weiter.' }),
       lines('blatt', 't-noten', 'Eine neue Zeile', 4, 'Schau die Zeile erst durch und greif sie einmal ohne Ton.'),
+      task('lauf', 't-lauf', 3, (r, x) => { const i = Math.floor(r() * RUNS.length); return play('Auf und ab', { id: `t-lauf-${i}`, title: 'Auf und ab', key: 'C', time: [4, 4], tempo: 76, rh: RUNS[i] }, x, { body: 'Finger und Zunge bewegen sich im selben Moment.' }) }),
     ],
   ],
-  't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
+  't-zunge': [
+    [
+      cells('stoss', 't-stoss', 'Auf einem Ton', 72, ['2 2', '4 4 2', '2 4 4', '4 4 4 4'], same, 'Die Luft fließt durch, nur die Zunge trennt die Töne.'),
+      rhythm('fluestern', 't-stoss', 'Klopfen und flüstern', { time: [4, 4], tempo: 80, patterns: ['2 2', '2 4 4', '4 4 2', '4 4 4 4'] }),
+      cells('signal', 't-stoss', 'Signal auf C und G', 76, ['4 4 2', '2 4 4', '4 4 4 4', '2 2'], (r) => { const from = Math.floor(r() * 2); return (beat) => ['c4', 'g4'][(Math.floor(beat / 4) + from) % 2] }, 'In jedem Takt wechselt der Ton. Stell die Lippen um, während du atmest.'),
+      rhythm('klopfen', 't-laengen', 'Tonlängen klopfen', { time: [4, 4], tempo: 84, patterns: ['1', '2 2', '2. 4', '4 4 2', '2 4 4', '4 4 4 r4'] }),
+      cells('laengen', 't-laengen', 'Tonlängen aushalten', 72, ['1', '2 2', '2. 4', '4 4 2', '2 4 4'], steps(2), 'Jeder Ton klingt bis zu seinem letzten Schlag. Atme nach den langen.'),
+    ],
+    [
+      cells('achtel', 't-achtel', 'Achtel auf einem Ton', 72, ['4 4 8 8 4', '8 8 4 2', '4 8 8 2', '8 8 8 8 2', '8 8 4 8 8 4'], same, 'Die Luft läuft unter allen Tönen durch.'),
+      rhythm('klopfen', 't-achtel', 'Achtel klopfen', { time: [4, 4], tempo: 84, patterns: ['4 4 8 8 4', '8 8 4 8 8 4', '8 8 8 8 2', '4 8 8 8 8 4', '2 8 8 4'] }),
+      cells('paare', 't-achtel', 'Gleiche Töne trennen', 72, ['8 8 4 8 8 4', '8 8 8 8 2', '4 8 8 4 8 8', '8 8 8 8 4 4'], steps(1), 'Zunge und Finger treffen sich beim ersten der gleichen Töne.'),
+    ],
+  ],
+  // Geübt wird an ganzen Stücken wie am Klavier
+  't-repertoire': [[], []],
+  't-tonleitern': [], 't-ausdruck': [],
 }
 
 /** Stücke, die zu einer Repertoire-Stufe gehören */
-export const REPERTOIRE: [number, number][] = [[1, 1], [2, 4], [5, 6], [7, 9], [10, 10]]
-export const piecesFor = (level: number) => {
-  const [a, b] = REPERTOIRE[Math.min(TOP, Math.max(1, level)) - 1]
-  return LIBRARY.filter((l) => l.level >= a && l.level <= b).map((l) => l.id)
+export const REPERTOIRE: Record<Instrument, [number, number][]> = { piano: [[1, 1], [2, 4], [5, 6], [7, 9], [10, 10]], trumpet: [[1, 2], [3, 4]] }
+export const piecesFor = (level: number, on: Instrument = 'piano') => {
+  const all = REPERTOIRE[on]
+  const [a, b] = all[Math.min(all.length, Math.max(1, level)) - 1]
+  return libraryOn(on).filter((l) => l.level >= a && l.level <= b).map((l) => l.id)
 }
+/** Zu welchem Instrument gehört diese Repertoire-Kompetenz? */
+const stageOf = (skill: SkillId) => (['piano', 'trumpet'] as const).find((on) => REPERTOIRE_OF[on] === skill)
 
 const clampLv = (level: number) => Math.max(1, Math.min(TOP, level))
 /** Ab Stufe 6 steigt das Tempo je Stufe um 5 %, höchstens auf 120 % */
@@ -348,8 +386,9 @@ const EXAM: Record<SkillId, string[][]> = {
   ausdruck: [['laut', 'bogen', 'anschlag'], ['pedal', 'pedalwissen', 'bogen'], ['charakter', 'stufen'], ['klang', 'pedalwissen', 'stufen'], ['leise', 'stufen']],
   repertoire: [[], [], [], [], []],
   't-ton': [['ansprache', 'kurz'], ['vier', 'acht']],
-  't-griffe': [['fuenf', 'melodie'], ['zeit', 'blatt']],
-  't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
+  't-griffe': [['fuenf', 'melodie'], ['blatt', 'zeit', 'lauf']],
+  't-zunge': [['stoss', 'klopfen', 'laengen'], ['achtel', 'klopfen', 'paare']],
+  't-repertoire': [[], []], 't-tonleitern': [], 't-ausdruck': [],
 }
 
 export interface TestTask { tag: string; step: Step }
@@ -357,11 +396,12 @@ export interface TestTask { tag: string; step: Step }
 export function testSteps(skill: SkillId, level: number, seed: number): TestTask[] {
   const lv = clampLv(level)
   const pace = paceOf(level)
-  if (skill === 'repertoire') {
-    const ids = piecesFor(lv)
+  const on = stageOf(skill)
+  if (on) {
+    const ids = piecesFor(lv, on)
     return [
       { tag: 'neu', step: { t: 'pick', title: 'Ein Stück dieser Stufe', body: 'Wähl ein Stück, das du gelernt hast. Zwei Sterne reichen.', ids, tempo: pace } },
-      { tag: 'alt', step: { t: 'pick', title: lv === 1 ? 'Und ein zweites Stück' : 'Ein Stück von früher', body: 'Repertoire heißt auch, Stücke zu behalten.', ids: lv === 1 ? ids : [...piecesFor(lv - 1), ...(lv > 2 ? piecesFor(lv - 2) : [])], tempo: 100 } },
+      { tag: 'alt', step: { t: 'pick', title: lv === 1 ? 'Und ein zweites Stück' : 'Ein Stück von früher', body: 'Repertoire heißt auch, Stücke zu behalten.', ids: lv === 1 ? ids : [...piecesFor(lv - 1, on), ...(lv > 2 ? piecesFor(lv - 2, on) : [])], tempo: 100 } },
     ]
   }
   return EXAM[skill][lv - 1].flatMap((tag, i) => {
@@ -371,5 +411,5 @@ export function testSteps(skill: SkillId, level: number, seed: number): TestTask
   })
 }
 /** Grobe Dauer eines Tests in Minuten */
-export const testMinutes = (skill: SkillId, level: number) => (skill === 'repertoire' ? 5 : EXAM[skill][clampLv(level) - 1].reduce((a, tag) => a + TASKS[skill][clampLv(level) - 1].find((t) => t.tag === tag)!.min, 0))
+export const testMinutes = (skill: SkillId, level: number) => (stageOf(skill) ? 5 : EXAM[skill][clampLv(level) - 1].reduce((a, tag) => a + TASKS[skill][clampLv(level) - 1].find((t) => t.tag === tag)!.min, 0))
 

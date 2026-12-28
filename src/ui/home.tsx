@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { PIECES } from '../content/index.ts'
+import { defOf } from '../content/index.ts'
 import { skillDef, topicById } from '../content/skills.ts'
 import { ensureToday, levelOf, levelTitle, liveStreak, QUEST_DEFS } from '../state/game.ts'
 import { buildSession, expressRun, EXPRESS_LIMIT, HORN_TEXT, MODES, openDepth, type Block } from '../state/session.ts'
@@ -16,7 +16,7 @@ import { hornStarts, Kick, TrumpetStart } from './trumpet.tsx'
 function describe(b: Block, on: Instrument): [title: string, sub: string] {
   const name = skillDef(b.skill).name
   if (b.type === 'topic') return [topicById(b.topic, on)!.title, `${name}, ${b.catchUp ? 'nachholen' : 'neues Thema'}`]
-  if (b.type === 'piece') return [PIECES.get(b.piece)?.title ?? b.title, b.review ? 'Repertoire, Wiederholung' : 'Repertoire, neues Stück']
+  if (b.type === 'piece') return [defOf(b.piece).title, b.review ? 'Repertoire, Wiederholung' : 'Repertoire, neues Stück']
   return b.warm ? ['Aufwärmen', name] : [name, `Übungen, Stufe ${b.level}`]
 }
 /** Der wichtigste Abschnitt steht als Überschrift über der Lektion */

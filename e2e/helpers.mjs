@@ -1,7 +1,7 @@
 /* Gemeinsames der Browsertests: Server, Browser, Spielstände, nachgebildetes Mikrofon, Bedienung. */
 import { createRequire } from 'node:module'
 import { preview } from 'vite'
-import { SKILL_IDS, skillsOf, TOP, topicsFor, topicsOf } from '../src/content/skills.ts'
+import { lastLevel, SKILL_IDS, skillsOf, TOP, topicsFor, topicsOf } from '../src/content/skills.ts'
 import { TRIAL } from '../src/content/trumpet.ts'
 import { place } from '../src/state/migrate.ts'
 import { DEFAULT_SETTINGS, initialState, runOf, withRun } from '../src/state/model.ts'
@@ -40,7 +40,7 @@ export const near = (s, id, points = 100) => ({
 export const ready = (id, level, on = 'piano') => ({
   ...(on === 'trumpet' ? horned() : base),
   topics: Object.fromEntries([TRIAL, ...topicsFor(on)].map((t) => [t.id, { done: 1, depth: 3, stars: 3 }])),
-  skills: { ...base.skills, ...Object.fromEntries((on === 'trumpet' ? skillsOf(on) : SKILL_IDS).map((x) => [x, { level: x === id ? level : on === 'trumpet' ? 0 : TOP, points: x === id ? 100 : 0, last: 0, tries: 0 }])) },
+  skills: { ...base.skills, ...Object.fromEntries((on === 'trumpet' ? skillsOf(on) : SKILL_IDS).map((x) => [x, { level: x === id ? level : Math.min(TOP, lastLevel(x, on)), points: x === id ? 100 : 0, last: 0, tries: 0 }])) },
 })
 /** Lektion im letzten Abschnitt, in der schon jede Kompetenz etwas dazugewonnen hat */
 export const ending = (s, mode) => {
@@ -79,6 +79,7 @@ function pianoMic() {
   const hiss = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate)
   const d = hiss.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.0012
+  window.micAudio = new Set([ac])
   const n = ac.createBufferSource(); n.buffer = hiss; n.loop = true; n.connect(dest); n.start()
   // Jede Anfrage bekommt eine eigene Spur, die das System auch wieder wegnehmen kann
   let track

@@ -102,9 +102,9 @@ export const SKILL_IDS = SKILLS.map((s) => s.id)
 /** Nur an der Trompete. `topics` hat so viele Stufen, wie es Inhalte gibt; ohne Stufe kommt die Kompetenz später. */
 export const HORN_SKILLS: SkillDef[] = [
   { id: 't-ton', name: 'Ton und Ansatz', text: 'Dein Ton spricht sicher an und bleibt ruhig.', grades: [2, 4, 6, 8, 10], can: ['Ein Ton spricht an', 'Einen Ton ruhig halten'], topics: [['t-haltung', 't-summen', 't-erster-ton'], ['t-halten', 't-wechsel']] },
-  { id: 't-griffe', name: 'Griffe und Noten', text: 'Du siehst eine Note und weißt ihren Griff.', grades: [2, 4, 6, 8, 10], can: ['Fünf Töne greifen', 'Note sehen, Griff wissen'], topics: [['t-ventile', 't-cde', 't-fg'], ['t-noten']] },
-  { id: 't-zunge', name: 'Zunge und Bindung', text: 'Du beginnst jeden Ton klar und verbindest Töne weich.', grades: [2, 4, 6, 8, 10], can: ['Töne klar beginnen', 'Gleiche Töne sauber trennen'], topics: [] },
-  { id: 't-repertoire', name: 'Repertoire', text: 'Du hast Stücke, die du jederzeit spielen kannst.', grades: [2, 4, 6, 8, 10], can: ['Erste ganze Melodien', 'Im Takt der Begleitung bleiben'], topics: [] },
+  { id: 't-griffe', name: 'Griffe und Noten', text: 'Du siehst eine Note und weißt ihren Griff.', grades: [2, 4, 6, 8, 10], can: ['Fünf Töne greifen', 'Note sehen, Griff wissen'], topics: [['t-ventile', 't-cde', 't-fg'], ['t-noten', 't-lauf']] },
+  { id: 't-zunge', name: 'Zunge und Bindung', text: 'Du beginnst jeden Ton klar und verbindest Töne weich.', grades: [2, 4, 6, 8, 10], can: ['Töne klar beginnen', 'Gleiche Töne sauber trennen'], topics: [['t-stoss', 't-laengen'], ['t-achtel']], needs: { 1: [['t-griffe', 1]] } },
+  { id: 't-repertoire', name: 'Repertoire', text: 'Du hast Stücke, die du jederzeit spielen kannst.', grades: [3, 5, 7, 9, 10], can: ['Erste ganze Melodien', 'Im Takt der Begleitung bleiben'], topics: [['t-melodien'], ['t-klavier']], needs: { 1: [['t-griffe', 1]], 2: [['t-zunge', 2]] } },
   { id: 't-tonleitern', name: 'Tonleitern', text: 'Du spielst Leitern durch deinen ganzen Tonraum.', grades: [2, 4, 6, 8, 10], can: [], topics: [] },
   { id: 't-ausdruck', name: 'Ausdruck', text: 'Du spielst laut und leise, ohne dass der Ton leidet.', grades: [2, 4, 6, 8, 10], can: [], topics: [] },
 ]
@@ -117,6 +117,8 @@ export const hornOnly = (id: SkillId) => !SKILL_IDS.includes(id)
 
 const byId = new Map([...SKILLS, ...HORN_SKILLS].map((s) => [s.id, s]))
 export const skillDef = (id: SkillId) => byId.get(id)!
+/** Die Kompetenz, in der ganze Stücke geübt werden */
+export const REPERTOIRE_OF: Record<Instrument, SkillId> = { piano: 'repertoire', trumpet: 't-repertoire' }
 export const isSkill = (id: unknown): id is SkillId => typeof id === 'string' && byId.has(id as SkillId)
 
 export interface Topic extends Lesson {
@@ -149,7 +151,7 @@ export const TOPICS: Topic[] = SKILLS.flatMap((s) => s.topics.flatMap((ids, k) =
 }))).sort((a, b) => a.order - b.order)
 
 const pianoMap = new Map(TOPICS.map((t) => [t.id, t]))
-/** Themen an der Trompete: eigene und die gemeinsamen in ihrer Fassung ohne Blasen */
+/** Themen an der Trompete: eigene und die gemeinsamen in ihrer Trompetenfassung */
 export const HORN_TOPICS: Topic[] = [
   ...OWN_TOPICS.map((t): Topic => {
     const skill = HORN_SKILLS.find((s) => s.topics.flat().includes(t.id))!

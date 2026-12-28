@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { chime } from '../audio/engine.ts'
-import { LIBRARY, PIECES, defOf, scoreOf } from '../content/index.ts'
-import { skillDef, type SkillId } from '../content/skills.ts'
+import { defOf, libraryOn, scoreOf } from '../content/index.ts'
+import { REPERTOIRE_OF, skillDef, type SkillId } from '../content/skills.ts'
 import { addXp, announce, checkBadges, hold, levelOf, levelTitle, liveStreak, progressQuest, type GameEvent } from '../state/game.ts'
 import { beginSession, blockSteps, closeBlock, collect, creditSession, EXPRESS_LIMIT, expressRun, MODES, noteStep, type Block, type Gained } from '../state/session.ts'
 import { canTrain, gradeOf, isOpen } from '../state/skills.ts'
-import { runOf, sessionsOf, store, useHorn, useStore, withRun, type Mode, type RunningSession } from '../state/store.ts'
+import { piecesOf, runOf, sessionsOf, store, useStore, withRun, type Mode, type RunningSession } from '../state/store.ts'
 import { Finale } from './finale.tsx'
 import { Foot, Icon, Modal, Stars, plural, useMic } from './kit.tsx'
 import { go, usePlate } from './nav.ts'
@@ -25,12 +25,13 @@ export const dropSession = () => store.set((s) => creditSession(s, false).state)
 export const blockName = (b: Block) => (b.type === 'piece' || (b.type === 'train' && b.warm) ? b.title : skillDef(b.skill).name)
 
 export function PiecePicker({ onPick, current }: { onPick: (id: string) => void; current?: string }) {
-  const grade = useStore((s) => gradeOf(s, 'repertoire'))
-  const pieces = useStore((s) => s.pieces)
+  const on = useStore((s) => s.instrument)
+  const grade = useStore((s) => gradeOf(s, REPERTOIRE_OF[on]))
+  const pieces = useStore(piecesOf)
   return (
     <div class="rows">
-      {LIBRARY.filter((l) => l.level <= Math.min(10, grade + 1)).sort((a, b) => b.level - a.level).map((l) => {
-        const p = PIECES.get(l.id)!
+      {libraryOn(on).filter((l) => l.level <= Math.min(10, grade + 1)).sort((a, b) => b.level - a.level).map((l) => {
+        const p = defOf(l.id)
         const stars = pieces[l.id]?.stars ?? 0
         return <Zeile cur={l.id === current} title={p.title} sub={`${p.composer ?? l.genre} · Schwierigkeit ${l.level}`} right={<Stars n={stars} s={16} />} w={stars as Weight} onClick={() => onPick(l.id)} />
       })}
@@ -42,25 +43,26 @@ function Piece({ b, from, onDone }: { b: Extract<Block, { type: 'piece' }>; from
   const [pick, setPick] = useState(false)
   const [best, setBest] = useState<number | null>(null)
   const [turn] = useState(() => store.get().sessions.length)
+  const on = useStore((s) => s.instrument)
   // Erst jede Hand einzeln, dann zusammen; die Station übersteht eine Pause
-  const gate: PracticeProps['gate'] = { open: false, onPass: () => {}, path: ['R', 'L', 'both'], part: handPart(b.piece, undefined, turn), from, onStation: (step) => store.set((s) => (s.running ? { ...s, running: { ...s.running, step } } : s)) }
-  const def = PIECES.get(b.piece)!
+  const gate: PracticeProps['gate'] = { open: false, onPass: () => {}, path: ['R', 'L', 'both'], part: handPart(b.piece, undefined, turn), from, onStation: (step) => store.set((s) => { const r = runOf(s); return r ? withRun(s, { ...r, step }) : s }) }
+  const def = defOf(b.piece)
   const choose = (id: string) => {
     setPick(false)
     if (id === b.piece) return
     setBest(null)
     store.set((s) => {
-      const r = s.running
+      const r = runOf(s)
       if (!r) return s
       const { also: _, ...rest } = b
-      const both = !!defOf(id).lh && isOpen(s, 'haende') && canTrain(s, 'haende')
-      return { ...s, running: { ...r, step: 0, blocks: r.blocks.map((x, i) => (i === r.index ? { ...rest, piece: id, ...(both ? { also: 'haende' as const } : {}) } : x)) } }
+      const both = on === 'piano' && !!defOf(id).lh && isOpen(s, 'haende') && canTrain(s, 'haende')
+      return withRun(s, { ...r, step: 0, blocks: r.blocks.map((x, i) => (i === r.index ? { ...rest, piece: id, ...(both ? { also: 'haende' as const } : {}) } : x)) })
     })
   }
   return (
     <div class="step fill">
       <div class="row between"><h1 class="step-title">{def.title}{def.composer && <span class="muted small"> {def.composer}</span>}</h1><button type="button" class="btn small ghost" onClick={() => setPick(true)}>Anderes Stück</button></div>
-      <Practice key={b.piece} score={scoreOf(b.piece)} onResult={(r, st, h) => { if (h === 'both') setBest((x) => Math.max(x ?? 0, st)); bookResult(def, r, st, true, h === 'both') }}
+      <Practice key={b.piece} score={scoreOf(b.piece, undefined, on)} onResult={(r, st, h) => { if (h === 'both') setBest((x) => Math.max(x ?? 0, st)); bookResult(def, r, st, true, h === 'both') }}
         gate={gate} next={{ label: 'Weiter', go: () => { noteStep(starPoints(best)); onDone() } }} />
       {pick && <Modal title="Stück wählen" onClose={() => setPick(false)}><PiecePicker current={b.piece} onPick={choose} /></Modal>}
     </div>
@@ -185,6 +187,5 @@ function Summary({ d }: { d: Done }) {
 }
 
 export function ExpressNote({ n }: { n: number }) {
-  const horn = useHorn()
-  return <div class="note warn"><Icon n="clock" s={22} /><span><b>{plural(n, 'Express-Lektion', 'Express-Lektionen')} in Folge.</b> Express hält dich im Rhythmus, aber Übungen und {horn ? 'Wiederholung' : 'Repertoire'} kommen dabei zu kurz. Plane als Nächstes eine Standard-Lektion ein.</span></div>
+  return <div class="note warn"><Icon n="clock" s={22} /><span><b>{plural(n, 'Express-Lektion', 'Express-Lektionen')} in Folge.</b> Express hält dich im Rhythmus, aber Übungen und Repertoire kommen dabei zu kurz. Plane als Nächstes eine Standard-Lektion ein.</span></div>
 }

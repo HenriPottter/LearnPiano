@@ -5,7 +5,7 @@ import { micSpeaks } from '../audio/device.ts'
 import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
 import { gripOf, pressGrip, withGrip, type Grip } from '../music/trumpet.ts'
-import { twoHands, type HandSel } from '../practice/hands.ts'
+import { hasPiano, ownNotes, twoHands, type HandSel } from '../practice/hands.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
 import { setSettings, useHorn, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
@@ -38,6 +38,9 @@ export function useSheet(score: Score, opts: { names: boolean; fingers: boolean;
   const sheet = useRef<Sheet | null>(null)
   const [ready, setReady] = useState(0)
   const s = useStore((x) => x.settings)
+  // Fingersätze gelten nur am Klavier. An der Trompete sähen eine 1 oder 3 über der Note wie Ventile aus.
+  const horn = useHorn()
+  const fingers = opts.fingers && !horn
   const [w, setW] = useState(0)
   // Nur große Änderungen der Höhe zählen: Neu setzen beginnt das Üben von vorn
   const [h, setH] = useState(0)
@@ -54,11 +57,11 @@ export function useSheet(score: Score, opts: { names: boolean; fingers: boolean;
       if (!live || !ref.current || !ref.current.clientWidth) return
       sheet.current ??= new Sheet(ref.current)
       const small = ref.current.clientWidth < 700
-      sheet.current.render(score, { names: opts.names, fingers: opts.fingers, zoom: (opts.zoom ?? s.zoom) * (small ? 0.82 : 1), sys: s.names, maxBars: opts.maxBars, flow })
+      sheet.current.render(score, { names: opts.names, fingers, zoom: (opts.zoom ?? s.zoom) * (small ? 0.82 : 1), sys: s.names, maxBars: opts.maxBars, flow })
       setReady((n) => n + 1)
     })
     return () => { live = false }
-  }, [score, opts.names, opts.fingers, opts.zoom ?? s.zoom, s.names, w, flow, flow ? h : 0])
+  }, [score, opts.names, fingers, opts.zoom ?? s.zoom, s.names, w, flow, flow ? h : 0])
   return { ref, sheet, ready }
 }
 
@@ -135,13 +138,18 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   // Hilfe verschwindet mit wachsendem Können
   const names = set.noteNames === 'on' || (set.noteNames === 'auto' && reading < 1 && !sight)
   const delay = !set.keyHints ? Infinity : horn ? 0 : HINT_MS[Math.min(3, Math.max(reading, sight ? 1 : 0))]
+  const now: PlayMode = stage ? 'tempo' : mode
   const mayAccomp = !micOn || set.headphones
-  const accompany = accomp ?? mayAccomp
+  // Trompete: Die App spielt das Klavier. Hört das Mikrofon zu, geht das nur mit Kopfhörern, sonst hielte es das Klavier für dein Spiel.
+  // Beim Anhören hört niemand zu, da klingt es immer dazu.
+  const duet = horn && hasPiano(whole)
+  const needsPhones = duet && now !== 'listen' && !mayAccomp
+  const accompany = duet ? !needsPhones && accomp !== false : accomp ?? mayAccomp
+  const [ask, setAsk] = useState(false)
 
   const { ref, sheet, ready } = useSheet(score, { names, fingers: set.fingers, flow: true })
   const player = useRef<Player | null>(null)
   const S = useRef({ marks: new Map<number, KeyMark>(), timers: [] as number[], next: [] as NoteEvent[] })
-  const now: PlayMode = stage ? 'tempo' : mode
   const live = useRef({ mode: now, pct, loop, ramp, running })
   live.current = { mode: now, pct: stage ? goal : pct, loop, ramp, running }
 
@@ -216,7 +224,8 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
       mode: m, hands: hs === 'both' ? score.hands : [hs],
       from: range2?.[0] ?? 0, to: range2?.[1] ?? score.bars.length - 1,
       bpm: Math.max(20, Math.round((score.def.tempo * q) / 100)), strict: set.strict, listening: micOn,
-      metronome: metro && m === 'tempo', accompany: accompany && hs !== 'both', countIn: m === 'tempo', solo: horn,
+      metronome: metro && m === 'tempo', countIn: m === 'tempo', solo: horn,
+      accompany: accompany && hs !== 'both',
     })
   }
   const halt = () => {
@@ -239,7 +248,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const done = (r: Result, stars: number) => {
     setRated(stars)
     // Ohne Erkennung gelten die Noten des Blatts als gespielt
-    if (r.selfRate && r.mode === 'tempo') for (const e of score.events.slice(0, 24)) hear(e.midi, e.hand)
+    if (r.selfRate && r.mode === 'tempo') for (const e of ownNotes(score).slice(0, 24)) hear(e.midi, e.hand)
     onResult?.(r, stars, two ? hands : 'both')
     if (passed || cleared || r.mode !== 'tempo' || live.current.loop) return
     if (stars >= 2 && hands === asked && live.current.pct >= least) { if (final) { setPassed(true); gate?.onPass() } else setCleared(true) } else if (stage) setFails((n) => n + 1)
@@ -320,7 +329,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   }, [key])
   useEffect(() => {
     // Haken für die automatischen Tests (e2e/run.mjs)
-    ;(window as unknown as { __score?: unknown }).__score = Object.assign(() => score.events, { def: score.def })
+    ;(window as unknown as { __score?: unknown }).__score = Object.assign(() => ownNotes(score), { def: score.def })
   }, [score])
   useEffect(() => { void loadSamples(); return () => { clearTimers(); player.current?.stop(); stopAll() } }, [score])
   useLayoutEffect(() => { if (sheet.current) sheet.current.onBar = pickBar })
@@ -364,6 +373,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
           : <ol class="path" aria-label="Stationen">{path.map((h, i) => <li class={i === at ? 'on' : ''} aria-current={i === at ? 'step' : undefined}><span>{HAND[h]}</span><Saite w={i < at || (i === at && cleared) ? 2 : i === at ? 1 : 0} /></li>)}</ol>)}
         {mode !== 'wait' && <Stepper label="Tempo" value={pct} min={40} max={120} step={5} onChange={(v) => { setPct(v); if (running) halt() }} fmt={(v) => `${v} %`} />}
         {mode === 'tempo' && <button type="button" class={`icon-btn${metro ? ' on' : ''}`} aria-pressed={metro} aria-label="Metronom" onClick={() => setMetro(!metro)}><Icon n="metro" /></button>}
+        {duet && <label class="check"><input type="checkbox" checked={accompany} aria-label="Klavier spielt mit" onChange={(e) => { if (needsPhones) { e.currentTarget.checked = false; setAsk(true) } else setAccomp(e.currentTarget.checked) }} />Klavier</label>}
         <button type="button" class="icon-btn" aria-label="Ansicht und Hilfen" onClick={() => setShow(true)}><Icon n="eye" /></button>
       </div>}
       <div class="p-sheet" ref={ref} aria-busy={!ready} />
@@ -433,6 +443,15 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
         </div>
       )}
 
+      {ask && (
+        <Modal title="Klavier nur mit Kopfhörern" onClose={() => setAsk(false)}>
+          <p>Aus dem Lautsprecher würde das Mikrofon das Klavier mithören und für dein Spiel halten. Setz Kopfhörer auf, dann begleitet dich die App. „Anhören“ geht immer mit Klavier.</p>
+          <div class="row wrap end">
+            <button type="button" class="btn" onClick={() => setAsk(false)}>Ohne Klavier</button>
+            <button type="button" class="btn primary" onClick={() => { setSettings({ headphones: true }); setAccomp(true); setAsk(false) }}>Ich trage Kopfhörer</button>
+          </div>
+        </Modal>
+      )}
       {show && (
         <Modal title="Ansicht und Hilfen" onClose={() => setShow(false)}>
           <div class="stack">
@@ -476,7 +495,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
 
   const rate = (r: Result, stars: number) => {
     const points = examScore(r, stars)
-    if (r.selfRate) for (const e of score.events.slice(0, 24)) hear(e.midi, e.hand)
+    if (r.selfRate) for (const e of ownNotes(score).slice(0, 24)) hear(e.midi, e.hand)
     setBest((b) => Math.max(b, points))
     setRes({ r, points })
     onResult?.(r, r.selfRate ? stars : r.stars)
@@ -488,7 +507,8 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     stopAll()
     sheet.current?.clearMarks()
     setRes(null)
-    const p = new Player(score, { now: () => audioCtx().currentTime, play: () => {}, click }, {
+    // Zu hören ist nur die Begleitung eines Trompetenstücks
+    const p = new Player(score, { now: () => audioCtx().currentTime, play: (midi, when, dur, vel) => playNote(midi, when, dur, vel), click }, {
       mark: (r, k) => sheet.current?.mark(r, k), keys: () => {},
       wrong: (m) => flash(m, 'bad'), right: (m, hand) => { hear(m, hand); flash(m, 'good') },
       count: (n) => { setCount(n); later(() => setCount((c) => (c === n ? 0 : c)), 700) },
@@ -504,7 +524,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     setRunning(true)
     p.start({
       mode: 'tempo', hands: h0 && h0 !== 'both' ? [h0] : score.hands, from: 0, to: score.bars.length - 1, bpm: Math.max(20, Math.round((score.def.tempo * tempo) / 100)),
-      strict: set.strict, listening: micOn, metronome: true, accompany: false, countIn: true, solo: horn,
+      strict: set.strict, listening: micOn, metronome: true, accompany: horn && (!micOn || set.headphones), countIn: true, solo: horn,
     })
   }
   const halt = () => { player.current?.stop(); stopAll(); setRunning(false); setCount(0); sheet.current?.setCursor(null); sheet.current?.clearMarks() }
@@ -514,7 +534,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     let k = 0
     return onFrame((f) => {
       if (k++ % 4 === 0) setLevel(f.level)
-      for (const o of f.onsets) { touch(); player.current?.note(o.midi, o.strength, o.time, 'mic') }
+      for (const o of f.onsets) { touch(); player.current?.note(o.midi, o.strength, o.time, 'mic', o.cents) }
     })
   }, [micOn])
   useEffect(() => {
@@ -527,7 +547,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
   }, [running])
   useEffect(() => { if (ready) sheet.current?.focus(h0 && h0 !== 'both' && twoHands(score) ? h0 : null) }, [ready])
   useEffect(() => { void loadSamples(); return () => { timers.current.forEach(clearTimeout); player.current?.stop(); stopAll() } }, [])
-  useEffect(() => { (window as unknown as { __score?: unknown }).__score = Object.assign(() => score.events, { def: score.def }) }, [score])
+  useEffect(() => { (window as unknown as { __score?: unknown }).__score = Object.assign(() => ownNotes(score), { def: score.def }) }, [score])
 
   const left = tries - used
   return (

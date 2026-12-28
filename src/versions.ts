@@ -6,6 +6,13 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.8.0', date: '2026-12-28', notes: [
+    'Trompete: Repertoire mit neun Stücken zwischen C und G, von drei selbst geschriebenen Melodien bis „When the Saints“. Deine Sterne zählen hier getrennt vom Klavier.',
+    'Das Klavier spielt mit, wenn du willst. Hört das Mikrofon zu, geht das nur mit Kopfhörern. „Anhören“ klingt immer zusammen.',
+    'Sechs neue Themen: Zungenstoß, Tonlängen, Achtel, fünf Töne auf und ab, ganze Melodien und das Zusammenspiel mit dem Klavier.',
+    '„Zunge und Bindung“ und „Repertoire“ haben jetzt je zwei Stufen mit Übungen und Test. Sobald du die ersten Melodien kennst, kommen Stücke auch in die Lektionen.',
+    'Die Rhythmus- und Gehörthemen enden an der Trompete mit einer Übung zum Blasen.',
+  ] },
   { nr: '2.7.0', date: '2026-12-28', notes: [
     'Trompete: Fünf neue Themen, von den drei Ventilen über C, D und E bis F und G. Dazu Noten lesen und der Wechsel zwischen C und G ohne Ventil.',
     '„Griffe und Noten“ hat jetzt zwei Stufen mit Übungen und Test. Der Griff-Trainer bringt unsichere Griffe öfter, auf Wunsch nach Tonnamen, nach Noten oder auf Zeit.',

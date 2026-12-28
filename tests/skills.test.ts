@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LESSONS, scoreOf, type Step } from '../src/content/index.ts'
 import { HORN_IDS, HORN_SKILLS, HORN_TOPICS, lastLevel, SKILL_IDS, SKILLS, TOP, topicById, TOPICS, topicsOf, type SkillId } from '../src/content/skills.ts'
 import { piecesFor, planTasks, TASKS, taskSteps, testMinutes, testSteps } from '../src/content/tasks.ts'
+import { blows } from '../src/content/trumpet.ts'
 import { parseChord } from '../src/music/chords.ts'
 import { barTicks, parseScore, stepsOf } from '../src/music/score.ts'
 import { rhythmDef } from '../src/ui/drills/rhythm.tsx'
@@ -148,7 +149,7 @@ describe('Trompete', () => {
   /** Auf der Trompete gibt es keine Tasten, Akkorde und zweite Hand */
   const forTrumpet = (s: Step, where: string) => {
     checkStep(s, where)
-    expect(['text', 'quiz', 'check', 'breath', 'tone', 'hold', 'pause', 'drill', 'grips', 'play'], `${where} ${s.title}: ${s.t}`).toContain(s.t)
+    expect(['text', 'quiz', 'check', 'breath', 'tone', 'hold', 'pause', 'drill', 'grips', 'play', 'pick'], `${where} ${s.title}: ${s.t}`).toContain(s.t)
     if (s.t === 'drill') expect(['rhythm', 'ear'], `${where} ${s.title}`).toContain(s.kind)
     if (s.t === 'text') expect(s.kb, `${where} ${s.title}`).toBeUndefined()
     expect(words(s), `${where} ${s.title}`).not.toMatch(/Taste|Klaviatur|beide Hände|linke Hand spielt|Pedal|Daumen/i)
@@ -157,16 +158,19 @@ describe('Trompete', () => {
   it('hat acht Kompetenzen, zwei davon gemeinsam mit dem Klavier', () => {
     expect(HORN_IDS).toHaveLength(8)
     expect(HORN_IDS.filter((id) => SKILL_IDS.includes(id))).toEqual(['rhythmus', 'gehoer'])
-    expect(HORN_IDS.map((id) => lastLevel(id, 'trumpet'))).toEqual([2, 2, 0, 2, 2, 0, 0, 0])
+    expect(HORN_IDS.map((id) => lastLevel(id, 'trumpet'))).toEqual([2, 2, 2, 2, 2, 2, 0, 0])
     for (const d of HORN_SKILLS) expect(d.topics.length, d.id).toBeLessThanOrEqual(d.can.length)
   })
   it('jeder Schritt der Themen geht ohne Klavier', () => {
-    expect(HORN_TOPICS).toHaveLength(15)
+    expect(HORN_TOPICS).toHaveLength(21)
     for (const t of HORN_TOPICS) {
       for (const s of t.steps) forTrumpet(s, t.id)
-      expect(`${t.title} ${t.goal}`, t.id).not.toMatch(/Taste|Klavier/i)
-      // Gemeinsame Themen gehen ohne Blasen, also versprechen sie auch kein Spielen
-      if (SKILL_IDS.includes(t.skill)) expect(t.goal, t.id).not.toMatch(/spielst/i)
+      expect(`${t.title} ${t.goal}`, t.id).not.toMatch(t.id === 't-klavier' ? /Taste/i : /Taste|Klavier/i)
+      // Gemeinsame Themen: Der Kern lässt die Lippen ausruhen, geblasen wird nur im letzten Schritt des Standard-Umfangs
+      if (SKILL_IDS.includes(t.skill)) {
+        expect(t.steps.map((s, i) => (blows(s) ? [i, s.depth] : null)).filter(Boolean), t.id).toEqual([[t.steps.length - 1, 2]])
+        expect(t.goal, t.id).not.toMatch(/spielst/i)
+      }
       // Jeder Umfang gibt etwas her, sonst zeigt die Themenseite eine leere Wahl
       expect(t.steps.some((s) => (s.depth ?? 1) === 1), t.id).toBe(true)
       expect(t.steps.some((s) => s.depth === 2), t.id).toBe(true)
@@ -184,6 +188,6 @@ describe('Trompete', () => {
     }
   })
   it('jedes eigene Thema kommt in den Übungen vor', () => {
-    for (const t of HORN_TOPICS) if (t.id.startsWith('t-')) expect(TASKS[t.skill].flat().some((x) => x.from === t.id), t.id).toBe(true)
+    for (const t of HORN_TOPICS) if (t.id.startsWith('t-') && t.skill !== 't-repertoire') expect(TASKS[t.skill].flat().some((x) => x.from === t.id), t.id).toBe(true)
   })
 })

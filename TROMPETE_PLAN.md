@@ -6,9 +6,9 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 
 ## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1 bis M4. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0 und 2.7.0 (M4) seit dem 28.12.2026.
-- **Als Nächstes:** M5, Rhythmus, Melodien und Lieder.
-- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Zu den Neuerungen aus 2.7.0 steht die Rückmeldung noch aus.
+- **Fertig:** M1 bis M5. M5 trägt Version 2.8.0 und liegt auf dem Arbeitsbranch. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0 und 2.7.0 (M4) seit dem 28.12.2026.
+- **Als Nächstes:** Go für die Veröffentlichung von 2.8.0, dann M6, Zusammenführen.
+- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Zu 2.8.0 steht die Rückmeldung noch aus.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
 ## 1. Entscheidungen und Annahmen
@@ -58,7 +58,7 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 | Bereich | Entscheidung | Umsetzung |
 |---|---|---|
 | Notentext, Notenbild, Notenzeile | gemeinsam | Violinschlüssel allein geht schon (`src/ui/sheet.ts`) |
-| Lieder | gemeinsam | gleicher Text, beim Einlesen einen Ganzton tiefer (`parseScore` in `src/music/score.ts`) |
+| Lieder | gemeinsam | gleicher Text, beim Einlesen einen Ganzton tiefer (`parseScore` in `src/music/score.ts`); die Auswahl für die Trompete steht in `src/content/pieces-trumpet.ts` |
 | Ablauf beim Üben, Sterne, Sperre | gemeinsam | `Player` hat dafür die Einstellung `solo`: ein Ton zur Zeit, schiefe Töne verziehen, Obertöne nicht |
 | Mikrofonzugriff, iOS-Umwege | gemeinsam | `mic.ts` wählt nur die passende Erkennung |
 | Tonerkennung | getrennt | `src/audio/mono.ts`; die Klaviererkennung in `detector.ts` ist unverändert |
@@ -80,13 +80,11 @@ Sechs Wörter der Navigation und die Adresse bleiben. Wechsel nur über `go()`. 
 | Ansicht | Änderung | Stand |
 |---|---|---|
 | Heute | Umschalter, Plan des gewählten Instruments, Hinweiszeile ab dem 4. Tag | Umschalter, Probelektion und Plan fertig, Hinweis M6 |
-| Kompetenzen | Trompete: 8 Kreise, blass mit „kommt später“, solange Inhalte fehlen: nach M4 vier, nach M5 zwei | fertig |
-| Repertoire | Trompete: nur spielbare Stücke, mit oder ohne Begleitung | M5 |
+| Kompetenzen | Trompete: 8 Kreise, Tonleitern und Ausdruck blass mit „kommt später“ | fertig |
+| Repertoire | Trompete: nur spielbare Stücke, mit oder ohne Begleitung | fertig, neun Stücke |
 | Training | Trompete: Griff-Trainer, lange Töne, Stimmanzeige, Grifftabelle, Metronom | fertig |
 | Fortschritt | gemeinsame Zahlen, Minuten aufgeteilt | gemeinsame Zahlen fertig, Aufteilung M6 |
 | Einstellungen | Stimmung und Empfindlichkeit je Instrument | fertig |
-
-Bis M5 zeigt Repertoire an der Trompete eine Seite, die sagt, dass es dort noch nichts gibt.
 
 **Neue Bausteine**
 - Fertig: Frage zum Notenlesen beim ersten Wechsel, Ventilanzeige (ansehen und antippen), Griff-Trainer nach Ventilen, Namen und Noten, auch mit Bedenkzeit und zugleich Lippenpause (`src/ui/drills/grips.tsx`, Auswahl der Fragen in `src/practice/grips.ts`), Stimmanzeige in Cent (`src/ui/drills/tone.tsx`), Grifftabelle (`src/ui/grifftabelle.tsx`), Pausenschritt.
@@ -107,13 +105,14 @@ trumpet: {
   reads: boolean | null    // Antwort zum Notenlesen
   trial                    // Schritt der angefangenen Probelektion
   running, focus           // angefangene Lektion und Schwerpunkt
+  pieces                   // Stückstände, getrennt vom Klavier
   noteStats                // wie sicher jeder Griff sitzt, je notiertem Ton
   activity                 // Sekunden je Tag, nur Trompete
   a4, gate                 // Stimmung, Empfindlichkeit
 }
 ```
 
-`pieces` kommt mit M5 dazu. Stände aus 2.4.0 bis 2.7.0 müssen dabei ladbar bleiben.
+`pieces` kam mit 2.8.0 dazu. Stände aus 2.4.0 bis 2.7.0 bekommen beim Laden eine leere Liste.
 
 `activity` bleibt die gemeinsame Zeit, die Klavierzeit ist die Differenz.
 
@@ -158,8 +157,8 @@ F#3 123, G3 13, G#3 23, A3 12, A#3 1, B3 2, C4 0, C#4 123, D4 13, D#4 23, E4 12,
 | 14 | Melodien mit drei bis fünf Tönen | Repertoire 1 | erste ganze Melodien | Spielen mit Sperre | – |
 | 15 | Mit dem Klavier zusammen | Repertoire 2 | im Takt der Begleitung bleiben | Spielen mit Begleitung | – |
 
-- **6 gemeinsame Themen:** `u1-3`, `u1-4`, `u3-1`, `u3-2` (Rhythmus), `gehoer-1`, `u3-4` (Gehör, an der Trompete nur hören).
-- **Lieder:** Hänschen klein, Winter ade, Jingle Bells, When the Saints, Ode an die Freude (Takte 1 bis 8), alle zwischen c' und g'. Für Thema 14 kommen selbst geschriebene Melodien mit drei Tönen dazu.
+- **6 gemeinsame Themen:** `u1-3`, `u1-4`, `u3-1`, `u3-2` (Rhythmus), `gehoer-1`, `u3-4` (Gehör). Ihr Kern kommt ohne Blasen aus, seit M5 endet der Standard-Umfang mit einer Übung zum Blasen.
+- **Lieder:** Hänschen klein, Winter ade, Jingle Bells, When the Saints, Ode an die Freude (Takte 1 bis 8), alle zwischen c' und g'. Für Thema 14 gibt es drei selbst geschriebene Melodien mit drei Tönen: Drei Stufen, Schnee im Hof, Abends am Fluss.
 - **Notenlesen überspringen:** Lesehilfen entfallen, Griffe bleiben.
 - **Lippen:** Nach wenigen Minuten Blasen folgt immer etwas ohne Blasen.
 - **Schon vorhanden:** Die Probelektion `t-probe` schneidet die Themen 1, 3, 5 und 6 kurz an. Keines der 15 Themen gilt dadurch als erledigt.
@@ -207,10 +206,10 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Station 2 geht auch ohne Mikrofon; kein Text behauptet, den Griff gehört zu haben.
 - **Version:** 2.7.0
 
-### M5: Rhythmus, Melodien und Lieder, Station 3 (als Nächstes)
+### M5: Rhythmus, Melodien und Lieder, Station 3 (fertig)
 - **Achtung:** Thema 13 gehört zu „Griffe und Noten“, Stufe 2, und braucht wie Thema 9 die Kennzeichnung `late`.
 - **Inhalt:** Themen 10 bis 15, Spielschritte für die 6 gemeinsamen Themen (seit M3 dabei, aber ohne Blasen), Trompetenrepertoire, Klavierbegleitung mit Kopfhörer-Hinweis.
-- **Dateien:** `content/trumpet.ts`, `content/skills.ts`, `content/index.ts`, `ui/drills/ear.tsx`, `ui/drills/rhythm.tsx`, `ui/practice.tsx`, `ui/pages.tsx`, `practice/player.ts`
+- **Dateien:** neu `content/pieces-trumpet.ts`; `content/trumpet.ts`, `content/skills.ts`, `content/tasks.ts`, `content/index.ts`, `practice/hands.ts`, `practice/player.ts`, `state/model.ts`, `state/session.ts`, `state/game.ts`, `ui/practice.tsx`, `ui/pages.tsx`, `ui/session.tsx`, `ui/steps.tsx`, `ui/skills.tsx`, `app.tsx`
 - **Tests:** Kein Stück verlässt den gelernten Tonraum; gemeinsame Themen zählen an beiden Instrumenten; mit Mikrofon und ohne Kopfhörer bleibt die Begleitung still.
 - **Abnahme:** Station 1 bis 3 lassen sich mit allen Tests abschließen.
 - **Version:** 2.8.0
@@ -222,7 +221,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
 - **Version:** 3.0.0
 
-**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
+**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0. M5 (Version 2.8.0) wartet auf das Go. Jede weitere nur mit eigenem, ausdrücklichem Go.
 
 ## 7. Risiken und was nicht gebaut wird
 
@@ -256,7 +255,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | M2 | fertig und veröffentlicht, 27.12.2026, Version 2.4.0 | siehe unten | siehe unten |
 | M3 | fertig, 27.12.2026, veröffentlicht 28.12.2026, Version 2.5.0 | siehe unten | siehe unten |
 | M4 | fertig und veröffentlicht, 28.12.2026, Version 2.7.0 | siehe unten | siehe unten |
-| M5 | offen | | |
+| M5 | fertig, 28.12.2026, Version 2.8.0, noch nicht veröffentlicht | siehe unten | siehe unten |
 | M6 | offen | | |
 
 ### M1: Klavierteil absichern
@@ -370,3 +369,29 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Die Tonnamen unter den Noten verschwinden, sobald „Griffe und Noten“ Stufe 2 geschafft ist oder jemand angegeben hat, Noten zu lesen.
 - Griffe haben eine eigene Statistik (`trumpet.noteStats`). Die Notenstatistik des Klaviers bleibt davon unberührt.
 - Rhythmus und Gehör kommen an der Trompete nur in den Lektionen und Themen vor, nicht auf der Trainingsseite. So stand es im Plan.
+
+### M5: Rhythmus, Melodien und Lieder, Station 3
+
+**Stand**
+- Themen 10 bis 15 mit 47 Schritten. „Zunge und Bindung“ und „Repertoire“ haben je zwei Stufen mit Übungen oder Stücken und Test, „Griffe und Noten“ bekommt in Stufe 2 „Fünf Töne auf und ab“ dazu. Blass sind nur noch Tonleitern und Ausdruck.
+- Repertoire mit neun Stücken zwischen C und G: sechs Lieder mit denselben Noten wie am Klavier und drei selbst geschriebene. Sterne, Wiederholung und Schwierigkeit zählen getrennt vom Klavier.
+- Die App spielt die Klavierbegleitung. Mit „Klavier“ über den Noten schaltet man sie an und aus. Hört das Mikrofon zu, geht das nur mit Kopfhörern, der Schalter erklärt es. „Anhören“ klingt immer zusammen, wenn das Klavier an ist.
+- Der Planer legt Stücke in die Lektionen, sobald es die ersten Melodien gab: höchstens 4 Minuten, nur mit ausgeruhten Lippen.
+- Klavier geprüft: Die Vergleichsdateien aus M1 sind unverändert grün. Von 168 Bildern unterscheiden sich 8 vom Stand 2.7.0, alle in den Einstellungen wegen der Versionsnummer.
+- Tests: 325 Rechentests und 82 Browsertests, davon 16 und 3 neue für die Trompete. Alle bestehen, auch die 19 mit nachgebildetem Mikrofon.
+- Echte Trompete, echtes iPad und AirPods sind mit dieser Version ungetestet. Dass das Klavier die Erkennung mit Kopfhörern nicht stört, ist nur angenommen: Am nachgebildeten Mikrofon kommt es gar nicht an.
+- Gegenprobe mit 8 eingebauten Fehlern: Sieben fallen auf, einer davon erst mit einem zusätzlichen Test. Der achte bleibt ohne Wirkung: Die Regel, dass ein Stück ausgeruhte Lippen braucht, ist doppelt abgesichert.
+
+**Probleme**
+- Über den Trompetennoten standen zuerst die Fingersätze des Klaviers. Eine 1 oder 3 sah dort aus wie ein Ventil. An der Trompete erscheinen sie jetzt nie.
+- Zuerst fielen Stücke aus der Lektion, solange „Repertoire“ Stufe 2 noch gesperrt war. Kamen sie dann in jede Express-Lektion, blieb für „Zunge und Bindung“ keine Zeit, und die Stufe ging nie auf. In Express wechseln sich beide jetzt ab, bis sie offen ist.
+- Bei 800×480 war der Griff-Trainer mit der Note C seit 2.7.0 um 2 Pixel zu hoch. Behoben.
+- In der Simulation mit 80 Punkten je Übung und bestandenen Tests sind alle 21 Themen nach 33 Express-, 19 Standard- oder 11 In-Depth-Lektionen durch, alle Stufen nach 37, 24 oder 14. Danach wiederholt sich der Stoff.
+
+**Entscheidungen**
+- Kein Entwurf vorab: Alle Ansichten bestehen aus schon abgenommenen Bausteinen. Die Abzeichen für Zunge und Repertoire sind seit M3 abgenommen.
+- „Zunge und Bindung“ und „Repertoire“ öffnen sich mit „Griffe und Noten“ Stufe 1, das Zusammenspiel mit dem Klavier mit „Zunge und Bindung“ Stufe 2.
+- In den gemeinsamen Themen steht das Blasen am Ende des Standard-Umfangs. Dient ein Thema in der Lektion als Lippenpause, kommt nur der Kern dran, der Rest folgt in einer späteren Lektion.
+- Im Test begleitet das Klavier nach derselben Regel: ohne Mikrofon oder mit Kopfhörern.
+- Ob die Zunge richtig stößt, hört die App nicht. Das hakt man selbst ab.
+- „Fortschritt“ und die Erfolge zählen Stücke bis M6 nur am Klavier.

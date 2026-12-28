@@ -1,5 +1,5 @@
 import { ALL_IDS, HORN_IDS, isSkill, SKILL_IDS, topicById, type SkillId } from '../content/skills.ts'
-import { LIBRARY } from '../content/index.ts'
+import { libraryOn } from '../content/index.ts'
 import { TRIAL } from '../content/trumpet.ts'
 import type { NameSystem } from '../music/pitch.ts'
 import type { Block } from './session.ts'
@@ -118,6 +118,8 @@ export interface TrumpetState {
   running: RunningSession | null
   /** Schwerpunkt an der Trompete */
   focus: SkillId | null
+  /** Stände der Trompetenstücke */
+  pieces: Record<string, PieceRecord>
   /** Wie sicher die Griffe sitzen, je notiertem Ton. Die Notenstatistik des Klaviers bleibt davon unberührt. */
   noteStats: NoteStats
   /** Übungssekunden je Tag, die in `activity` schon enthalten sind */
@@ -154,11 +156,13 @@ export interface AppState {
   running: RunningSession | null
 }
 
-/** Angefangene Lektion und Schwerpunkt gelten je Instrument. Diese vier Wege treffen immer das gewählte. */
+/** Angefangene Lektion, Schwerpunkt und Stücke gelten je Instrument. Diese sechs Wege treffen immer das gewählte. */
 export const runOf = (s: AppState) => (s.instrument === 'trumpet' ? s.trumpet.running : s.running)
 export const withRun = (s: AppState, running: RunningSession | null): AppState => (s.instrument === 'trumpet' ? { ...s, trumpet: { ...s.trumpet, running } } : { ...s, running })
 export const focusOf = (s: AppState) => (s.instrument === 'trumpet' ? s.trumpet.focus : s.focus)
 export const withFocus = (s: AppState, focus: SkillId | null): AppState => (s.instrument === 'trumpet' ? { ...s, trumpet: { ...s.trumpet, focus } } : { ...s, focus })
+export const piecesOf = (s: AppState) => (s.instrument === 'trumpet' ? s.trumpet.pieces : s.pieces)
+export const withPieces = (s: AppState, pieces: Record<string, PieceRecord>): AppState => (s.instrument === 'trumpet' ? { ...s, trumpet: { ...s.trumpet, pieces } } : { ...s, pieces })
 /** Fertige Lektionen am gewählten Instrument */
 export const sessionsOf = (s: AppState) => s.sessions.filter((x) => (x.on ?? 'piano') === s.instrument)
 
@@ -168,7 +172,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Trompeten sind viel lauter als ein Klavier, deshalb darf die Schwelle höher liegen */
-const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, trial: null, running: null, focus: null, noteStats: {}, activity: {}, a4: 440, gate: -50 })
+const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, trial: null, running: null, focus: null, pieces: {}, noteStats: {}, activity: {}, a4: 440, gate: -50 })
 
 export const emptySkills = () => Object.fromEntries(ALL_IDS.map((id) => [id, { level: 0, points: 0, last: 0, tries: 0 }])) as Record<SkillId, SkillRecord>
 
@@ -189,9 +193,9 @@ const number = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v 
 
 export const readTopic = (v: unknown): TopicRecord | undefined =>
   isObj(v) ? { done: num(v.done, 0, Infinity, 0), depth: num(v.depth, 1, 3, 1) as 1 | 2 | 3, stars: num(v.stars, 0, 3, 0), ...(v.repeat === true ? { repeat: true } : {}), ...(v.known === true ? { known: true } : {}) } : undefined
-const readPiece = (v: unknown, id: string): PieceRecord | undefined =>
-  isObj(v) && LIBRARY.some((l) => l.id === id)
-    ? { stars: num(v.stars, 0, 3, 0), accuracy: num(v.accuracy, 0, 100, 0), tempo: num(v.tempo, 0, 200, 0), plays: num(v.plays, 0, Infinity, 1), last: num(v.last, 0, Infinity, 0), due: typeof v.due === 'string' ? v.due : '', interval: num(v.interval, 1, 60, 1) } : undefined
+const readPieces = (raw: unknown, on: Instrument) => pickMap(raw, (v, id): PieceRecord | undefined =>
+  isObj(v) && libraryOn(on).some((l) => l.id === id)
+    ? { stars: num(v.stars, 0, 3, 0), accuracy: num(v.accuracy, 0, 100, 0), tempo: num(v.tempo, 0, 200, 0), plays: num(v.plays, 0, Infinity, 1), last: num(v.last, 0, Infinity, 0), due: typeof v.due === 'string' ? v.due : '', interval: num(v.interval, 1, 60, 1) } : undefined)
 
 const readStats = (raw: unknown): NoteStats => pickMap(raw, (v) => (isObj(v) ? { ok: num(v.ok, 0, Infinity, 0), bad: num(v.bad, 0, Infinity, 0), streak: num(v.streak, 0, Infinity, 0) } : undefined))
 
@@ -204,7 +208,7 @@ export function readShared(r: Record<string, unknown>) {
   const q = isObj(r.quests) && typeof r.quests.day === 'string' && Array.isArray(r.quests.list) ? (r.quests as unknown as AppState['quests']) : base.quests
   return {
     onboarded: r.onboarded === true, settings,
-    pieces: pickMap(r.pieces, readPiece),
+    pieces: readPieces(r.pieces, 'piano'),
     noteStats: readStats(r.noteStats),
     sessions: (Array.isArray(r.sessions) ? r.sessions : []).filter((x): x is SessionRecord => isObj(x) && ['express', 'standard', 'deep'].includes(x.mode as string) && typeof x.seconds === 'number'),
     xp: num(r.xp, 0, Infinity, 0), badges: pickMap(r.badges, number), highscores: pickMap(r.highscores, number), activity: pickMap(r.activity, number), counters: pickMap(r.counters, number),
@@ -213,9 +217,9 @@ export function readShared(r: Record<string, unknown>) {
   }
 }
 
-function readRunning(v: unknown): RunningSession | null {
+function readRunning(v: unknown, on: Instrument): RunningSession | null {
   if (!isObj(v) || !Array.isArray(v.blocks) || !['express', 'standard', 'deep'].includes(v.mode as string)) return null
-  const known = (b: unknown) => isObj(b) && isSkill(b.skill) && (b.type === 'topic' ? !!topicById(b.topic as string) : b.type === 'piece' ? LIBRARY.some((l) => l.id === b.piece) : b.type === 'train' && Array.isArray(b.tasks))
+  const known = (b: unknown) => isObj(b) && isSkill(b.skill) && (b.type === 'topic' ? !!topicById(b.topic as string) : b.type === 'piece' ? libraryOn(on).some((l) => l.id === b.piece) : b.type === 'train' && Array.isArray(b.tasks))
   const index = num(v.index, 0, 99, 0)
   if (!v.blocks.length || index >= v.blocks.length || !v.blocks.every(known)) return null
   const p = isObj(v.part) ? v.part : {}
@@ -235,8 +239,8 @@ function readTrumpet(v: unknown): TrumpetState {
     begun: typeof v.begun === 'string' ? v.begun : '', reads: typeof v.reads === 'boolean' ? v.reads : null,
     // Version 2.4.0 kannte nur die Probelektion und legte ihren Schritt unter `running` ab
     trial: [v.trial, v.running].filter((x) => isObj(x) && !Array.isArray(x.blocks)).map((x) => ({ step: num((x as { step?: unknown }).step, 0, 99, 0) }))[0] ?? null,
-    running: readRunning(v.running), focus: isSkill(v.focus) && HORN_IDS.includes(v.focus) ? v.focus : null,
-    noteStats: readStats(v.noteStats), activity: pickMap(v.activity, number), a4: num(v.a4, 415, 466, base.a4), gate: num(v.gate, -72, -38, base.gate),
+    running: readRunning(v.running, 'trumpet'), focus: isSkill(v.focus) && HORN_IDS.includes(v.focus) ? v.focus : null,
+    pieces: readPieces(v.pieces, 'trumpet'), noteStats: readStats(v.noteStats), activity: pickMap(v.activity, number), a4: num(v.a4, 415, 466, base.a4), gate: num(v.gate, -72, -38, base.gate),
   }
 }
 
@@ -251,7 +255,7 @@ export function normalize(raw: unknown): AppState {
   return {
     ...readShared(raw), version: 3, instrument: raw.instrument === 'trumpet' ? 'trumpet' : 'piano', trumpet: readTrumpet(raw.trumpet),
     topics: pickMap(raw.topics, (v, id) => (topicById(id) || id === TRIAL.id ? readTopic(v) : undefined)), skills,
-    focus: isSkill(raw.focus) && SKILL_IDS.includes(raw.focus) ? raw.focus : null, converted: raw.converted === true, running: readRunning(raw.running),
+    focus: isSkill(raw.focus) && SKILL_IDS.includes(raw.focus) ? raw.focus : null, converted: raw.converted === true, running: readRunning(raw.running, 'piano'),
   }
 }
 

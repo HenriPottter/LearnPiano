@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { chime } from '../audio/engine.ts'
-import { hornOnly, lastLevel, skillDef, skillsOf, TOP, topicById, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
+import { hornOnly, lastLevel, REPERTOIRE_OF, skillDef, skillsOf, TOP, topicById, topicsOf, type SkillId, type Topic } from '../content/skills.ts'
 import { paceOf, testMinutes, testSteps } from '../content/tasks.ts'
 import type { Step } from '../content/types.ts'
 import { hold, recordTest, type GameEvent } from '../state/game.ts'
@@ -141,7 +141,7 @@ export function SkillPage({ id }: { id: SkillId }) {
   const weak = weakNames(s, id)
   const canDo = canTrain(s, id)
   const first = !!next && !full && (!canDo || points >= CAP_OPEN || isEnd(s, id))
-  const train = () => (id === 'repertoire' ? go({ name: 'piece', id: pickPiece(s).id }) : go({ name: 'train', id }))
+  const train = () => (id === REPERTOIRE_OF[on] ? go({ name: 'piece', id: pickPiece(s).id }) : go({ name: 'train', id }))
   return (
     <div class="page skill">
       <Hero id={id} level={level} p={points / 100} locked={pale || (!!lock && !level)} top={<button type="button" class="btn ghost small hero-back" onClick={() => back({ name: 'skills' })}><Icon n="back" s={20} />Kompetenzen</button>}>
@@ -337,7 +337,7 @@ function TestResult({ id, level, res, rows }: { id: SkillId; level: number; res:
       <News list={res.news} />
       <Foot>
         <button type="button" class={`btn${res.ok ? ' primary' : ''}`} onClick={() => back({ name: 'skill', id })}>Fertig</button>
-        {!res.ok && <button type="button" class="btn primary" onClick={() => (id === 'repertoire' ? go({ name: 'library' }, true) : go({ name: 'train', id }, true))}>Jetzt üben</button>}
+        {!res.ok && <button type="button" class="btn primary" onClick={() => (id === REPERTOIRE_OF[store.get().instrument] ? go({ name: 'library' }, true) : go({ name: 'train', id }, true))}>Jetzt üben</button>}
       </Foot>
     </div>
   )

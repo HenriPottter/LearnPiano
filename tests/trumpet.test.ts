@@ -2,13 +2,15 @@ import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HornDetector } from '../src/audio/mono.ts'
 import type { Onset } from '../src/audio/detector.ts'
-import { PIECES, scoreOf } from '../src/content/index.ts'
-import { TRIAL, trialSteps } from '../src/content/trumpet.ts'
+import { defOf, libraryOn, PIECES, piecesOn, scoreOf } from '../src/content/index.ts'
+import { piecesFor } from '../src/content/tasks.ts'
+import { FIVE, TRIAL, trialSteps } from '../src/content/trumpet.ts'
 import { parsePitch } from '../src/music/pitch.ts'
 import { gripOf, HIGHEST, LOWEST, OFFSET, pressGrip, sounding, toggle, withGrip, written } from '../src/music/trumpet.ts'
+import { hasPiano, ownNotes, twoHands } from '../src/practice/hands.ts'
 import { Player, type Result, type StartOptions } from '../src/practice/player.ts'
 import { readState } from '../src/state/migrate.ts'
-import { initialState, type AppState } from '../src/state/model.ts'
+import { initialState, piecesOf, withPieces, type AppState } from '../src/state/model.ts'
 
 describe('Griffe', () => {
   // Aus dem Plan abgeschrieben, nicht aus der App gelesen: notierter Ton und gedrückte Ventile, 0 = keins
@@ -75,7 +77,7 @@ describe('Spielstand mit Trompete', () => {
   it('alte Stände bekommen nur leere Trompetenfelder dazu', () => {
     for (const name of ['stand-v1', 'stand-v2']) {
       const s = readState(file(name))
-      expect(s, name).toMatchObject({ version: 3, instrument: 'piano', trumpet: { begun: '', reads: null, trial: null, running: null, focus: null, activity: {}, a4: 440, gate: -50 } })
+      expect(s, name).toMatchObject({ version: 3, instrument: 'piano', trumpet: { begun: '', reads: null, trial: null, running: null, focus: null, pieces: {}, activity: {}, a4: 440, gate: -50 } })
       expect(readState(JSON.parse(JSON.stringify(s))), name).toEqual(s)
     }
     const v2 = file('stand-v2')
@@ -144,6 +146,85 @@ describe('Spielstand mit Trompete', () => {
       expect(tuningOf(store.get())).toEqual({ a4: 442, gate: -45 })
       expect(store.get().settings).toMatchObject({ a4: 440 })
     })
+  })
+})
+
+describe('Repertoire der Trompete', () => {
+  const ids = [...piecesOn('trumpet').keys()]
+  it('hat jedes Stück einmal, getrennt vom Klavier', () => {
+    expect(libraryOn('trumpet').map((l) => l.id).sort()).toEqual([...ids].sort())
+    expect(ids.length).toBeGreaterThanOrEqual(8)
+    for (const id of ids) expect(PIECES.has(id), id).toBe(false)
+    expect(libraryOn('piano').map((l) => l.id).sort()).toEqual([...PIECES.keys()].sort())
+  })
+  it('bleibt zwischen C und G, klingt einen Ganzton tiefer, und das Klavier geht mit', () => {
+    for (const id of ids) {
+      const s = scoreOf(id, undefined, 'trumpet'), plain = scoreOf(id)
+      expect(s.hands, id).toEqual(['R'])
+      expect(twoHands(s), id).toBe(false)
+      expect(hasPiano(s), id).toBe(true)
+      for (const e of ownNotes(s)) expect(FIVE, id).toContain(e.pitch.midi)
+      expect(s.events.map((e) => [e.hand, e.start, e.midi]), id).toEqual(plain.events.map((e) => [e.hand, e.start, e.midi - 2]))
+    }
+  })
+  it('die Lieder haben dieselben Noten wie am Klavier', () => {
+    const top = (id: string, n?: number) => scoreOf(id).events.filter((e) => e.hand === 'R' && (n === undefined || e.bar < n)).map((e) => [e.start, e.dur, e.midi])
+    for (const [horn, piano, bars] of [['t-haenschen', 'haenschen-2'], ['t-winter-ade', 'winter-ade'], ['t-jingle', 'jingle'], ['t-saints', 'saints'], ['t-ode', 'ode', 8], ['t-ode-leicht', 'ode-rh']] as [string, string, number?][]) expect(top(horn), horn).toEqual(top(piano, bars))
+    expect(scoreOf('t-ode').bars).toHaveLength(8)
+  })
+  it('jede Stufe hat Stücke zur Wahl, und jedes Stück gehört zu einer Stufe', () => {
+    expect([...piecesFor(1, 'trumpet'), ...piecesFor(2, 'trumpet')].sort()).toEqual([...ids].sort())
+    for (const lv of [1, 2]) expect(piecesFor(lv, 'trumpet').length, `${lv}`).toBeGreaterThanOrEqual(3)
+  })
+  it('hält die Stücke beider Instrumente auseinander, auch nach dem Laden', () => {
+    const base = { ...initialState(), instrument: 'trumpet' as const }
+    const rec = { stars: 2, accuracy: 80, tempo: 90, plays: 1, last: 5, due: '2026-01-02', interval: 1 }
+    const block = (piece: string) => ({ id: '0-p', type: 'piece' as const, skill: 't-repertoire' as const, piece, review: false, minutes: 4, title: 'Repertoire' })
+    const run = (piece: string) => ({ mode: 'express' as const, startedAt: 1, seconds: 0, xpStart: 0, index: 0, step: 0, blocks: [block(piece)], mark: 0, part: { sum: 0, n: 0, done: 0, skipped: 0 }, gain: {}, heard: {} })
+    const s = readState(JSON.parse(JSON.stringify({ ...base, pieces: { ode: rec, 't-ode': rec }, trumpet: { ...base.trumpet, pieces: { ode: rec, 't-ode': rec }, running: run('t-ode') } })))
+    expect(s.pieces).toEqual({ ode: rec })
+    expect(s.trumpet.pieces).toEqual({ 't-ode': rec })
+    expect(s.trumpet.running?.blocks).toEqual([block('t-ode')])
+    // Ein Klavierstück hat in der Trompetenlektion nichts verloren
+    expect(readState(JSON.parse(JSON.stringify({ ...base, trumpet: { ...base.trumpet, running: run('ode') } }))).trumpet.running).toBeNull()
+  })
+  it('trägt ein Ergebnis nur beim gewählten Instrument ein', () => {
+    const rec = { stars: 3, accuracy: 95, tempo: 100, plays: 1, last: 5, due: '2026-01-02', interval: 1 }
+    const piano = initialState(), horn = { ...piano, instrument: 'trumpet' as const }
+    const a = withPieces(horn, { 't-ode': rec }), b = withPieces(piano, { ode: rec })
+    expect([a.pieces, a.trumpet.pieces, piecesOf(a)]).toEqual([{}, { 't-ode': rec }, { 't-ode': rec }])
+    expect([b.pieces, b.trumpet.pieces, piecesOf(b)]).toEqual([{ ode: rec }, {}, { ode: rec }])
+  })
+  it('ein Stand aus 2.7.0 bekommt nur eine leere Stückliste dazu', () => {
+    const s = initialState()
+    const { pieces: _, ...trumpet } = { ...s.trumpet, begun: '2026-12-28', reads: false }
+    expect(readState(JSON.parse(JSON.stringify({ ...s, trumpet }))).trumpet).toEqual({ ...trumpet, pieces: {} })
+  })
+})
+
+describe('Klavierbegleitung', () => {
+  const heard = (id: string, on: 'piano' | 'trumpet', o: Partial<StartOptions>) => {
+    const score = scoreOf(id, undefined, on)
+    let t = 10
+    const out: [number, string][] = []
+    const p = new Player(score, { now: () => t, play: (m, _w, _d, _v, h) => out.push([m, h]), click: () => {} }, { mark: () => {}, keys: () => {}, wrong: () => {}, right: () => {}, count: () => {}, end: () => {} })
+    p.start({ mode: 'tempo', hands: ['R'], from: 0, to: score.bars.length - 1, bpm: 120, strict: 'normal', listening: false, metronome: false, accompany: true, countIn: true, solo: on === 'trumpet', ...o })
+    for (let i = 0; i < 6000; i++) { t += 0.01; p.tick() }
+    return out
+  }
+  const piano = (id: string) => scoreOf(id, undefined, 'trumpet').events.filter((e) => e.hand === 'L').map((e) => [e.midi, 'L'])
+  it('spielt im Tempo nur das Klavier und schweigt, wenn sie aus ist', () => {
+    expect(heard('t-haenschen', 'trumpet', {})).toEqual(piano('t-haenschen'))
+    expect(heard('t-haenschen', 'trumpet', { accompany: false })).toEqual([])
+  })
+  it('klingt beim Anhören zusammen mit der Melodie, am Klavier bleibt es bei der gewählten Hand', () => {
+    expect(heard('t-haenschen', 'trumpet', { mode: 'listen' })).toHaveLength(scoreOf('t-haenschen').events.length)
+    expect(new Set(heard('t-haenschen', 'trumpet', { mode: 'listen', accompany: false }).map((x) => x[1]))).toEqual(new Set(['R']))
+    expect(new Set(heard('haenschen-2', 'piano', { mode: 'listen' }).map((x) => x[1]))).toEqual(new Set(['R']))
+  })
+  it('zählt nicht zu dem, was die Trompete spielen soll', () => {
+    const s = scoreOf('t-haenschen', undefined, 'trumpet')
+    expect(ownNotes(s)).toHaveLength(defOf('t-haenschen').rh.split(/[ |]+/).length)
   })
 })
 

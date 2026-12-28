@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { scoreOf, type Step } from '../src/content/index.ts'
+import { libraryOn, scoreOf, type Step } from '../src/content/index.ts'
 import { HORN_IDS, HORN_TOPICS, lastLevel, SKILL_IDS, topicSteps, type SkillId } from '../src/content/skills.ts'
 import { TASKS } from '../src/content/tasks.ts'
 import { BLOW_MAX, blows, FIVE, lips, minutesOf, TRIAL, withRests } from '../src/content/trumpet.ts'
+import { ownNotes } from '../src/practice/hands.ts'
 import { sounding } from '../src/music/trumpet.ts'
 import { holdScore, measureOf, startScore, ToneTracker, type Tone } from '../src/practice/tones.ts'
 import { questsFor, questsOn } from '../src/state/game.ts'
@@ -38,20 +39,32 @@ function learn(mode: Mode, n: number, each?: (s: AppState, blocks: Block[]) => v
   }
   return s
 }
+/** Töne einer Übung oder eines Stücks, ohne die Klavierbegleitung */
+const tones = (x: Extract<Step, { t: 'play' }>) => new Set(ownNotes(scoreOf(x.piece, x.bars, 'trumpet')).map((e) => e.pitch.midi))
 /** Was für jede geplante Lektion gilt: Zeit, Pausen, nur Trompete, nur Bekanntes */
 function checkPlan(s: AppState, mode: Mode, blocks: Block[]) {
   const at = `${mode} ${s.sessions.length}: ${blocks.map((b) => `${b.id}(${b.minutes})`).join(' ')}`
   expect(blocks.reduce((a, b) => a + b.minutes, 0), at).toBe(MODES[mode].minutes)
   expect(new Set(blocks.map((b) => b.id)).size, at).toBe(blocks.length)
   const steps = blocks.flatMap((b) => blockSteps(b, 'trumpet'))
-  expect(lips(steps).most, `${at}: zu lange am Stück geblasen`).toBeLessThanOrEqual(BLOW_MAX)
+  let tired = 0
+  for (const b of blocks) {
+    // Ein Stück ist am Stück geblasen, es zählt mit seiner ganzen Zeit
+    const l = b.type === 'piece' ? { now: tired + b.minutes, most: tired + b.minutes } : lips(blockSteps(b, 'trumpet'), tired)
+    expect(l.most, `${at} ${b.id}: zu lange am Stück geblasen`).toBeLessThanOrEqual(BLOW_MAX)
+    tired = l.now
+  }
   const now = new Set(blocks.flatMap((b) => (b.type === 'topic' ? [b.topic] : [])))
   expect(now.size, at).toBe(blocks.filter((b) => b.type === 'topic').length)
   for (const b of blocks) {
     expect(HORN_IDS, at).toContain(b.skill)
-    expect(b.type, at).not.toBe('piece')
     expect(b.minutes, at).toBeGreaterThan(0)
-    expect(blockSteps(b, 'trumpet').length, `${at} ${b.id}`).toBeGreaterThan(0)
+    if (b.type === 'piece') {
+      expect(b.skill, at).toBe('t-repertoire')
+      expect(b.also, at).toBeUndefined()
+      expect(libraryOn('trumpet').map((l) => l.id), at).toContain(b.piece)
+      expect(topicDone(s, 't-melodien') || now.has('t-melodien'), at).toBe(true)
+    } else expect(blockSteps(b, 'trumpet').length, `${at} ${b.id}`).toBeGreaterThan(0)
     if (b.type === 'topic') {
       expect(HORN_TOPICS.map((t) => t.id), at).toContain(b.topic)
       expect(isOpen(s, b.skill) || topicDone(s, b.topic), b.topic).toBe(true)
@@ -62,17 +75,23 @@ function checkPlan(s: AppState, mode: Mode, blocks: Block[]) {
       expect(topicDone(s, from) || now.has(from), `${at} ${ref}`).toBe(true)
     }
   }
-  for (const x of steps) if (x.t === 'play') for (const e of scoreOf(x.piece, undefined, 'trumpet').events) expect(FIVE, `${at}: ${x.title}`).toContain(e.pitch.midi)
+  // C, D, E und das G ohne Ventil gab es schon in der Probelektion, das F kommt mit „F und G“
+  const known = new Set(topicDone(s, 't-fg') ? FIVE : FIVE.filter((n) => n !== 65))
+  for (const b of blocks) {
+    if (b.type === 'topic' && b.topic === 't-fg') known.add(65)
+    const list: Step[] = b.type === 'piece' ? [{ t: 'play', title: b.piece, piece: b.piece }] : blockSteps(b, 'trumpet')
+    for (const x of list) if (x.t === 'play') for (const n of tones(x)) expect(known.has(n), `${at}: ${x.title} braucht ${n}`).toBe(true)
+  }
   for (const x of steps) expect((x.t !== 'drill' || x.kind === 'rhythm' || x.kind === 'ear') && !(x.t === 'text' && x.kb), `${at}: ${x.t} ${x.title}`).toBe(true)
 }
 
 describe('Lektionen an der Trompete', () => {
   it.each(MODE_IDS)('%s: hält Zeit und Pausen ein und bleibt an der Trompete', (mode) => {
     const s = learn(mode, 60, (x, blocks) => checkPlan(x, mode, blocks))
-    // Station 1 und 2 sind am Ende ganz gelernt und jede Stufe mit Inhalten bestanden
+    // Station 1 bis 3 sind am Ende ganz gelernt und jede Stufe mit Inhalten bestanden
     expect(HORN_TOPICS.filter((t) => !s.topics[t.id]).map((t) => t.id)).toEqual([])
     for (const id of HORN_IDS) if (lastLevel(id, 'trumpet')) expect(isEnd(s, id), `${id} ${s.skills[id].level}`).toBe(true)
-    expect(stagesOf(s)).toEqual({ have: 8, all: 8 })
+    expect(stagesOf(s)).toEqual({ have: 12, all: 12 })
   })
   it('gilt auch für alle, die am Klavier schon weiter sind', () => {
     for (const level of [1, 2, 3, 5, 7]) for (const points of [0, 60, 100]) {
@@ -81,7 +100,7 @@ describe('Lektionen an der Trompete', () => {
     }
   })
   it('gilt mit jedem Schwerpunkt, mit Vorgemerktem und an jedem Punkt eines Kreises', () => {
-    for (const mode of MODE_IDS) for (const focus of ['t-ton', 't-griffe', 'rhythmus', 'gehoer'] as SkillId[]) learn(mode, 25, (x, blocks) => checkPlan(x, mode, blocks), withFocus(horn(), focus))
+    for (const mode of MODE_IDS) for (const focus of ['t-ton', 't-griffe', 't-zunge', 'rhythmus', 'gehoer', 't-repertoire'] as SkillId[]) learn(mode, 25, (x, blocks) => checkPlan(x, mode, blocks), withFocus(horn(), focus))
     const s = learn('standard', 6)
     for (const t of HORN_TOPICS.filter((x) => s.topics[x.id])) {
       const x = { ...s, topics: { ...s.topics, [t.id]: { ...s.topics[t.id], repeat: true } } }
@@ -121,6 +140,49 @@ describe('Lektionen an der Trompete', () => {
     // Ein altes Thema der Stufe gilt dagegen weiter als erledigt, und eine Stufe höher rückt nichts nach
     expect(topicDone({ ...old, topics: {} }, 't-halten')).toBe(true)
     expect(nextTopic({ ...old, topics: { ...old.topics, 't-wechsel': { done: 1, depth: 1, stars: 3 } } }, 't-ton')).toBeUndefined()
+  })
+  it('bietet „Fünf Töne auf und ab“ auch an, wenn „Griffe und Noten“ schon auf Stufe 2 steht', () => {
+    // Stand aus 2.7.0
+    const s0 = horn()
+    const old = { ...s0, skills: { ...s0.skills, 't-griffe': { level: 2, points: 0, last: T0, tries: 0 } } }
+    for (const id of ['t-ventile', 't-cde', 't-fg', 't-noten']) old.topics[id] = { done: T0, depth: 2, stars: 3 }
+    expect(nextTopic(old, 't-griffe')?.id).toBe('t-lauf')
+    expect(topicDone({ ...old, topics: {} }, 't-noten')).toBe(true)
+  })
+  it('legt ein Stück in die Lektion, sobald es die ersten Melodien gab', () => {
+    for (const mode of MODE_IDS) {
+      let room = 0, with_ = 0
+      learn(mode, 40, (s, blocks) => {
+        const main = blocks.find((b) => b.type === 'topic')
+        // In der kurzen Lektion füllt ein neues Thema fast alles, und solange „Repertoire“ gesperrt ist, kommt ein Stück nur jedes zweite Mal
+        if (!topicDone(s, 't-melodien') || (mode === 'express' && (main || (!isOpen(s, 't-repertoire') && s.sessions.length % 2)))) return
+        room++
+        if (blocks.some((b) => b.type === 'piece')) with_++
+        const ids = blocks.flatMap((b) => (b.type === 'piece' ? [b.piece] : []))
+        expect(new Set(ids).size, `${mode}: ${ids}`).toBe(ids.length)
+      })
+      expect(room, mode).toBeGreaterThan(5)
+      expect(with_ / room, mode).toBeGreaterThan(0.9)
+    }
+  })
+  it('erst nach „Griffe und Noten“ Stufe 1 kommen Zunge und Repertoire, erst nach „Zunge“ Stufe 2 das Klavier', () => {
+    for (const mode of MODE_IDS) for (const focus of [null, 't-zunge', 't-repertoire'] as (SkillId | null)[]) learn(mode, 40, (s, blocks) => {
+      for (const b of blocks) if (b.type === 'topic') {
+        if (['t-stoss', 't-laengen', 't-melodien'].includes(b.topic)) expect(s.skills['t-griffe'].level, b.topic).toBeGreaterThan(0)
+        if (b.topic === 't-klavier') expect(s.skills['t-zunge'].level).toBeGreaterThan(1)
+      }
+    }, withFocus(horn(), focus))
+  })
+  it('gemeinsame Themen: neben dem Blasen kommt nur ihr Kern, der Rest wird nachgeholt', () => {
+    let core = 0, rest = 0
+    learn('standard', 30, (_, blocks) => {
+      for (const b of blocks) if (b.type === 'topic' && SKILL_IDS.includes(b.skill)) {
+        if (b.depths.join() === '1') { core++; expect(blockSteps(b, 'trumpet').some(blows), b.topic).toBe(false) }
+        if (b.catchUp) { rest++; expect(blockSteps(b, 'trumpet').some(blows), b.topic).toBe(true) }
+      }
+    })
+    expect(core).toBeGreaterThan(0)
+    expect(rest).toBe(core)
   })
   it('ein ausgelernter Schwerpunkt hält neue Themen nicht auf', () => {
     const s0 = horn()

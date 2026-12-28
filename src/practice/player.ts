@@ -341,7 +341,8 @@ export class Player {
     for (const e of this.score.events) {
       if (e.bar < o.from || e.bar > o.to) continue
       const mine = o.hands.includes(e.hand)
-      if (o.mode === 'listen' ? !mine : mine || !o.accompany) continue
+      // Beim Anhören spielt die App die gewählten Hände, an der Trompete auf Wunsch auch das Klavier dazu
+      if (o.mode === 'listen' ? !mine && !(o.solo && o.accompany) : mine || !o.accompany) continue
       const t = at(e.start)
       const dur = Math.max(0.12, (at(e.start + e.dur) - t) * (e.staccato ? 0.45 : 0.97))
       const top = e.hand === 'R'

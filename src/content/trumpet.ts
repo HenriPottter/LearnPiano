@@ -1,4 +1,5 @@
 import type { PieceDef } from '../music/score.ts'
+import { solo } from './pieces-trumpet.ts'
 import type { Lesson, Step } from './types.ts'
 
 const line = (id: string, title: string, tempo: number, rh: string): PieceDef => ({ id, title, key: 'C', time: [4, 4], tempo, rh })
@@ -29,7 +30,7 @@ const rest = (depth: 1 | 2 | 3, seconds = 45): Step => ({
 /** Themen mit ihrem Platz in der Reihenfolge: Station und Nachkomma */
 export type HornTopic = Lesson & { order: number; /** Kam erst später zu seiner Stufe dazu: gilt auch nach bestandener Stufe erst als erledigt, wenn es dran war */ late?: true }
 
-/** Station 1 vom Atmen bis zum gehaltenen Ton, Station 2 mit den ersten fünf Griffen */
+/** Station 1 vom Atmen bis zum gehaltenen Ton, Station 2 mit den ersten fünf Griffen, Station 3 vom Zungenstoß zu den ersten Liedern */
 export const OWN_TOPICS: HornTopic[] = [
   {
     id: 't-haltung', order: 1.1, title: 'Haltung und Atmung', goal: 'Du stehst locker und atmest tief.',
@@ -155,12 +156,93 @@ export const OWN_TOPICS: HornTopic[] = [
       { t: 'play', depth: 3, title: 'Vertiefung: Ein kleines Signal', body: 'Kurz und klar, als müsste man es auf der anderen Seite des Platzes hören.', piece: line('t-wechsel-signal', 'Kleines Signal', 80, 'c4/4 c4 g4/2 | g4/4 g4 c4/2 | c4/4 g4 c4 g4 | c4/1') },
     ],
   },
+  {
+    id: 't-stoss', order: 3.1, title: 'Der Zungenstoß', goal: 'Jeder Ton beginnt sofort und klar.',
+    steps: [
+      { t: 'text', title: 'Die Zunge macht die Tür auf', body: 'Den Ton macht die **Luft**. Die Zunge gibt nur den Weg frei.\n\n- Leg die Zungenspitze hinter die oberen Schneidezähne, dorthin, wo sie bei einem **T** liegt.\n- Die Luft drückt schon leicht dagegen.\n- Sag **tü** und zieh die Zunge zurück. Im selben Moment beginnt der Ton.\n\nAm Ende des Tons bleibt die Zunge unten. Du hörst einfach auf zu blasen, sonst klingt es wie *tüt*.' },
+      { t: 'drill', kind: 'rhythm', title: 'Erst flüstern', body: 'Leg die Trompete weg. Klopf den Rhythmus und flüstere zu jedem Schlag **tü**.', cfg: { time: [4, 4], tempo: 76, patterns: ['2 2', '2 4 4', '4 4 4 4'] } },
+      { t: 'tone', title: 'Viermal neu ansetzen', body: 'Kein Ventil, C oder G, wie es kommt. Jeder Ton beginnt mit **tü**.', notes: OPEN, times: 4 },
+      { t: 'play', title: 'Auf einem Ton', body: 'Die Luft fließt durch den ganzen Takt. Nur die Zunge trennt die Töne.', piece: line('t-stoss-c', 'Auf einem Ton', 69, 'c4/2 c4 | c4/2 c4 | c4/4 c4 c4/2 | c4/1') },
+      { t: 'play', depth: 2, title: 'Dasselbe auf G', body: 'Mundwinkel fester, Luft schneller. Die Zunge bewegt sich genauso leicht wie beim C.', piece: line('t-stoss-g', 'Dasselbe auf G', 72, 'g4/2 g4 | g4/4 g4 g4/2 | g4/4 g4 g4 g4 | g4/1') },
+      { t: 'text', depth: 3, title: 'Vertiefung: Tü oder dü?', body: 'Mit **tü** beginnt der Ton deutlich, mit **dü** weich. Beides ist richtig, es kommt auf die Musik an: Ein Signal braucht *tü*, ein Wiegenlied eher *dü*.\n\nWird der Beginn zu einem Knall, staut sich die Luft hinter der Zunge. Nimm dann weniger Druck, nicht weniger Luft.' },
+      { t: 'play', depth: 3, title: 'Vertiefung: Weich beginnen', body: 'Stoß jeden Ton mit **dü** an. Zwischen den Tönen soll kaum eine Lücke zu hören sein.', piece: line('t-stoss-weich', 'Weich beginnen', 66, 'c4/2 c4 | g4/2 g4 | g4/4 g4 c4 c4 | c4/1') },
+      { t: 'check', title: 'Sitzt der Anfang?', body: 'Was die Zunge macht, kann die App nicht hören. Hak ab, was gestimmt hat.', items: ['Der Ton war sofort da, ohne Luftgeräusch davor', 'Am Ende des Tons blieb die Zunge unten', 'Mein Kiefer hat sich beim Anstoßen nicht bewegt'] },
+    ],
+  },
+  {
+    id: 't-laengen', order: 3.15, title: 'Ganze, Halbe, Viertel', goal: 'Du hältst jeden Ton so lange, wie er dasteht.',
+    steps: [
+      { t: 'text', title: 'Bis zum letzten Schlag', body: 'Ein Ton endet erst, wenn alle seine Schläge um sind. Am Anfang hört man oft zu früh auf, weil der nächste Griff im Kopf schon dran ist.\n\nZähl im Kopf mit und tipp mit dem Fuß. **Atmen** darfst du nach einer langen Note: Nimm dir dafür ein kleines Stück von ihrem Ende, nie vom Anfang der nächsten.' },
+      { t: 'drill', kind: 'rhythm', title: 'Erst klopfen', body: 'Klopf den Anfang jeder Note und zähl die übrigen Schläge weiter.', cfg: { time: [4, 4], tempo: 80, patterns: ['1', '2 2', '2 4 4', '4 4 2'] } },
+      { t: 'play', title: 'Dann blasen', body: 'Alles auf einem Ton. So hörst du nur auf die Länge.', piece: line('t-laengen-c', 'Dann blasen', 72, 'c4/1 | c4/2 c4 | c4/4 c4 c4/2 | c4/1') },
+      { t: 'play', title: 'Mit Griffwechsel', body: 'Wechsle den Griff erst mit dem nächsten Zungenstoß, nicht schon vorher.', piece: line('t-laengen-fuenf', 'Mit Griffwechsel', 72, 'e4/2 g4 | f4/2 e4 | d4/4 e4 f4 d4 | c4/1') },
+      { t: 'drill', depth: 2, kind: 'rhythm', title: 'Pausen sind Atemstellen', body: 'Atme in jeder Pause hörbar ein, genau so lange, wie sie dauert.', cfg: { time: [4, 4], tempo: 80, patterns: ['4 4 4 r4', '2 4 r4', '4 r4 2'] } },
+      { t: 'play', depth: 2, title: 'In der Pause atmen', body: 'Eine Viertelpause ist kurz. Mach den Mund weit auf, dann reicht sie.', piece: line('t-laengen-pause', 'In der Pause atmen', 72, 'g4/4 f4 e4 r | f4 e4 d4 r | e4 f4 g4 e4 | d4/2 c4') },
+      { t: 'play', depth: 3, title: 'Vertiefung: Drei Schläge', body: 'Eine Halbe mit Punkt dauert **drei** Schläge. Der vierte gehört schon der nächsten Note.', piece: line('t-laengen-punkt', 'Drei Schläge', 76, 'c4/2. e4/4 | g4/2. f4/4 | e4/2. d4/4 | c4/1') },
+    ],
+  },
+  {
+    id: 't-achtel', order: 3.3, title: 'Achtel und gleiche Töne', goal: 'Du trennst schnelle, gleiche Töne sauber.',
+    steps: [
+      { t: 'text', title: 'Eine Luft, viele Töne', body: 'Bei Achteln stößt die Zunge **zweimal je Schlag** an. Die Luft läuft dabei durch, als wäre es ein einziger langer Ton.\n\n- Nur die Zungenspitze bewegt sich, und nur ein kleines Stück.\n- Sprich leise *tü-tü-tü-tü* und halt eine Hand vor den Mund. Der Luftstrom soll kaum abreißen.\n\nGleiche Töne hintereinander zählt das Mikrofon nur einzeln, wenn dazwischen eine winzige Lücke ist. Ein klarer Anstoß genügt dafür.' },
+      { t: 'drill', kind: 'rhythm', title: 'Klopfen und sprechen', body: 'Sprich zu jedem Schlag deutlich **tü**, bei Achteln *tü-tü*.', cfg: { time: [4, 4], tempo: 76, patterns: ['4 4 8 8 4', '8 8 4 8 8 4', '4 8 8 2'] } },
+      { t: 'play', title: 'Achtel auf einem Ton', body: 'Bleib mit der Luft gleichmäßig, auch wenn die Zunge schneller wird.', piece: line('t-achtel-c', 'Achtel auf einem Ton', 69, 'c4/4 c4 c4/8 c4 c4/4 | c4/8 c4 c4/4 c4/2 | c4/4 c4 c4/8 c4 c4/4 | c4/1') },
+      { t: 'play', title: 'Jeder Ton zweimal', body: 'Zunge und Finger treffen sich beim ersten der beiden Töne.', piece: line('t-achtel-paare', 'Jeder Ton zweimal', 69, 'c4/8 c4 d4 d4 e4/2 | e4/8 e4 f4 f4 g4/2 | g4/8 g4 f4 f4 e4/4 d4 | c4/1') },
+      { t: 'drill', depth: 2, kind: 'rhythm', title: 'Vier Achtel am Stück', cfg: { time: [4, 4], tempo: 80, patterns: ['8 8 8 8 2', '2 8 8 8 8', '8 8 8 8 4 4'] } },
+      { t: 'play', depth: 2, title: 'Vier hintereinander', body: 'Werden die letzten Achtel undeutlich, war die Zunge zu weit weg. Lass sie nah an den Zähnen.', piece: line('t-achtel-vier', 'Vier hintereinander', 72, 'g4/8 g4 g4 g4 g4/2 | e4/8 e4 e4 e4 e4/2 | f4/8 f4 e4 e4 d4 d4 e4 e4 | c4/1') },
+      { t: 'text', depth: 3, title: 'Vertiefung: So wird die Zunge schneller', body: 'Schnell wird die Zunge nur, wenn sie **locker** bleibt. Zwei Minuten am Tag reichen:\n\n- Such das Tempo, in dem alle Achtel gleich klingen.\n- Stell das Metronom beim nächsten Mal **vier Schläge** höher.\n- Klingt es verwaschen, geh wieder zurück.\n\nDas Flüstern ohne Trompete zählt mit, auch auf dem Weg zur Schule oder zur Arbeit.' },
+      { t: 'play', depth: 3, title: 'Vertiefung: Regen auf dem Dach', piece: line('t-achtel-regen', 'Regen auf dem Dach', 80, 'e4/8 e4 e4/4 d4/8 d4 d4/4 | c4/8 c4 d4 d4 e4/2 | f4/8 f4 f4/4 e4/8 e4 e4/4 | d4/8 d4 e4 e4 d4/2 | e4/8 e4 e4/4 g4/8 g4 g4/4 | f4/8 f4 e4 e4 d4/2 | e4/8 e4 d4 d4 e4/4 d4 | c4/1') },
+      { t: 'check', title: 'Klingt es sauber?', body: 'Hak ab, was gestimmt hat.', items: ['Beide Achtel klangen gleich lang', 'Die Luft lief unter den Tönen durch', 'Zunge und Kiefer blieben locker'] },
+    ],
+  },
+  {
+    // Kam zu einer Stufe dazu, die man schon bestanden haben kann
+    id: 't-lauf', order: 3.35, late: true, title: 'Fünf Töne auf und ab', goal: 'Finger und Zunge bewegen sich im selben Moment.',
+    steps: [
+      { t: 'text', title: 'Griff und Zunge zugleich', body: 'Kommt der Finger später als die Zunge, rutscht ein falscher Ton dazwischen. Kommt er früher, bricht der alte Ton ab.\n\nSo übst du es **ohne zu blasen**: Trompete halten, den nächsten Griff drücken und im selben Moment *tü* flüstern. Drück die Ventile dabei schnell, auch wenn das Stück langsam ist.' },
+      { t: 'grips', title: 'Erst nur die Finger', body: 'Tippe hier, drück auf der Trompete mit und flüstere dazu **tü**.', notes: FIVE, read: true, count: 10, limit: 6 },
+      { t: 'play', title: 'Hinauf und hinunter', body: 'Schau beim Hinaufgehen schon auf das G, dann kommt die Luft rechtzeitig.', piece: line('t-lauf-auf', 'Hinauf und hinunter', 72, 'c4/4 d4 e4 f4 | g4/2 g4 | g4/4 f4 e4 d4 | c4/1') },
+      { t: 'play', title: 'Wellen', body: 'Von D nach E und von E nach F bewegt sich jeweils nur wenig. Lass die Finger auf den Knöpfen liegen.', piece: line('t-lauf-wellen', 'Wellen', 76, 'c4/4 d4 e4 d4 | e4/4 f4 g4/2 | f4/4 e4 d4 e4 | c4/1') },
+      { t: 'grips', depth: 2, title: 'Schneller greifen', notes: FIVE, read: true, count: 12, limit: 4 },
+      { t: 'play', depth: 2, title: 'Mit Sprüngen', body: 'Beim Sprung hilft es, den nächsten Ton im Kopf schon zu hören.', piece: line('t-lauf-sprung', 'Mit Sprüngen', 76, 'c4/4 e4 d4 f4 | e4 g4 f4/2 | g4/4 e4 f4 d4 | c4/1') },
+      { t: 'play', depth: 3, title: 'Vertiefung: In Achteln', body: 'Wähl unter „Im Tempo“ erst 70 %. Schneller wird es, wenn kein Ton mehr verschluckt wird.', piece: line('t-lauf-achtel', 'In Achteln', 66, 'c4/8 d4 e4 f4 g4/2 | g4/8 f4 e4 d4 c4/2 | c4/8 d4 e4 d4 e4 f4 g4/4 | g4/8 f4 e4 d4 c4/2') },
+    ],
+  },
+  {
+    id: 't-melodien', order: 3.4, title: 'Melodien mit drei bis fünf Tönen', goal: 'Du spielst eine Melodie von Anfang bis Ende.',
+    steps: [
+      { t: 'text', title: 'Eine Melodie hat Sätze', body: 'Melodien sind wie Sprache in Sätze geteilt, meist in **zwei oder vier Takte**. Am Ende eines Satzes steht oft eine lange Note. Dort atmest du.\n\n- Hör dir das Stück zuerst an.\n- Sing oder summ es mit.\n- Greif es einmal ohne Ton.\n- Dann blas.\n\nWird eine Stelle nichts, tipp auf den Takt und üb nur ihn.' },
+      { t: 'play', title: 'Drei Stufen', body: 'Drei Töne, acht Takte. Atme nach jeder Halben, wenn du es brauchst.', piece: solo('t-stufen') },
+      { t: 'grips', title: 'Finger für Hänschen', body: 'Bevor du bläst: Diese Griffe brauchst du gleich. Die Lippen ruhen dabei aus.', notes: FIVE, count: 8 },
+      { t: 'play', title: 'Hänschen klein, erster Teil', body: 'Die Melodie beginnt oben auf dem **G**. Hör sie dir an, damit du den Ton im Kopf hast.', piece: solo('t-haenschen'), bars: [0, 7] },
+      { t: 'text', depth: 2, title: 'Wenn du dich verspielst', body: 'Beim Üben hältst du an und wiederholst die Stelle. Beim **Vorspielen** nicht: Da läuft das Stück weiter, und du steigst beim nächsten Ton wieder ein.\n\nBeides muss man üben. Deshalb zählt am Ende jedes Schritts ein Durchgang im Tempo.' },
+      { t: 'play', depth: 2, title: 'Hänschen klein, ganz', body: 'In der Mitte wird viermal derselbe Ton angestoßen. Danach kommt der Anfang wieder.', piece: solo('t-haenschen') },
+      { t: 'play', depth: 3, title: 'Vertiefung: Ode an die Freude', body: 'Fast alles sind Nachbartöne. Halt die Luft in Bewegung, auch wenn die Finger viel zu tun haben.', piece: solo('t-ode-leicht') },
+      { t: 'check', title: 'Wie war das Stück?', body: 'Hak ab, was gestimmt hat.', items: ['Ich habe am Ende eines Satzes geatmet, nicht mittendrin', 'Ich wusste, wie der nächste Ton klingt', 'Meine Lippen hatten zwischendurch Pause'] },
+    ],
+  },
+  {
+    id: 't-klavier', order: 3.5, title: 'Mit dem Klavier zusammen', goal: 'Du bleibst im Takt, während das Klavier begleitet.',
+    steps: [
+      { t: 'text', title: 'Das Klavier wartet nicht', body: 'Beim Zusammenspiel hörst du auf zwei Dinge zugleich: auf deinen Ton und auf den Puls des Klaviers. Verspielst du dich, blas **nicht** nach. Zähl weiter und steig beim nächsten Takt wieder ein.\n\n**Kopfhörer:** Hört das Mikrofon zu, begleitet das Klavier nur über Kopfhörer. Aus dem Lautsprecher würde es das Mikrofon mithören. Ohne Mikrofon geht es auch laut.\n\nMit **Klavier** über den Noten schaltest du die Begleitung an und aus.' },
+      { t: 'play', title: 'Hänschen klein mit Klavier', body: 'Hör es dir einmal zusammen an. Das Klavier spielt meist nur einen langen Ton je Takt, auf die Eins.', piece: 't-haenschen' },
+      { t: 'drill', title: 'Lang-kurz auffrischen', kind: 'rhythm', body: 'Diesen Rhythmus brauchst du gleich.', cfg: { time: [4, 4], tempo: 80, patterns: ['4. 8 2', '4 4 4 4', '4. 8 4 4'] } },
+      { t: 'play', title: 'Ode an die Freude', body: 'In Takt 4 und Takt 8 folgt auf die punktierte Viertel ein kurzer Ton. Stoß ihn leicht an und halt den nächsten ganz aus.', piece: 't-ode' },
+      { t: 'play', depth: 2, title: 'Winter ade', body: 'Dreiertakt: Das Klavier spielt jede **Eins**. Zähl die Zwei und die Drei im Kopf mit.', piece: 't-winter-ade' },
+      { t: 'text', depth: 3, title: 'Vertiefung: Der Auftakt', body: 'Manche Lieder beginnen **vor** der Eins. Bei *When the Saints* spielst du drei Viertel allein, erst auf dem langen Ton kommt das Klavier dazu.\n\nZähl deshalb vorher einen ganzen Takt: *eins*, und auf *zwei* beginnst du.' },
+      { t: 'play', depth: 3, title: 'Vertiefung: When the Saints', body: 'Halt die langen Töne ganz aus. Darunter wechselt das Klavier die Akkorde.', piece: 't-saints' },
+      { t: 'check', title: 'Wart ihr zusammen?', body: 'Hak ab, was gestimmt hat.', items: ['Ich war auf der Eins mit dem Klavier zusammen', 'Nach einem Fehler habe ich weitergespielt', 'Ich habe das Klavier die ganze Zeit gehört'] },
+    ],
+  },
 ]
 
 /** Schritt aus dem Klavierthema übernehmen, wenn er für beide Instrumente passt */
 type Take = (title: string, over?: { depth?: 1 | 2 | 3; reading?: true; kb?: undefined; score?: PieceDef }) => Step
 
-/** Rhythmus- und Gehörthemen an der Trompete: dieselben Themen wie am Klavier, aber ohne Spielen, damit die Lippen ausruhen */
+/**
+ * Rhythmus- und Gehörthemen an der Trompete: dieselben Themen wie am Klavier. Der Kern kommt ohne Blasen aus,
+ * damit die Lippen ausruhen. Geblasen wird erst im letzten Schritt des Standard-Umfangs.
+ */
 export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { title?: string; goal?: string; steps: (take: Take) => Step[] })[] = [
   {
     id: 'u1-3', order: 1.3,
@@ -169,6 +251,7 @@ export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { tit
       { t: 'drill', depth: 2, kind: 'rhythm', title: 'Halbe und Ganze aushalten', body: 'Klopf nur am Anfang der Note und zähl die übrigen Schläge weiter.', cfg: { time: [4, 4], tempo: 80, patterns: ['1', '2 4 4', '4 2.'] } },
       take('Vertiefung: gemischte Rhythmen'),
       { t: 'text', depth: 3, title: 'Vertiefung: Zählen ohne Stimme', body: 'Mit der Trompete am Mund kannst du nicht laut zählen. Deshalb übst du es vorher: Klopf den Rhythmus und sag dazu laut *eins, zwei, drei, vier*.\n\nBeim Spielen zählst du dann **im Kopf** weiter, und der Fuß tippt leise mit.' },
+      { t: 'hold', depth: 2, title: 'Eine Ganze blasen', body: 'Kein Ventil, C oder G, wie es kommt. Der Ton klingt vier Schläge lang, genau wie die **Ganze** in den Noten.', notes: OPEN, beats: 4, rounds: 3, tempo: 72 },
     ],
   },
   {
@@ -178,6 +261,7 @@ export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { tit
       take('Höher oder tiefer?'), take('Schritt oder Sprung?'),
       { t: 'drill', depth: 2, kind: 'ear', title: 'Nachsummen', body: 'Summ beide Töne nach, bevor du antwortest. Zum Schluss liegen sie eng beieinander.', cfg: { mode: 'direction', count: 10 } },
       take('Vertiefung: Länger dranbleiben'),
+      { t: 'tone', depth: 2, title: 'C oder G?', body: 'Blas einen Ton ohne Ventil und entscheide, bevor du auf die Anzeige schaust: War es der **tiefere** oder der **höhere**?', notes: OPEN, times: 4 },
     ],
   },
   {
@@ -187,6 +271,7 @@ export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { tit
       { t: 'text', depth: 2, title: 'In der Pause atmen', body: 'Auf der Trompete ist die Pause dein Platz zum **Einatmen**. Sie dauert genau so lange, wie sie dasteht.\n\nAtme deshalb im Takt ein: Bei einer Viertelpause geht es auf **einen** Schlag, bei einer halben Pause auf zwei.' },
       { t: 'drill', depth: 2, kind: 'rhythm', title: 'Klopfen und atmen', body: 'Atme in jeder Pause hörbar ein.', cfg: { time: [4, 4], tempo: 76, patterns: ['4 4 4 r4', '2 r2', '4 r4 4 4'] } },
       { t: 'drill', depth: 3, kind: 'rhythm', title: 'Vertiefung: Kleiner Walzer', cfg: { time: [3, 4], tempo: 112, patterns: ['2 4', '4 r4 4', '2.', 'r4 4 4'] } },
+      { t: 'hold', depth: 2, title: 'Drei Schläge blasen', body: 'Ein ganzer Dreiertakt auf einem Ton. Zähl *eins, zwei, drei* und hör erst danach auf.', notes: OPEN, beats: 3, rounds: 4, tempo: 72 },
     ],
   },
   {
@@ -195,6 +280,7 @@ export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { tit
       take('Zwei auf einen Schlag'), take('Achtel klopfen'),
       { t: 'drill', depth: 2, kind: 'rhythm', title: 'Viertel und Achtel im Wechsel', cfg: { time: [4, 4], tempo: 84, patterns: ['4 4 8 8 4', '8 8 4 4 8 8', '4 8 8 2'] } },
       take('Vertiefung: Achtel mit Pausen'),
+      { t: 'play', depth: 2, title: 'Achtel blasen', body: 'Alles auf dem C. Beginn jeden Ton mit **tü**, auch die schnellen.', piece: line('t-u31-c', 'Achtel blasen', 66, 'c4/4 c4 c4/2 | c4/4 c4 c4/8 c4 c4/4 | c4/8 c4 c4/4 c4/2 | c4/1') },
     ],
   },
   {
@@ -202,6 +288,7 @@ export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { tit
     steps: (take) => [
       take('Intervalle', { kb: undefined, score: line('t-abstaende', 'Abstände', 84, 'c4/4 d4 c4 e4 | c4/4 f4 c4 g4 | c4/4 a4 c4 c5') }), take('Intervalle hören', { depth: 1 }), take('Intervalle erkennen'),
       { t: 'drill', depth: 3, kind: 'ear', title: 'Vertiefung: Länger dranbleiben', cfg: { mode: 'intervals', count: 12 } },
+      { t: 'play', depth: 2, title: 'Sekunde und Terz blasen', body: 'Von C nach D ist es eine **Sekunde**, von C nach E eine **Terz**. Hör den zweiten Ton im Kopf, bevor du ihn bläst.', piece: line('t-u34-abstand', 'Sekunde und Terz', 69, 'c4/2 d4 | c4/2 e4 | d4/2 e4 | c4/1') },
     ],
   },
   {
@@ -210,6 +297,7 @@ export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { tit
       take('Lang, kurz'), take('Lang-kurz klopfen'),
       { t: 'drill', depth: 2, kind: 'rhythm', title: 'Lang-kurz an anderer Stelle', cfg: { time: [4, 4], tempo: 80, patterns: ['4 4. 8 4', '4. 8 8 8 4', '2 4. 8'] } },
       take('Vertiefung: Rhythmusmix'),
+      { t: 'play', depth: 2, title: 'Lang-kurz blasen', body: 'Der lange Ton bleibt bis zum kurzen liegen. Der kurze ist nur ein schneller Zungenstoß.', piece: line('t-u32-lang', 'Lang-kurz blasen', 66, 'c4/4. c4/8 c4/2 | e4/4. d4/8 c4/2 | d4/4. d4/8 e4/4 d4 | c4/1') },
     ],
   },
 ]

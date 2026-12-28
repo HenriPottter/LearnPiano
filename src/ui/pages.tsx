@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'preact/hooks'
-import { LIBRARY, PIECES, scoreOf, type Genre } from '../content/index.ts'
+import { defOf, libraryOn, scoreOf, type Genre } from '../content/index.ts'
+import { REPERTOIRE_OF } from '../content/skills.ts'
 import { keyName } from '../music/pitch.ts'
 import { secondsPerTick } from '../music/score.ts'
 import { gradeOf } from '../state/skills.ts'
-import { dayKey, useStore } from '../state/store.ts'
+import { dayKey, piecesOf, useStore } from '../state/store.ts'
 import { useCredit } from './credit.ts'
 import { Icon, Seg, Stars } from './kit.tsx'
 import { back, go } from './nav.ts'
@@ -21,11 +22,13 @@ const seconds = (id: string) => {
 /** Volle Saitenlänge in der Stückeliste: zwei Minuten */
 const LONG = 120
 export function Library() {
-  const pieces = useStore((s) => s.pieces)
-  const grade = useStore((s) => gradeOf(s, 'repertoire'))
+  const on = useStore((s) => s.instrument)
+  const all = libraryOn(on)
+  const pieces = useStore(piecesOf)
+  const grade = useStore((s) => gradeOf(s, REPERTOIRE_OF[on]))
   const [g, setG] = useState<string>('Alle')
   const today = dayKey()
-  const list = LIBRARY.filter((l) => g === 'Alle' || l.genre === g)
+  const list = all.filter((l) => g === 'Alle' || l.genre === g)
   const groups = [
     { t: 'Heute wiederholen', l: list.filter((l) => pieces[l.id]?.due <= today) },
     { t: 'Passt zu dir', l: list.filter((l) => l.level <= grade && !(pieces[l.id]?.due <= today)).sort((a, b) => b.level - a.level) },
@@ -33,12 +36,12 @@ export function Library() {
   ]
   return (
     <div class="page">
-      <header class="page-head"><div><h1>Repertoire</h1><p>{LIBRARY.length} Stücke, alle offen. Die Saite zeigt, wie lange ein Stück dauert, und wird mit jedem Stern dicker.</p></div></header>
-      <div class="scroll-x"><Seg label="Musikrichtung" value={g} onChange={setG} options={GENRES.map((x) => [x, x])} /></div>
+      <header class="page-head"><div><h1>Repertoire</h1><p>{all.length}{` Stücke, alle offen. ${on === 'trumpet' ? 'Das Rohr' : 'Die Saite'} zeigt, wie lange ein Stück dauert, und wird mit jedem Stern dicker.`}</p></div></header>
+      {on === 'piano' && <div class="scroll-x"><Seg label="Musikrichtung" value={g} onChange={setG} options={GENRES.map((x) => [x, x])} /></div>}
       {groups.filter((x) => x.l.length).map((x) => (
         <section class="shelf"><h2>{x.t}</h2>
           <div class="pieces">{x.l.map((l) => {
-            const p = PIECES.get(l.id)!
+            const p = defOf(l.id)
             const r = pieces[l.id]
             const sec = seconds(l.id)
             return (
@@ -57,11 +60,11 @@ export function Library() {
 }
 
 export function PiecePage({ id }: { id: string }) {
-  const def = PIECES.get(id)
+  const on = useStore((s) => s.instrument)
+  const def = defOf(id)
   const sys = useStore((s) => s.settings.names)
-  const score = useMemo(() => (def ? scoreOf(id) : null), [id])
-  const credit = useCredit('repertoire')
-  if (!def || !score) return null
+  const score = useMemo(() => scoreOf(id, undefined, on), [id])
+  const credit = useCredit(REPERTOIRE_OF[on])
   return (
     <div class="step fill solo">
       <div class="row solo-head">

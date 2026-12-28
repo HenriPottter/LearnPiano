@@ -1,6 +1,6 @@
 import { SKILL_IDS, type SkillId } from '../content/skills.ts'
 import { addPoints, applyTest, gainOf, isOpen, passed, topicDone, working, type TestScore } from './skills.ts'
-import { addDays, dayDiff, dayKey, store, type AppState, type Instrument, type NoteStats, type Quest } from './store.ts'
+import { addDays, dayDiff, dayKey, piecesOf, store, withPieces, type AppState, type Instrument, type NoteStats, type Quest } from './store.ts'
 
 /** Gesamt-XP, ab denen ein Level beginnt (Level 1 = 0) */
 export const levelStart = (lvl: number) => 60 * (lvl - 1) + 30 * (lvl - 1) * (lvl - 2)
@@ -167,19 +167,19 @@ export function addPractice(seconds: number) {
   })
 }
 
+/** Gespieltes Stück beim gewählten Instrument eintragen */
 export function recordPiece(id: string, r: { accuracy: number; tempo: number; stars: number }) {
   store.set((s) => {
-    const old = s.pieces[id]
+    const pieces = piecesOf(s)
+    const old = pieces[id]
     const interval = r.stars >= 3 ? Math.min(30, Math.max(2, (old?.interval ?? 1) * 2)) : r.stars === 2 ? Math.max(1, Math.min(5, old?.interval ?? 2)) : 1
     const better = !old || r.stars > old.stars || (r.stars === old.stars && r.tempo >= old.tempo)
-    return {
-      ...s, pieces: {
-        ...s.pieces, [id]: {
-          stars: Math.max(old?.stars ?? 0, r.stars), accuracy: Math.max(old?.accuracy ?? 0, r.accuracy), tempo: better ? r.tempo : old!.tempo,
-          plays: (old?.plays ?? 0) + 1, last: Date.now(), interval, due: addDays(dayKey(), interval),
-        },
+    return withPieces(s, {
+      ...pieces, [id]: {
+        stars: Math.max(old?.stars ?? 0, r.stars), accuracy: Math.max(old?.accuracy ?? 0, r.accuracy), tempo: better ? r.tempo : old!.tempo,
+        plays: (old?.plays ?? 0) + 1, last: Date.now(), interval, due: addDays(dayKey(), interval),
       },
-    }
+    })
   })
 }
 
