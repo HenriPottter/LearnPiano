@@ -163,7 +163,7 @@ export const trumpetTests = {
     // Zwei Töne reichen für vier Schläge bei 66, der dritte bricht nach einem ab
     await p.evaluate(() => window.horn([{ m: 58, t: 0.3, d: 4 }, { m: 58, t: 5, d: 4.2 }, { m: 58, t: 10, d: 1 }]))
     await p.getByText(/^Schlag 3 von 4/).waitFor({ timeout: 4000 }); await p.getByText('Ganz gehalten, und die Höhe blieb ruhig.', { exact: false }).waitFor({ timeout: 3000 })
-    await title(p, '2 von 3 Tönen ganz gehalten')
+    await title(p, '2 von 3 Tönen ganz gehalten'); await p.getByText(/schwankte um \d+ Cent\. Bei deinem Stand gelten bis 35 Cent als ruhig/).waitFor()
     // Wer der Messung nicht traut, schätzt sich selbst ein
     await click(p, 'Mikrofon lag falsch'); await p.locator('.result .card-btn:nth-child(3)').click(); await title(p, 'Lippen ausruhen')
     ok((await p.evaluate(() => performance.now())) > 0 && Object.keys((await state(p)).noteStats).length === 0, 'Trompete schreibt in die Notenstatistik des Klaviers')

@@ -8,7 +8,7 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 
 - **Fertig:** M1, M2 und M3. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026 und Version 2.5.0 (M3) seit dem 28.12.2026.
 - **Als Nächstes:** M4, Griffe und Noten.
-- **Offene Rückmeldung:** Die Erkennung ist nur mit Aufnahmen und künstlichen Tönen geprüft. Ein Versuch mit echter Trompete und echtem iPad steht aus. Seit M3 hängen davon auch Kreise und Tests ab, in „Ton und Ansatz“ sogar ganz.
+- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Ob er jetzt passt, ist noch offen.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
 ## 1. Entscheidungen und Annahmen
@@ -204,14 +204,14 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Dateien:** `ui/drills/grips.tsx` (ausbauen statt neu anlegen), `ui/drills/tone.tsx`, `content/trumpet.ts`, `content/tasks.ts`, `content/training.ts`, `ui/training.tsx`, `ui/steps.tsx`
 - **Tests:** Griff-Trainer wertet jeden Griff richtig; bei gleichem Griff kommt der Hinweis auf Luft und Ansatz.
 - **Abnahme:** Station 2 geht auch ohne Mikrofon; kein Text behauptet, den Griff gehört zu haben.
-- **Version:** 2.6.0
+- **Version:** 2.7.0
 
 ### M5: Rhythmus, Melodien und Lieder, Station 3
 - **Inhalt:** Themen 10 bis 15, Spielschritte für die 6 gemeinsamen Themen (seit M3 dabei, aber ohne Blasen), Trompetenrepertoire, Klavierbegleitung mit Kopfhörer-Hinweis.
 - **Dateien:** `content/trumpet.ts`, `content/skills.ts`, `content/index.ts`, `ui/drills/ear.tsx`, `ui/drills/rhythm.tsx`, `ui/practice.tsx`, `ui/pages.tsx`, `practice/player.ts`
 - **Tests:** Kein Stück verlässt den gelernten Tonraum; gemeinsame Themen zählen an beiden Instrumenten; mit Mikrofon und ohne Kopfhörer bleibt die Begleitung still.
 - **Abnahme:** Station 1 bis 3 lassen sich mit allen Tests abschließen.
-- **Version:** 2.7.0
+- **Version:** 2.8.0
 
 ### M6: Zusammenführen
 - **Inhalt:** Minuten je Instrument, Hinweis ab dem 4. Tag, Name „Musikstunde“, Texte zu Level und Erfolgen, die nur vom Klavier sprechen.
@@ -319,7 +319,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 **Probleme**
 - Bis M4 gibt es wenig Stoff. Sind die Themen von Station 1 durch, wechseln die Lektionen nur noch zwischen langen Tönen, Rhythmus und Gehör. In der Simulation mit 80 Punkten je Übung und bestandenen Tests sind alle Themen nach 14 Express-, 8 Standard- oder 6 In-Depth-Lektionen durch, alle Stufen nach 26, 11 oder 8.
 - Bis die Tonhöhe sicher ist, vergehen etwa 0,15 Sekunden. So viel fehlt jedem gemessenen Ton am Anfang. Abgebrochene Töne unter etwa 0,3 Sekunden zählen deshalb nicht als Versuch. Gemessen mit Aufnahmen am nachgebildeten Mikrofon.
-- Ob ein Ton als ruhig gilt (Schwankung bis 12 Cent), ist geschätzt. Für Anfänger könnte das zu streng sein und muss an der echten Trompete geprüft werden.
+- Ob ein Ton als ruhig gilt (Schwankung bis 12 Cent), ist geschätzt. An der echten Trompete war das zu streng, siehe Version 2.6.0.
 - „Ton und Ansatz“ schob auf schmalen Handys die Prozentzahl aus dem Bild. Die Zeile darf an der Trompete jetzt umbrechen.
 - Der erste Bildvergleich lief gegen zu alte Bilder und meldete „Heute“ am Klavier als verändert. Verglichen wird jetzt immer mit einer frischen Aufnahme aus dem Commit.
 
@@ -331,3 +331,12 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Das Aussehen der Trompete hängt an einer einzigen Klasse und steht in einem Block von `src/styles.css`. So kann es das Klavier nicht verändern.
 - Eine in 2.4.0 angefangene Probelektion geht beim selben Schritt weiter.
 - Auf „Fortschritt“ sprechen Level und Erfolge noch vom Klavier. Das bleibt wie geplant bis M6.
+
+### Nachtrag zu M3: Maßstab nach Können, Version 2.6.0 (28.12.2026)
+
+- Anlass: An der echten Trompete waren lange Töne zu streng bewertet.
+- `measureOf` in `src/practice/tones.ts` legt nach Stufe und Kreis in „Ton und Ansatz“ fest, welche Schwankung als ruhig gilt (35 Cent am Anfang, 26 nach Stufe 1, 19 nach Stufe 2, 12 wie bisher nach Stufe 4, zuletzt 10), welcher Anteil der Länge genügt (85 bis 95 %) und wie breit der grüne Bereich der Stimmanzeige ist (40 bis 15 Cent). Dazwischen steigt er gleichmäßig.
+- Solange es nur zwei Stufen gibt, bleibt der Maßstab immer milder als in 2.5.0.
+- Die Werte sind geschätzt. Das Ergebnis nennt deshalb die gemessene Schwankung, damit sie sich an echten Tönen nachstellen lassen.
+- Welcher Ton erkannt wird und wie Melodien bewertet werden, hat sich nicht geändert.
+- M4 und M5 rücken dadurch auf 2.7.0 und 2.8.0.

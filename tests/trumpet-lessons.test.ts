@@ -4,7 +4,7 @@ import { HORN_IDS, HORN_TOPICS, lastLevel, SKILL_IDS, type SkillId } from '../sr
 import { TASKS } from '../src/content/tasks.ts'
 import { BLOW_MAX, blows, lips, minutesOf, TRIAL, withRests } from '../src/content/trumpet.ts'
 import { sounding } from '../src/music/trumpet.ts'
-import { holdScore, startScore, STEADY, ToneTracker, type Tone } from '../src/practice/tones.ts'
+import { holdScore, measureOf, startScore, ToneTracker, type Tone } from '../src/practice/tones.ts'
 import { questsFor, questsOn } from '../src/state/game.ts'
 import { readState } from '../src/state/migrate.ts'
 import { focusOf, initialState, runOf, sessionsOf, withFocus, withRun, type AppState, type Mode } from '../src/state/model.ts'
@@ -170,6 +170,24 @@ describe('Beide Instrumente nebeneinander', () => {
 })
 
 describe('Einzelne Töne', () => {
+  /** Der frühere feste Maßstab, jetzt der nach vier Stufen */
+  const NOW = measureOf({ level: 4, points: 0 })
+  it('der Maßstab beginnt weit und wird nur strenger', () => {
+    let last = measureOf({ level: 0, points: 0 })
+    // Derselbe wacklige, etwas zu kurze Anfängerton: früher zu wenig, am Anfang jetzt gut
+    expect(holdScore(3.3, 3.64, 35, NOW)).toBeLessThan(80)
+    expect(holdScore(3.3, 3.64, 35, last)).toBe(100)
+    for (let level = 0; level <= 8; level++) for (let points = 0; points <= 100; points += 5) {
+      const m = measureOf({ level, points })
+      for (const k of ['steady', 'shaky', 'fine'] as const) expect(m[k], `${k} ${level}/${points}`).toBeLessThanOrEqual(last[k])
+      expect(m.length).toBeGreaterThanOrEqual(last.length)
+      // Kein Sprung, auch nicht beim Bestehen eines Tests
+      expect(last.steady - m.steady, `${level}/${points}`).toBeLessThanOrEqual(1)
+      last = m
+    }
+    expect(measureOf({ level: 1, points: 100 })).toEqual(measureOf({ level: 2, points: 0 }))
+    expect(last.steady).toBeLessThan(NOW.steady)
+  })
   /** Messwerte alle 20 ms: [notierter Ton oder null, Sekunden, Verstimmung in Cent, Schwankung in Cent] */
   function hear(notes: number[], parts: [number | null, number, number?, number?][]) {
     const t = new ToneTracker(notes)
@@ -214,15 +232,15 @@ describe('Einzelne Töne', () => {
   it('misst die Schwankung um die eigene Mitte, Verstimmung stört die Ruhe nicht', () => {
     const calm = hear([60], [[60, 3, 40, 4], [null, 0.5]]).out[0]
     const shaky = hear([60], [[60, 3, 0, 45], [null, 0.5]]).out[0]
-    expect(calm.spread).toBeLessThanOrEqual(STEADY)
+    expect(calm.spread).toBeLessThanOrEqual(NOW.steady)
     expect(shaky.spread).toBeGreaterThan(30)
-    expect(holdScore(calm.secs, 3, calm.spread)).toBe(100)
-    expect(holdScore(shaky.secs, 3, shaky.spread)).toBeLessThan(80)
+    expect(holdScore(calm.secs, 3, calm.spread, NOW)).toBe(100)
+    expect(holdScore(shaky.secs, 3, shaky.spread, NOW)).toBeLessThan(80)
   })
   it('bewertet Länge voll und Unruhe milder', () => {
-    expect(holdScore(4, 4, 0)).toBe(100)
-    expect(holdScore(2, 4, 0)).toBeLessThan(60)
-    expect(holdScore(4, 4, 200)).toBe(60)
+    expect(holdScore(4, 4, 0, NOW)).toBe(100)
+    expect(holdScore(2, 4, 0, NOW)).toBeLessThan(60)
+    expect(holdScore(4, 4, 200, NOW)).toBe(60)
     expect(startScore(3, 3)).toBe(100)
     expect(startScore(3, 4)).toBe(75)
     expect(startScore(0, 0)).toBe(0)

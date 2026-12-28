@@ -1,7 +1,7 @@
 {
   "name": "learnpiano",
   "private": true,
-  "version": "2.5.0",
+  "version": "2.6.0",
   "type": "module",
   "description": "Klavier lernen ohne MIDI: tägliche Lektionen, zwölf Kompetenzen, echte Noten und Mikrofon-Erkennung",
   "scripts": {

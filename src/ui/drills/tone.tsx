@@ -3,11 +3,11 @@ import { chime, loadSamples, playNote } from '../../audio/engine.ts'
 import { onFrame } from '../../audio/mic.ts'
 import { midiName } from '../../music/pitch.ts'
 import { gripOf, sounding, withGrip, written } from '../../music/trumpet.ts'
-import { holdScore, startScore, STEADY, ToneTracker, type Tone } from '../../practice/tones.ts'
+import { holdScore, measureOf, startScore, ToneTracker, type Tone } from '../../practice/tones.ts'
 import type { Step } from '../../content/index.ts'
 import { hear } from '../../state/session.ts'
 import { touch } from '../../state/timer.ts'
-import { useStore } from '../../state/store.ts'
+import { store, useStore } from '../../state/store.ts'
 import { Bar, Icon, useMic, useWakeLock } from '../kit.tsx'
 import { MicChip } from '../practice.tsx'
 import { Lauschsaite, Saite } from '../saite.tsx'
@@ -17,15 +17,16 @@ import { Finished } from './shared.tsx'
 
 /** So lange (s) muss der Ton stehen, bis er zählt */
 const STAND = 0.8
-/** Bis zu so viel Cent daneben heißt „stimmt“ */
-const FINE = 20
+/** Der Maßstab zum Können. Er bleibt während einer Übung gleich, auch wenn sich der Kreis dabei füllt. */
+const useMeasure = () => useState(() => measureOf(store.get().skills['t-ton']))[0]
 type Heard = { note: number; cents: number }
 
 /** Stimmanzeige: links zu tief, rechts zu hoch, in der Mitte stimmt es */
 export function Stimmung({ cents }: { cents: number | null }) {
+  const { fine } = useMeasure()
   const x = Math.max(-50, Math.min(50, cents ?? 0))
   return (
-    <div class={`stimmung${cents === null ? ' still' : Math.abs(cents) <= FINE ? ' gut' : ''}`} role="img" aria-label={cents === null ? 'Stimmanzeige, noch kein Ton' : `${Math.abs(cents)} Cent zu ${cents < 0 ? 'tief' : 'hoch'}`}>
+    <div class={`stimmung${cents === null ? ' still' : Math.abs(cents) <= fine ? ' gut' : ''}`} role="img" aria-label={cents === null ? 'Stimmanzeige, noch kein Ton' : `${Math.abs(cents)} Cent zu ${cents < 0 ? 'tief' : 'hoch'}`}>
       <span>tiefer</span><div><i style={{ left: `${x + 50}%` }} /></div><span>höher</span>
     </div>
   )
@@ -206,7 +207,9 @@ export function HoldDrill({ step, exam, onDone }: HornDrill<'hold'>) {
   const [wrong, setWrong] = useState(false)
   const on = mic === 'on' && !self
   useWakeLock()
+  const measure = useMeasure()
   const target = (beats * 60) / tempo
+  const enough = target * measure.length
   const [list, setList] = useState<{ secs: number; spread: number; score: number }[]>([])
   const [now, setNow] = useState<Tone | null>(null)
   const [say, setSay] = useState('')
@@ -214,11 +217,11 @@ export function HoldDrill({ step, exam, onDone }: HornDrill<'hold'>) {
   const name = (n: number) => midiName(n, sys)
   const choice = notes.map(name).join(' oder ')
   const book = (x: Tone) => {
-    const whole = x.secs >= target * 0.95
-    setList((l) => [...l, { secs: x.secs, spread: x.spread, score: holdScore(x.secs, target, x.spread) }])
+    const whole = x.secs >= enough
+    setList((l) => [...l, { secs: x.secs, spread: x.spread, score: holdScore(x.secs, target, x.spread, measure) }])
     hear(sounding(x.note!), 'R')
     setSay(!whole ? `${Math.min(beats - 1, Math.round((x.secs * tempo) / 60))} von ${beats} Schlägen. Atme tiefer ein und teil dir die Luft ein.`
-      : x.spread <= STEADY ? 'Ganz gehalten, und die Höhe blieb ruhig. Setz ab und atme ein.' : 'Ganz gehalten. Die Höhe schwankte noch, lass die Luft gleichmäßiger fließen.')
+      : x.spread <= measure.steady ? 'Ganz gehalten, und die Höhe blieb ruhig. Setz ab und atme ein.' : 'Ganz gehalten. Die Höhe schwankte noch, lass die Luft gleichmäßiger fließen.')
   }
   const { loud } = useTones(on && !over, notes, {
     onTone: (x) => {
@@ -238,10 +241,12 @@ export function HoldDrill({ step, exam, onDone }: HornDrill<'hold'>) {
   useEffect(() => { if (over && score >= 80) chime() }, [over])
   if (wrong) return <Own texts={HELD} onDone={onDone} />
   if (over) {
-    const whole = list.filter((x) => x.secs >= target * 0.95).length
+    const whole = list.filter((x) => x.secs >= enough).length
+    const spread = Math.round(list.reduce((a, x) => a + x.spread, 0) / rounds)
+    const calm = spread <= measure.steady
     return (
       <Finished score={score} title={exam ? `${score} von 100 Punkten` : `${whole} von ${rounds} Tönen ganz gehalten`}
-        text={score >= 80 ? 'Deine Luft reicht, und der Ton bleibt ruhig.' : whole < rounds ? 'Atme tief ein und fang sofort an, dann reicht die Luft länger.' : 'Die Höhe schwankte noch. Blas bis zum Schluss gleich stark.'}
+        text={`${whole < rounds ? 'Atme tief ein und fang sofort an, dann reicht die Luft länger.' : calm ? 'Deine Luft reicht, und der Ton bleibt ruhig.' : 'Deine Luft reicht. Blas jeden Ton bis zum Schluss gleich stark, dann wird er ruhiger.'} Die Höhe schwankte um ${spread} Cent. Bei deinem Stand gelten bis ${measure.steady} Cent als ruhig, mit jeder Stufe etwas weniger.`}
         onAgain={exam ? undefined : () => again()} onDone={() => onDone(score)} extra={score < 80 && <button type="button" class="btn" onClick={() => setWrong(true)}>Mikrofon lag falsch</button>} />
     )
   }

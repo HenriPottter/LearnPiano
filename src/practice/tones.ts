@@ -63,13 +63,38 @@ export class ToneTracker {
   take(): Tone | null { const x = this.now; this.rest = true; return x }
 }
 
-/** Bis zu so viel Cent Schwankung ist ein Ton ruhig, ab dem zweiten Wert ganz unruhig */
-export const STEADY = 12
-const SHAKY = 45
+/** Wie streng ein Ton beurteilt wird, alles außer `length` in Cent */
+export interface Measure {
+  /** Bis zu so viel Schwankung ist ein Ton ruhig */
+  steady: number
+  /** Ab so viel Schwankung ist er ganz unruhig */
+  shaky: number
+  /** Bis zu so viel neben der richtigen Höhe heißt „stimmt“ */
+  fine: number
+  /** Dieser Anteil der verlangten Zeit genügt für einen ganz gehaltenen Ton */
+  length: number
+}
+/** Maßstab nach 0 bis 5 bestandenen Stufen in „Ton und Ansatz“. Am Anfang weit, denn erst mit der Zeit halten die Lippen die Höhe. */
+const LADDER: Measure[] = [
+  { steady: 35, shaky: 100, fine: 40, length: 0.85 },
+  { steady: 26, shaky: 80, fine: 32, length: 0.88 },
+  { steady: 19, shaky: 62, fine: 26, length: 0.91 },
+  { steady: 15, shaky: 52, fine: 22, length: 0.93 },
+  { steady: 12, shaky: 45, fine: 20, length: 0.95 },
+  { steady: 10, shaky: 40, fine: 15, length: 0.95 },
+]
+/** Der Maßstab wächst mit der Stufe und dazwischen mit dem Kreis (0 bis 100), ohne Sprung beim Bestehen */
+export function measureOf({ level, points }: { level: number; points: number }): Measure {
+  const at = Math.max(0, Math.min(LADDER.length - 1, level + points / 100))
+  const a = LADDER[Math.floor(at)]
+  const b = LADDER[Math.ceil(at)]
+  const mix = (k: keyof Measure) => a[k] + (b[k] - a[k]) * (at % 1)
+  return { steady: Math.round(mix('steady')), shaky: mix('shaky'), fine: mix('fine'), length: mix('length') }
+}
 /** Punkte für einen langen Ton: Die Länge zählt voll, eine unruhige Tonhöhe kostet höchstens 40 Prozent */
-export function holdScore(secs: number, target: number, spread: number): number {
-  const length = Math.min(1, secs / (target * 0.95))
-  const shake = Math.max(0, Math.min(1, (spread - STEADY) / (SHAKY - STEADY)))
+export function holdScore(secs: number, target: number, spread: number, m: Measure): number {
+  const length = Math.min(1, secs / (target * m.length))
+  const shake = Math.max(0, Math.min(1, (spread - m.steady) / (m.shaky - m.steady)))
   return Math.round(100 * length * (1 - 0.4 * shake))
 }
 /** Punkte fürs Ansetzen: wie viele der Versuche gleich ansprachen */

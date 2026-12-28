@@ -6,6 +6,10 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.6.0', date: '2026-12-28', notes: [
+    'Trompete: Lange Töne werden am Anfang nachsichtiger bewertet. Mit jeder Stufe in „Ton und Ansatz“ und mit dem Kreis dazwischen wird der Maßstab nach und nach strenger.',
+    'Nach den langen Tönen steht da, um wie viel Cent die Höhe schwankte und wie viel bei deinem Stand als ruhig gilt.',
+  ] },
   { nr: '2.5.0', date: '2026-12-27', notes: [
     'Trompete: Nach der ersten Lektion plant die App jede weitere, mit 15, 30 oder 50 Minuten. Blasen wechselt sich mit Rhythmus, Gehör und Pausen ab.',
     'Vier neue Themen: Haltung und Atmung, Summen, der erste Ton, lange Töne. Rhythmus und Gehör zählen für beide Instrumente.',
