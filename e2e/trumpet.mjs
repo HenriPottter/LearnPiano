@@ -317,7 +317,16 @@ export const trumpetTests = {
     ok((await state(p)).instrument === 'trumpet' && !(await p.getByText(/zuletzt vor/).count()), 'Wechsel über den Hinweis')
     await visit(p, { name: 'progress' }); await title(p, 'Fortschritt')
     const text = (await p.locator('main').innerText()).replace(/\s+/g, ' ')
-    for (const t of ['50 Minuten in 14 Tagen, davon 10 an der Trompete', '40 Min. davon am Klavier', '10 Min. davon an der Trompete', '1 von 9 Stücken', 'von 5 Griffen sicher']) ok(text.includes(t), `„${t}“ fehlt: ${text.slice(0, 500)}`)
+    for (const t of ['50 Minuten in 14 Tagen', 'Klavier 40', 'Trompete 10', '40 Min. davon am Klavier', '10 Min. davon an der Trompete', '1 von 9 Stücken', 'von 5 Griffen sicher']) ok(text.includes(t), `„${t}“ fehlt: ${text.slice(0, 500)}`)
+    // Saite und Rohr hängen aneinander, ihre Längen verhalten sich wie die Minuten: 20 und 10, am anderen Tag nur 20 am Klavier
+    const bars = () => p.evaluate(() => [...document.querySelectorAll('.chart svg > g')].filter((g) => g.querySelector('.kern, .rohr')).map((g) => ['.kern', '.rohr .r1'].map((s) => { const b = g.querySelector(s)?.getBBox(); return b ? [b.y, b.y + b.height] : null })))
+    for (const on of ['trumpet', 'piano']) {
+      if (on === 'piano') { await visit(p, { name: 'home' }); await click(p, 'Klavier'); await visit(p, { name: 'progress' }); await title(p, 'Fortschritt') }
+      const [[string, tube], [alone, none]] = await bars()
+      const min = (alone[1] - alone[0]) / 20
+      ok(none === null && Math.abs(string[1] - string[0] - 20 * min) <= 1.1 && Math.abs(tube[1] - string[0] - 30 * min) <= 0.1 && Math.abs(tube[0] - string[1] - 2) <= 0.1, `${on}: ${JSON.stringify([string, tube, alone, none])}`)
+      ok(await p.evaluate(() => getComputedStyle(document.querySelector('.chart .rohr .r2')).stroke !== 'none' && getComputedStyle(document.querySelector('.teile .als-trumpet')).backgroundImage !== getComputedStyle(document.querySelector('.teile .als-piano')).backgroundImage), `${on}: Rohr und Saite sehen gleich aus`)
+    }
     await p.getByText('Als Tabelle').click(); ok((await p.locator('.chart th').allInnerTexts()).join() === 'Tag,Minuten,Klavier,Trompete', 'Spalten der Tabelle')
     return p
   },

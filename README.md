@@ -57,7 +57,7 @@ Nach dem ersten vollständigen Laden läuft die App offline.
 
 ## Lernstand
 
-Der Stand liegt nur im Browser des Geräts. Unter **Einstellungen → Stand sichern** lässt er sich als Datei sichern und auf einem anderen Gerät laden.
+Der Stand liegt nur im Browser des Geräts. Unter **Einstellungen → Stand sichern** lässt er sich als Datei sichern und auf einem anderen Gerät laden, dort gleich auf der ersten Seite der Einrichtung oder später in den Einstellungen.
 
 Bis Version 1 führte die App durch 60 feste Lektionen. Stände und Sicherungsdateien aus dieser Zeit rechnet sie automatisch in Kompetenzen um. Der alte Eintrag im Browser bleibt dabei als Sicherung liegen.
 

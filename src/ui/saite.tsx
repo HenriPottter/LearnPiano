@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { loadSamples, playNote } from '../audio/engine.ts'
-import { useHorn } from '../state/store.ts'
+import { useHorn, type Instrument } from '../state/store.ts'
 
 /** Das Bildprinzip der App: Die Länge einer Saite ist Zeit oder Menge, ihre Dicke zeigt, wie gründlich
     etwas geübt ist, und sie schwingt, wenn es gerade dran ist.
@@ -9,9 +9,9 @@ import { useHorn } from '../state/store.ts'
     An der Trompete macht das Stylesheet (.horn) daraus Rohre: eng, mittel, weit, und statt der Schwingung strömt Luft. */
 export type Weight = 0 | 1 | 2 | 3
 
-export function Saite({ w = 1, live, up, style, title }: { w?: Weight; live?: boolean; up?: boolean; style?: Record<string, string | number>; title?: string }) {
+export function Saite({ w = 1, live, up, style, title, als }: { w?: Weight; live?: boolean; up?: boolean; style?: Record<string, string | number>; title?: string; /** Aussehen dieses Instruments, gleich welches gewählt ist (nur für w = 2) */ als?: Instrument }) {
   return (
-    <span class={`saite w${w}${live ? ' live' : ''}${up ? ' up' : ''}`} style={style} title={title} aria-hidden="true">
+    <span class={`saite w${w}${live ? ' live' : ''}${up ? ' up' : ''}${als ? ` als-${als}` : ''}`} style={style} title={title} aria-hidden="true">
       {live && <Bauch up={up} />}
     </span>
   )

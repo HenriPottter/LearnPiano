@@ -6,6 +6,10 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '3.1.0', date: '2026-12-28', notes: [
+    '„Fortschritt“ zeigt jeden Tag als einen Balken aus beiden Instrumenten: oben die Saite fürs Klavier, daran das Messingrohr für die Trompete. Zusammen sind sie so lang wie deine Übungszeit an dem Tag. Tipp auf einen Tag, dann stehen die Minuten darüber.',
+    'Auf der ersten Seite der Einrichtung steht jetzt „Stand laden“. So nimmst du deinen gesicherten Stand gleich mit, wenn du die App neu auf den Startbildschirm legst oder das Gerät wechselst.',
+  ] },
   { nr: '3.0.0', date: '2026-12-28', notes: [
     'Die App heißt jetzt „Musikstunde“, denn hier lernst du Klavier und Trompete. Dein Stand bleibt, wie er ist.',
     'Unter dem Symbol auf dem Startbildschirm steht weiter der alte Name. Das stört nicht. Lösch das Symbol nicht, ohne vorher in den Einstellungen deinen Stand zu sichern.',

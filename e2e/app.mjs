@@ -2,7 +2,7 @@
 import { SKILL_IDS } from '../src/content/skills.ts'
 import { buildSession } from '../src/state/session.ts'
 import { readFileSync } from 'node:fs'
-import { DAY, ok, KEY, OLD, base, at, near, ready, ending, v1, open, close, visit, state, click, title, noOverflow, pct, until, endOfFlight } from './helpers.mjs'
+import { DAY, ok, KEY, OLD, base, at, horned, near, ready, ending, v1, open, close, visit, state, click, title, noOverflow, pct, until, endOfFlight } from './helpers.mjs'
 
 const VIEWS = [
   ...['home', 'skills', 'library', 'training', 'progress', 'settings', 'mic', 'placement'].map((name) => ({ name })),
@@ -42,6 +42,21 @@ export const appTests = {
     return p
   },
 
+  async 'Einrichtung: gesicherter Stand lässt sich gleich laden'() {
+    const p = await open(null, null)
+    const load = async (text) => {
+      const [choice] = await Promise.all([p.waitForEvent('filechooser'), click(p, 'Stand laden')])
+      await choice.setFiles({ name: 'stand.json', mimeType: 'application/json', buffer: Buffer.from(text) })
+    }
+    await load('{"version":9}'); await p.getByText('keinen gültigen Lernstand').waitFor()
+    ok(!(await state(p))?.onboarded && (await p.getByRole('button', { name: 'Einrichten' }).count()) === 1, 'Einrichtung nach falscher Datei verlassen')
+    await load(JSON.stringify(horned([], { xp: 777 })))
+    await p.getByRole('button', { name: 'Lektion starten' }).waitFor()
+    const s = await state(p)
+    ok(s.onboarded && s.xp === 777 && s.instrument === 'trumpet' && s.topics['t-probe'], 'nicht geladen: ' + JSON.stringify(s).slice(0, 300))
+    await p.reload(); await p.getByRole('button', { name: 'Lektion starten' }).waitFor()
+    return p
+  },
   async 'Express-Lektion ohne Mikrofon von Anfang bis Ende'() {
     const p = await open(at(1), { name: 'home' }, { speed: 20 })
     await p.getByRole('radio', { name: /Express/ }).click(); await click(p, 'Lektion starten')

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'preact/hooks'
+import { useState } from 'preact/hooks'
 import { applyVolume, playNote } from '../audio/engine.ts'
 import { applyMicSettings, chooseMic } from '../audio/mic.ts'
-import { dayKey, readState, saveFailed, setSettings, setTrumpet, setTuning, SPLIT_AUDIO, store, tuningOf, useHorn, useStore } from '../state/store.ts'
+import { dayKey, saveFailed, setSettings, setTrumpet, setTuning, SPLIT_AUDIO, store, tuningOf, useHorn, useStore } from '../state/store.ts'
 import { BUILD, longDate, VERSIONS } from '../versions.ts'
-import { Icon, MicSource, MicSwitch, Modal, Regler, Seg, Stepper, Switch } from './kit.tsx'
+import { Icon, LoadState, MicSource, MicSwitch, Modal, Regler, Seg, Stepper, Switch } from './kit.tsx'
 import { go } from './nav.ts'
 
 export function SettingsPage() {
@@ -11,7 +11,6 @@ export function SettingsPage() {
   const horn = useHorn()
   const reads = useStore((x) => x.trumpet.reads)
   const { a4, gate } = tuningOf(useStore((x) => x))
-  const file = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
   const [reset, setReset] = useState(false)
   const exportData = () => {
@@ -21,17 +20,6 @@ export function SettingsPage() {
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
     setMsg('Dein Stand wurde als Datei gespeichert.')
-  }
-  const importData = async (f?: File) => {
-    if (!f) return
-    try {
-      // Alte Dateien werden dabei in Kompetenzen umgerechnet, die Übersicht zeigt das Ergebnis
-      store.replace(readState(JSON.parse(await f.text())))
-      applyVolume()
-      applyMicSettings()
-      setMsg('Dein Stand wurde geladen.')
-    } catch { setMsg('Diese Datei enthält keinen gültigen Lernstand. Es wurde nichts geändert.') }
-    if (file.current) file.current.value = ''
   }
   const loud = horn ? 'Lautstärke der Töne' : 'Klavierlautstärke'
   return (
@@ -68,9 +56,8 @@ export function SettingsPage() {
       </section>
       <section class="group"><h2>Lernstand</h2>
         <p class="muted">Alles wird nur in diesem Browser gespeichert. Sichere deinen Stand gelegentlich als Datei, besonders vor einem Gerätewechsel. Dateien aus der Zeit des Lehrgangs rechnet die App beim Laden in Kompetenzen um.</p>
-        <div class="row wrap"><button type="button" class="btn" onClick={exportData}>Stand sichern</button><button type="button" class="btn" onClick={() => file.current?.click()}>Stand laden</button>
+        <div class="row wrap"><button type="button" class="btn" onClick={exportData}>Stand sichern</button><LoadState say={setMsg} />
           {!horn && <button type="button" class="btn" onClick={() => go({ name: 'placement' })}>Einstufung wiederholen</button>}<button type="button" class="btn danger" onClick={() => setReset(true)}>Zurücksetzen</button></div>
-        <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void importData(e.currentTarget.files?.[0])} />
         {msg && <p role="status">{msg}</p>}
         {saveFailed && <p role="alert"><b>Dieser Browser speichert gerade nichts.</b> Sichere deinen Stand als Datei und gib Speicherplatz frei, sonst geht er beim Schließen verloren.</p>}
       </section>

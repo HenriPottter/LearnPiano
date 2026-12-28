@@ -4,7 +4,7 @@ import { FIVE } from '../content/trumpet.ts'
 import { BADGES, levelOf, levelTitle, liveStreak, timeOn } from '../state/game.ts'
 import { MODES } from '../state/session.ts'
 import { stagesOf } from '../state/skills.ts'
-import { addDays, dayKey, piecesOf, useHorn, useStore } from '../state/store.ts'
+import { addDays, dayKey, piecesOf, useStore, type Instrument } from '../state/store.ts'
 import { Seg, plural, useWidth } from './kit.tsx'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 
@@ -12,13 +12,12 @@ const DOW = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 const parse = (k: string) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) }
 const long = (k: string) => parse(k).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
 
-/** Übungsminuten je Tag: eine Reihe, eine Farbe, Ziel als Referenzlinie. An der Trompete Rohre statt Saiten. */
+/** Übungsminuten je Tag: oben die Saite fürs Klavier, daran das Rohr für die Trompete, zusammen die Zeit des Tages. Ziel als Referenzlinie. */
 function Minutes({ days }: { days: number }) {
   const act = useStore((s) => s.activity)
   const blown = useStore((s) => s.trumpet.activity)
   const goal = useStore((s) => s.settings.goalMinutes)
   const [sel, setSel] = useState<string | null>(null)
-  const horn = useHorn()
   const today = dayKey()
   const data = Array.from({ length: days }, (_, i) => { const k = addDays(today, i - days + 1); const v = Math.round((act[k] ?? 0) / 60); return { k, v, t: Math.min(v, Math.round((blown[k] ?? 0) / 60)) } })
   const max = Math.max(goal * 1.25, ...data.map((d) => d.v), 20)
@@ -39,24 +38,32 @@ function Minutes({ days }: { days: number }) {
   const horns = data.reduce((a, b) => a + b.t, 0)
   // Aufgeteilt wird nur, wenn in dieser Zeit beide Instrumente dran waren
   const both = horns > 0 && horns < total
-  const part = (t: number) => (both ? `, davon ${t} an der Trompete` : '')
+  // Feste Breite der Zahl, damit beim Antippen eines Tages nichts verrutscht
+  const share = (on: Instrument, name: string, v: number) => <span><Saite w={2} als={on} />{name} <b class="num" style={{ minWidth: `${`${total}`.length}ch` }}>{v}</b></span>
   const most = data.reduce((a, b) => (b.v > a.v ? b : a))
   return (
     <figure class={`chart${wide ? '' : ' slim'}`} ref={ref}>
-      <figcaption>{cur ? <><b>{plural(cur.v, 'Minute', 'Minuten')}</b> am {long(cur.k)}{part(cur.t)}</> : <><b>{plural(total, 'Minute', 'Minuten')}</b> in {days} Tagen{part(horns)}</>}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Übungsminuten der letzten ${days} Tage, insgesamt ${total}${part(horns)}`} onPointerLeave={() => setSel(null)}>
+      <figcaption><span>{cur ? <><b>{plural(cur.v, 'Minute', 'Minuten')}</b> am {long(cur.k)}</> : <><b>{plural(total, 'Minute', 'Minuten')}</b> in {days} Tagen</>}</span>
+        {both && <span class="teile">{share('piano', 'Klavier', (cur?.v ?? total) - (cur?.t ?? horns))} {share('trumpet', 'Trompete', cur?.t ?? horns)}</span>}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Übungsminuten der letzten ${days} Tage, insgesamt ${total}${both ? `, davon ${horns} an der Trompete` : ''}`} onPointerLeave={() => setSel(null)}>
         {Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step).map((v) => <g><line class={v ? 'grid' : 'pinblock'} x1={L} x2={W - R} y1={y(v)} y2={y(v)} />{v > 0 && <text class="ax" x={L - 8} y={y(v) + 4} text-anchor="end">{v}</text>}</g>)}
         <line class="ref" x1={L} x2={W - R} y1={y(goal)} y2={y(goal)} /><text class="ax" x={W - R + 6} y={y(goal) + 4}>Ziel {goal}{wide ? ' Min.' : ''}</text>
         {data.map((d, i) => {
           const x = L + slot * i + slot / 2
           const now = d.k === today
           const e = y(d.v)
+          // Beide Teile hängen aneinander, mit einem schmalen Spalt dazwischen
+          const piano = d.v - d.t
+          const gap = piano > 0 && d.t > 0 ? 1 : 0
+          const s = y(piano) - gap
+          const r = y(piano) + gap
           return (
             <g class={sel === d.k ? 'on' : ''} onPointerEnter={() => setSel(d.k)} onPointerDown={() => setSel(d.k)}>
               <rect class="hit" x={L + slot * i} y={0} width={slot} height={H} />
-              {d.v > 0 && (horn ? <g class={now ? 'rohr an' : 'rohr'}>{[1, 2, 3].map((k) => <path class={`r${k}`} d={`M${x} ${T}V${e}`} />)}</g> : now
-                ? <path class="bauch" d={`M${x} ${T}Q${x - 18} ${(T + e) / 2} ${x} ${e}Q${x + 18} ${(T + e) / 2} ${x} ${T}`} />
-                : <><path class="kern" d={`M${x} ${T}V${e}`} /><path class="wickel" d={`M${x} ${T}V${e}`} /></>)}
+              {piano > 0 && (now
+                ? <path class="bauch" d={`M${x} ${T}Q${x - 18} ${(T + s) / 2} ${x} ${s}Q${x + 18} ${(T + s) / 2} ${x} ${T}`} />
+                : <><path class="kern" d={`M${x} ${T}V${s}`} /><path class="wickel" d={`M${x} ${T}V${s}`} /></>)}
+              {d.t > 0 && <g class={now ? 'rohr an' : 'rohr'}>{[1, 2, 3].map((k) => <path class={`r${k}`} d={`M${x} ${r + (k > 1 ? 1 : 0)}V${e - (k > 1 ? 1 : 0)}`} />)}</g>}
               {(days <= 14 || i % 7 === (days - 1) % 7) && <text class={`ax${now ? ' now' : ''}`} x={x} y={16} text-anchor="middle">{days <= 14 ? DOW[parse(d.k).getDay()] : `${parse(d.k).getDate()}.${parse(d.k).getMonth() + 1}.`}</text>}
               {d.v > 0 && (sel === d.k || (sel === null && (now || d === most))) && <text class="val" x={x} y={e + 20} text-anchor="middle">{d.v}</text>}
             </g>
@@ -69,8 +76,8 @@ function Minutes({ days }: { days: number }) {
 }
 
 /** Kennzahl als Saite: Die Länge ist der Anteil am nächsten Ziel */
-function Wert({ v, text, share, w = 2 }: { v: string; text: string; share: number; w?: Weight }) {
-  return <li><b class="num">{v}</b><span>{text}</span><Saite w={share > 0 ? w : 0} style={share > 0 ? { width: `${Math.max(2, Math.min(1, share) * 100)}%` } : undefined} /></li>
+function Wert({ v, text, share, w = 2, als }: { v: string; text: string; share: number; w?: Weight; als?: Instrument }) {
+  return <li><b class="num">{v}</b><span>{text}</span><Saite w={share > 0 ? w : 0} als={als} style={share > 0 ? { width: `${Math.max(2, Math.min(1, share) * 100)}%` } : undefined} /></li>
 }
 
 export function ProgressPage() {
@@ -96,7 +103,7 @@ export function ProgressPage() {
       <ul class="werte">
         <Wert v={plural(streak, 'Tag', 'Tage')} text={`in Folge, Rekord ${s.streak.best}`} share={s.streak.best ? streak / s.streak.best : 0} />
         <Wert v={`${hours < 10 ? hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(hours)} Std.`} text={`geübt, nächste Marke ${goal}`} share={hours / goal} />
-        {piano > 0 && horn > 0 && <><Wert v={span(piano)} text="davon am Klavier" share={piano / hours} /><Wert v={span(horn)} text="davon an der Trompete" share={horn / hours} /></>}
+        {piano > 0 && horn > 0 && <><Wert v={span(piano)} text="davon am Klavier" share={piano / hours} als="piano" /><Wert v={span(horn)} text="davon an der Trompete" share={horn / hours} als="trumpet" /></>}
         <Wert v={`${stages}`} text={`von ${all} Stufen`} share={stages / all} />
         <Wert v={`${pieces}`} text={`von ${library} Stücken mit zwei Sternen`} share={pieces / library} />
         {on === 'trumpet' ? <Wert v={`${sure}`} text={`von ${FIVE.length} Griffen sicher`} share={sure / FIVE.length} /> : <Wert v={`${sure}`} text={`von ${NOTES} Noten sicher gelesen`} share={sure / NOTES} />}

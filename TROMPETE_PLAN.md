@@ -421,3 +421,13 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Gesicherte Dateien heißen `musikstunde-stand-…`. Alte Dateien lassen sich weiter laden, Speichereinträge und Adresse sind unverändert.
 - Der Text im Willkommensbild spricht weiter nur vom Klavier, denn dort beginnt die Einrichtung.
 - Unter dem Symbol auf dem iPad bleibt der alte Name stehen. Das Symbol nicht löschen, ohne vorher den Stand zu sichern.
+
+### Nachtrag zu M6: Balken je Instrument und „Stand laden“, Version 3.1.0 (28.12.2026)
+
+- Anlass: Die Minuten je Tag sollten als gestapelte Balken je Instrument zu sehen sein. Außerdem soll der Umzug auf ein neues Symbol mit neuem Namen einfach sein.
+- „Fortschritt“ zeigt jeden Tag oben die Saite fürs Klavier und daran das Messingrohr für die Trompete, gleich welches Instrument gewählt ist. Zusammen sind sie so lang wie die Übungszeit des Tages. Heute bleibt hervorgehoben: Die Saite schwingt, das Rohr ist blau.
+- Klavier geprüft: Wer nur Klavier spielt, sieht „Fortschritt“ in allen vier Größen, hell und dunkel, genau wie in 3.0.0. Von 168 Bildern der Klavieransichten unterscheiden sich 8, alle in den Einstellungen wegen der Versionsnummer.
+- Tests: 343 Rechentests und 87 Browsertests, einer davon neu. Alle bestehen.
+- „Stand laden“ steht auch auf der ersten Seite der Einrichtung. Einstellungen und Einrichtung teilen sich den Knopf (`LoadState` in `src/ui/kit.tsx`) und prüfen die Datei deshalb gleich.
+- Neues Symbol: Drei Entwürfe liegen zur Auswahl vor (Ventile auf Tasten, Flügel aus Trompetenrohr, mitschwingende Saite). Eingebaut ist noch keiner.
+- Offen: Ob „Stand sichern“ auf dem iPad aus der installierten App heraus eine Datei anlegt. Für Safari sind Fehler beim Herunterladen aus Web-Apps gemeldet, hier lässt sich das nicht testen.

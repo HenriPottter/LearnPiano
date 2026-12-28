@@ -10,7 +10,7 @@ import { place } from '../state/migrate.ts'
 import { nextTopic } from '../state/skills.ts'
 import { setSettings, setTuning, store, tuningOf, useHorn, useStore, type Settings } from '../state/store.ts'
 import { Mini } from './badge.tsx'
-import { Bar, Foot, Icon, MicSource, Seg, useMic } from './kit.tsx'
+import { Bar, Foot, Icon, LoadState, MicSource, Seg, useMic } from './kit.tsx'
 import { Keys } from './keys.tsx'
 import { go } from './nav.ts'
 import { Antwort, Bezug, Lauschsaite } from './saite.tsx'
@@ -250,13 +250,16 @@ function Probe({ def }: { def: Stage['def'] }) {
 
 export function Onboarding() {
   const [p, setP] = useState(0)
+  const [msg, setMsg] = useState('')
   const set = useStore((s) => s.settings)
   const done = () => { store.set((s) => ({ ...s, onboarded: true })); go({ name: 'home' }, true) }
   if (p === 0) return (
     <main class="hello"><div class="hello-in">
       <h1>Diese App hört dein Klavier.</h1>
       <p>Stell das Tablet auf den Notenständer und spiel. Das Mikrofon erkennt die Töne, ein Kabel oder MIDI brauchst du nicht. In täglichen Lektionen wachsen zwölf Kompetenzen, vom ersten Ton bis zu Chopin.</p>
-      <button type="button" class="btn primary big" onClick={() => setP(1)}>Einrichten<Icon n="next" s={24} /></button>
+      {/* Nach dem Laden geht es ohne Einrichtung auf „Heute“ weiter, zu sehen ist hier also nur eine Absage */}
+      <div class="row wrap"><button type="button" class="btn primary big" onClick={() => setP(1)}>Einrichten<Icon n="next" s={24} /></button><LoadState big say={setMsg} /></div>
+      {msg && <p role="status">{msg}</p>}
       <p class="small">Streich über die Saiten, wenn du sie hören willst.</p>
     </div><Bezug /></main>
   )

@@ -1,9 +1,9 @@
 import type { ComponentChildren, JSX, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
-import { acquireMic, chooseMic, micInfo, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
+import { acquireMic, applyMicSettings, chooseMic, micInfo, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
 import type { MicInfo } from '../audio/device.ts'
-import { onFreshAudio, unlock } from '../audio/engine.ts'
-import { useHorn, useStore } from '../state/store.ts'
+import { applyVolume, onFreshAudio, unlock } from '../audio/engine.ts'
+import { readState, store, useHorn, useStore } from '../state/store.ts'
 
 /** Tatsächliche Breite eines Elements, für Zeichnungen in echten Bildpunkten */
 export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
@@ -207,6 +207,28 @@ export function Regler({ value, min = 0, max = 1, step = 0.05, label, onInput, o
 
 export function Bar({ v, max = 100, label }: { v: number; max?: number; label?: string }) {
   return <div class="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}><i style={{ width: `${Math.max(0, Math.min(1, v / max)) * 100}%` }} /></div>
+}
+
+/** Knopf, der einen gesicherten Stand aus einer Datei lädt. `say` erfährt, was dabei herauskam. */
+export function LoadState({ big, say }: { big?: boolean; say: (text: string) => void }) {
+  const file = useRef<HTMLInputElement>(null)
+  const load = async (f?: File) => {
+    if (!f) return
+    try {
+      // Alte Dateien werden dabei in Kompetenzen umgerechnet, die Übersicht zeigt das Ergebnis
+      store.replace(readState(JSON.parse(await f.text())))
+      applyVolume()
+      applyMicSettings()
+      say('Dein Stand wurde geladen.')
+    } catch { say('Diese Datei enthält keinen gültigen Lernstand. Es wurde nichts geändert.') }
+    if (file.current) file.current.value = ''
+  }
+  return (
+    <>
+      <button type="button" class={`btn${big ? ' big' : ''}`} onClick={() => file.current?.click()}>Stand laden</button>
+      <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void load(e.currentTarget.files?.[0])} />
+    </>
+  )
 }
 
 /** Fußzeile einer Aufgabe: Weiter liegt immer unten rechts */

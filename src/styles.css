@@ -264,7 +264,7 @@ button.white:active { background: #dcd5bf; } button.black:active { background: #
 .log { display: flex; gap: 14px; min-height: 36px; flex-wrap: wrap; font-weight: 700; font-size: 1.2rem; font-stretch: 80%; }
 
 /* Fortschritt */
-.chart figcaption { font-size: 1.15rem; margin-bottom: 6px; } .chart figcaption b { font-weight: 800; } .chart svg { width: 100%; display: block; touch-action: pan-y; } .chart .grid { stroke: var(--line); stroke-width: 1; } .chart .pinblock { stroke: var(--ink); stroke-width: 4; } .chart .ax { font: 550 13px var(--text); fill: var(--muted); } .chart .ax.now { font-weight: 800; fill: var(--ink); } .chart .val { font: 800 17px var(--text); fill: var(--ink); } .chart .hit { fill: transparent; } .chart .ref { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; } .chart .kern { stroke: var(--cu-d); stroke-width: 11; } .chart .wickel { stroke: var(--cu); stroke-width: 11; stroke-dasharray: 3 1; } .chart .on .kern, .chart .on .wickel { stroke-width: 15; } .slim .kern, .slim .wickel { stroke-width: 7; } .slim .on .kern, .slim .on .wickel { stroke-width: 9; } .slim .ax { font-size: 12px; font-stretch: 85%; } .chart .bauch { fill: var(--belly); stroke: var(--steel); stroke-width: 2.5; }
+.chart figcaption { font-size: 1.15rem; margin-bottom: 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 28px; } .teile { display: flex; gap: 22px; } .teile > span { white-space: nowrap; } .teile b { display: inline-block; } .teile .saite { display: inline-block; vertical-align: middle; width: 26px; margin-right: 8px; } .chart figcaption b { font-weight: 800; } .chart svg { width: 100%; display: block; touch-action: pan-y; } .chart .grid { stroke: var(--line); stroke-width: 1; } .chart .pinblock { stroke: var(--ink); stroke-width: 4; } .chart .ax { font: 550 13px var(--text); fill: var(--muted); } .chart .ax.now { font-weight: 800; fill: var(--ink); } .chart .val { font: 800 17px var(--text); fill: var(--ink); } .chart .hit { fill: transparent; } .chart .ref { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 6 4; } .chart .kern { stroke: var(--cu-d); stroke-width: 11; } .chart .wickel { stroke: var(--cu); stroke-width: 11; stroke-dasharray: 3 1; } .chart .on .kern, .chart .on .wickel { stroke-width: 15; } .slim .kern, .slim .wickel { stroke-width: 7; } .slim .on .kern, .slim .on .wickel { stroke-width: 9; } .slim .ax { font-size: 12px; font-stretch: 85%; } .chart .bauch { fill: var(--belly); stroke: var(--steel); stroke-width: 2.5; }
 details summary { cursor: pointer; color: var(--muted); padding: 12px 0; } table { border-collapse: collapse; width: 100%; max-width: 500px; } td, th { text-align: left; padding: 6px 0; border-bottom: 1px solid var(--line); } td + td, th + th { padding-left: 14px; }
 .page > section > h2 { margin-bottom: 16px; }
 .werte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 24px 32px; } .werte li { display: grid; grid-template-rows: auto 1fr 18px; gap: 4px; } .werte b { font-size: 2.6rem; line-height: 1; font-weight: 750; font-stretch: 75%; } .werte span:not(.saite) { color: var(--muted); font-size: .96rem; line-height: 1.3; } .werte .saite { align-self: center; }
@@ -283,7 +283,7 @@ details summary { cursor: pointer; color: var(--muted); padding: 12px 0; } table
 
 /* Trompete gewählt: Rohre statt Saiten. Dieselben Bausteine, nur andere Farben und Streifen.
    Länge = Zeit oder Menge, Weite = wie gründlich geübt, blau = hier strömt gerade Luft. */
-.horn {
+.horn, .chart, .als-trumpet {
   --m0: #3b2407; --m1: #a3620f; --m2: #e8ba45; --m3: #f9e191; --m4: #fffdf0;
   --n0: #182635; --n1: #3d5168; --n2: #8fa3b4; --n3: #d3dde4; --n4: #fff;
   --p0: #0b2154; --p1: #1a479d; --p2: var(--rh); --p3: #7fa6ee; --p4: #eef4ff;
@@ -296,10 +296,10 @@ details summary { cursor: pointer; color: var(--muted); padding: 12px 0; } table
   --blau: linear-gradient(90deg, var(--p0) 1px, transparent 1px calc(100% - 1px), var(--p0) 0);
 }
 /* Auf Gelb ist helles Messing genau der Grund. Dort einen Ton dunkler, sonst verschwinden die Rohre. */
-:root[data-ground='plate']:not([data-theme='dark']).horn { --m0: #33200a; --m1: #8f4d0c; --m2: #d9982a; --m3: #f6d680; --m4: #fffbe8; }
-:root[data-theme='dark'].horn { --m4: #fbf3d6; --n4: #eef2f5; --p0: #0d1d44; --p1: #2f5cb8; --p3: #a9c5fb; --p4: #f3f7ff; --perle: #e9e2cf; --pm1: #d9ddd3; --pm2: #e6d5cc; --pm3: #d6d6e0; --pms: #bfb49c; }
+:root[data-ground='plate']:not([data-theme='dark']).horn, :root[data-ground='plate']:not([data-theme='dark']) :is(.chart, .als-trumpet) { --m0: #33200a; --m1: #8f4d0c; --m2: #d9982a; --m3: #f6d680; --m4: #fffbe8; }
+:root[data-theme='dark'].horn, :root[data-theme='dark'] :is(.chart, .als-trumpet) { --m4: #fbf3d6; --n4: #eef2f5; --p0: #0d1d44; --p1: #2f5cb8; --p3: #a9c5fb; --p4: #f3f7ff; --perle: #e9e2cf; --pm1: #d9ddd3; --pm2: #e6d5cc; --pm3: #d6d6e0; --pms: #bfb49c; }
 .horn .saite.w1, .horn .answer:not(:disabled):active .saite { height: 5px; background: var(--kante), linear-gradient(var(--eng)); }
-.horn .saite.w2 { height: 8px; background: var(--kante), linear-gradient(var(--mittel)); }
+.horn .saite.w2, .saite.w2.als-trumpet { height: 8px; background: var(--kante), linear-gradient(var(--mittel)); } .horn .saite.w2.als-piano { height: 7px; background: repeating-linear-gradient(90deg, var(--cu) 0 2px, var(--cu-d) 2px 3px); }
 .horn .saite.w3 { height: 13px; background: linear-gradient(90deg, var(--m0) 1px, transparent 1px 5px, var(--m0) 5px 6px, transparent 6px calc(100% - 6px), var(--m0) calc(100% - 6px) calc(100% - 5px), transparent calc(100% - 5px) calc(100% - 1px), var(--m0) 0), linear-gradient(var(--weit)); }
 .horn .saite.live { height: 20px; background: var(--blau) center / 100% 10px no-repeat, linear-gradient(var(--luft)) center / 100% 10px no-repeat; } .horn .saite.live > svg, .horn .finished > .saite::before { display: none; }
 .horn .lausch > .saite, .horn .lausch > .luft { position: absolute; left: 0; top: 50%; translate: 0 -50%; } .horn .lausch > .saite { transition: width .09s linear; }
