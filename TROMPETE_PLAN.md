@@ -6,8 +6,8 @@ Die App „Musikstunde“, bis Version 2.9.1 „Klavierstunde“, bekommt einen 
 
 ## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1 bis M6. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4), 2.8.0 (M5), 2.9.0 und 2.9.1 seit dem 28.12.2026. Version 3.0.0 (M6) liegt nur auf dem Arbeitsbranch.
-- **Als Nächstes:** Go für 3.0.0. Danach ist Version 1 der Trompete vollständig, die Stationen 4 bis 6 brauchen einen eigenen Plan.
+- **Fertig:** M1 bis M6. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4), 2.8.0 (M5), 2.9.0, 2.9.1 und 3.0.0 (M6) seit dem 28.12.2026.
+- **Als Nächstes:** Rückmeldung von iPad und Trompete zu 3.0.0. Version 1 der Trompete ist vollständig, die Stationen 4 bis 6 brauchen einen eigenen Plan.
 - **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Mit 2.9.0 passen die Bewertung in Stücken und das Mikrofon nach dem Schließen der App.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
@@ -221,7 +221,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
 - **Version:** 3.0.0
 
-**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0, M5 mit Version 2.8.0 und den Nachträgen 2.9.0 und 2.9.1. Jede weitere nur mit eigenem, ausdrücklichem Go.
+**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0, M5 mit Version 2.8.0 und den Nachträgen 2.9.0 und 2.9.1, M6 mit Version 3.0.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
 
 ## 7. Risiken und was nicht gebaut wird
 
@@ -256,7 +256,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | M3 | fertig, 27.12.2026, veröffentlicht 28.12.2026, Version 2.5.0 | siehe unten | siehe unten |
 | M4 | fertig und veröffentlicht, 28.12.2026, Version 2.7.0 | siehe unten | siehe unten |
 | M5 | fertig und veröffentlicht, 28.12.2026, Version 2.8.0 | siehe unten | siehe unten |
-| M6 | fertig auf dem Arbeitsbranch, 28.12.2026, Version 3.0.0 | siehe unten | siehe unten |
+| M6 | fertig und veröffentlicht, 28.12.2026, Version 3.0.0 | siehe unten | siehe unten |
 
 ### M1: Klavierteil absichern
 

@@ -1,6 +1,6 @@
-# Klavierstunde
+# Musikstunde
 
-Web-App zum Klavierlernen vom Anfang bis zum mittleren Niveau, für ein Tablet im Querformat auf dem Notenständer. Das Klavier hat kein MIDI: Die App hört über das Mikrofon zu, und jede Übung muss auch ohne Mikrofon funktionieren.
+Web-App zum Lernen von Klavier (Anfang bis mittleres Niveau) und B-Trompete (Anfang), für ein Tablet im Querformat auf dem Notenständer. Die Instrumente haben kein MIDI: Die App hört über das Mikrofon zu, und jede Übung muss auch ohne Mikrofon funktionieren.
 
 ## Feste Vorgaben
 
@@ -59,10 +59,12 @@ Node ab 22.18.
 **Spielstand**
 - Er liegt nur im Browser. Alte Stände und `.json`-Dateien müssen immer ladbar bleiben und sich automatisch umrechnen (`src/state/migrate.ts`).
 - Der alte Eintrag `learnpiano-v1` bleibt absichtlich als Sicherung liegen.
+- `activity` ist die gemeinsame Übungszeit, `trumpet.activity` der darin enthaltene Teil der Trompete. Die Klavierzeit ist die Differenz (`timeOn`).
 
 **Mikrofon**
 - Mit Headset hört das eingebaute Mikrofon zu, denn AirPods filtern Klavierklang als Störung weg. „Wahl des Geräts“ bleibt nötig: iOS kann den Ton dann auf den Lautsprecher legen.
 - Erwartete Töne zählen schon bei schwachem Signal, falsche erst bei deutlichem. Fehlerfreies Spiel darf nicht an mitklingenden Obertönen scheitern, auch wenn dafür mancher echte Fehlgriff durchgeht.
+- Begleitung und Mikrofon laufen nie zugleich, weil eine Web-App auf iOS Ein- und Ausgang nicht trennen kann. Der Weg über Kopfhörer ist mit `SPLIT_AUDIO` abgeschaltet, nicht gelöscht.
 
 **Aussehen**
 - Saiten tragen die Information: Länge = Zeit oder Menge, Dicke = wie gründlich geübt, Schwingung = jetzt dran. Rechte Hand stahlblau, linke Hand kupfern.
