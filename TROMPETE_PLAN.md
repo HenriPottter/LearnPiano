@@ -6,8 +6,8 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 
 ## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1 bis M5. M5 trägt Version 2.8.0 und liegt auf dem Arbeitsbranch. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0 und 2.7.0 (M4) seit dem 28.12.2026.
-- **Als Nächstes:** Go für die Veröffentlichung von 2.8.0, dann M6, Zusammenführen.
+- **Fertig:** M1 bis M5. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4) und 2.8.0 (M5) seit dem 28.12.2026.
+- **Als Nächstes:** Rückmeldung zu 2.8.0 von der echten Trompete, dann M6, Zusammenführen.
 - **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Zu 2.8.0 steht die Rückmeldung noch aus.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
@@ -221,7 +221,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
 - **Version:** 3.0.0
 
-**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0. M5 (Version 2.8.0) wartet auf das Go. Jede weitere nur mit eigenem, ausdrücklichem Go.
+**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0, M5 mit Version 2.8.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
 
 ## 7. Risiken und was nicht gebaut wird
 
@@ -255,7 +255,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | M2 | fertig und veröffentlicht, 27.12.2026, Version 2.4.0 | siehe unten | siehe unten |
 | M3 | fertig, 27.12.2026, veröffentlicht 28.12.2026, Version 2.5.0 | siehe unten | siehe unten |
 | M4 | fertig und veröffentlicht, 28.12.2026, Version 2.7.0 | siehe unten | siehe unten |
-| M5 | fertig, 28.12.2026, Version 2.8.0, noch nicht veröffentlicht | siehe unten | siehe unten |
+| M5 | fertig und veröffentlicht, 28.12.2026, Version 2.8.0 | siehe unten | siehe unten |
 | M6 | offen | | |
 
 ### M1: Klavierteil absichern
