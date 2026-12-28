@@ -427,7 +427,8 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Anlass: Die Minuten je Tag sollten als gestapelte Balken je Instrument zu sehen sein. Außerdem soll der Umzug auf ein neues Symbol mit neuem Namen einfach sein.
 - „Fortschritt“ zeigt jeden Tag oben die Saite fürs Klavier und daran das Messingrohr für die Trompete, gleich welches Instrument gewählt ist. Zusammen sind sie so lang wie die Übungszeit des Tages. Heute bleibt hervorgehoben: Die Saite schwingt, das Rohr ist blau.
 - Klavier geprüft: Wer nur Klavier spielt, sieht „Fortschritt“ in allen vier Größen, hell und dunkel, genau wie in 3.0.0. Von 168 Bildern der Klavieransichten unterscheiden sich 8, alle in den Einstellungen wegen der Versionsnummer.
-- Tests: 343 Rechentests und 87 Browsertests, einer davon neu. Alle bestehen.
+- Tests: 345 Rechentests und 87 Browsertests, davon 2 und 1 neu. Alle bestehen.
 - „Stand laden“ steht auch auf der ersten Seite der Einrichtung. Einstellungen und Einrichtung teilen sich den Knopf (`LoadState` in `src/ui/kit.tsx`) und prüfen die Datei deshalb gleich.
-- Neues Symbol: Drei Entwürfe liegen zur Auswahl vor (Ventile auf Tasten, Flügel aus Trompetenrohr, mitschwingende Saite). Eingebaut ist noch keiner.
+- Neues Symbol: Aus drei Entwürfen ausgesucht sind die Trompetenventile auf Klaviertasten. Die Zeichnung ist `public/icons/symbol.svg`, die PNG-Bilder sind daraus erzeugt: für das iPad ohne runde Ecken, für zugeschnittene Symbole auf Android um ein Fünftel kleiner, dort laufen die Tasten bis zum Rand weiter. Die Dateinamen sind neu, damit Safari kein altes Bild aus dem Zwischenspeicher nimmt.
+- Auf dem Startbildschirm bleibt das alte Symbol, bis die App dort neu hinzugefügt wird. Das neue beginnt mit leerem Stand, deshalb vorher sichern und in der Einrichtung laden.
 - Offen: Ob „Stand sichern“ auf dem iPad aus der installierten App heraus eine Datei anlegt. Für Safari sind Fehler beim Herunterladen aus Web-Apps gemeldet, hier lässt sich das nicht testen.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Aus den drei schwarzen Tasten wachsen drei Trompetenventile, das mittlere ist gedrückt -->
+<defs>
+<clipPath id="ecken"><rect width="512" height="512" rx="112"/></clipPath>
+<g id="knopf">
+<path fill="#182635" d="M-15 146h30v82h-30z"/><path fill="#8fa3b4" d="M-10 151h20v72h-20z"/><path fill="#d3dde4" d="M-7.8 151H-2v72h-5.8z"/><path fill="#fff" d="M-6.2 151h3v72h-3z"/><path fill="#3d5168" d="M3.6 151h4.2v72H3.6z"/>
+<path fill="#182635" d="M-40 124h80c-6 18-23 20-25 40h-30c-2-20-19-22-25-40z"/><path fill="#8fa3b4" d="M-28 130h56c-8 9-17 13-19 28H-9c-2-15-11-19-19-28z"/><path fill="#fff" d="M-17 130h16l-2 28h-6c-1-13-4-20-8-28z"/>
+<path fill="#fffaf0" stroke="#182635" stroke-width="6" stroke-linejoin="round" d="M-50 110c1-17 26-26 50-26s49 9 50 26z"/>
+<rect fill="#182635" x="-53" y="105" width="106" height="24" rx="6"/><path fill="#182635" d="M-52 105H52v24H-52z"/><path fill="#8fa3b4" d="M-46 111h92v12h-92z"/><path fill="#d3dde4" d="M-35.9 111h26.7v12h-26.7z"/><path fill="#fff" d="M-28.5 111h13.8v12h-13.8z"/><path fill="#3d5168" d="M16.6 111h19.3v12H16.6z"/>
+</g>
+<g id="deckel">
+<path fill="#571e05" d="M-31 216h62v18h-62z"/><path fill="#182635" d="M-52 292v-46a18 18 0 0 1 18-18h68a18 18 0 0 1 18 18v46z"/><path fill="#8fa3b4" d="M-46 292v-45a13 13 0 0 1 13-13h66a13 13 0 0 1 13 13v45z"/><path fill="#d3dde4" d="M-37 292v-58h27v58z"/><path fill="#fff" d="M-30 292v-58h14v58z"/><path fill="#3d5168" d="M17 292v-58h18v58z"/>
+</g>
+</defs>
+<g clip-path="url(#ecken)">
+<path fill="#e8ba45" d="M0 0h512v512H0z"/><path fill="#f8eed8" d="M0 286h512v226H0z"/><path stroke="#1c1609" stroke-width="10" d="M110 286v226M256 286v226M402 286v226"/>
+<use href="#knopf" x="104"/><use href="#knopf" x="256" y="46"/><use href="#knopf" x="408"/><use href="#deckel" x="104"/><use href="#deckel" x="256"/><use href="#deckel" x="408"/>
+<path stroke="#1c1609" stroke-width="14" d="M0 286h512"/><path fill="#1c1609" d="M54 282h100v120a14 14 0 0 1-14 14H68a14 14 0 0 1-14-14zM206 282h100v120a14 14 0 0 1-14 14h-72a14 14 0 0 1-14-14zM358 282h100v120a14 14 0 0 1-14 14h-72a14 14 0 0 1-14-14z"/>
+</g>
+</svg>
