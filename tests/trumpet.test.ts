@@ -51,7 +51,7 @@ describe('Transposition', () => {
 
 describe('Probelektion', () => {
   it('bleibt bei C, D und E und nennt jeden Griff vorher', () => {
-    const known = new Set(TRIAL.steps.flatMap((s) => (s.t === 'grips' ? s.notes : [])))
+    const known = new Set(TRIAL.steps.flatMap((s) => (s.t === 'grips' && 'notes' in s ? s.notes : [])))
     expect([...known]).toEqual([60, 62, 64])
     for (const s of TRIAL.steps) {
       if (s.t !== 'play' || typeof s.piece === 'string') continue

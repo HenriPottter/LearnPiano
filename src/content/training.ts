@@ -1,5 +1,6 @@
 import { seeded, sightReading } from '../music/generate.ts'
-import type { ChordsCfg, EarMode, JamDef, NotesCfg, RhythmCfg } from './types.ts'
+import { FIVE, OPEN } from './trumpet.ts'
+import type { ChordsCfg, EarMode, GripsCfg, JamDef, NotesCfg, RhythmCfg, Step } from './types.ts'
 
 /** Alle Trainingsinhalte richten sich nach der Schwierigkeit (1–10) der jeweiligen Kompetenz */
 export function notesFor(unit: number, count?: number): NotesCfg {
@@ -18,6 +19,12 @@ export function notesFor(unit: number, count?: number): NotesCfg {
   return { ...t[clamp(unit) - 1], count }
 }
 const clamp = (u: number) => Math.max(1, Math.min(10, u))
+
+/** Griff-Trainer außerhalb der Lektionen: C, D und E kennt man aus der Probelektion, F und G ab ihrem Thema */
+export const gripsFor = (five: boolean, read: boolean, count = 15): GripsCfg => ({ notes: five ? FIVE : FIVE.slice(0, 3), read, count })
+/** Lange Töne zur Stufe in „Ton und Ansatz“ */
+export const beatsFor = (level: number) => [4, 6, 8][Math.min(2, level)]
+export const longTones = (beats: number): Extract<Step, { t: 'hold' }> => ({ t: 'hold', title: 'Lange Töne', body: '', notes: OPEN, beats, rounds: 3, tempo: 69 })
 
 const RHYTHMS: { min: number; time: [number, number]; tempo: number; swing?: boolean; p: string[] }[] = [
   { min: 1, time: [4, 4], tempo: 76, p: ['4 4 4 4', '2 4 4', '4 4 2', '4 2 4', '2. 4', '2 2'] },

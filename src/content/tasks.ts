@@ -1,9 +1,10 @@
 import { arpeggioExercise, duo, fingerExercise, progression, scaleExercise, seeded, sightReading, type DuoKind, type Pattern, type Rnd } from '../music/generate.ts'
 import type { PieceDef } from '../music/score.ts'
+import type { Grip } from '../music/trumpet.ts'
 import { LIBRARY, type DynCfg, type EarCfg, type JamDef, type NotesCfg, type Question, type RhythmCfg, type Step } from './index.ts'
 import { TOP, type SkillId } from './skills.ts'
 import { JAMS } from './training.ts'
-import { OPEN } from './trumpet.ts'
+import { blows, FIVE, OPEN } from './trumpet.ts'
 
 /**
  * Übungen und Tests einer Kompetenz. Jede Aufgabe nennt das Thema, das sie einführt:
@@ -153,6 +154,14 @@ const breath = (r: Rnd): Step => {
 }
 const hold = (tag: string, from: string, title: string, beats: number, rounds: number, tempo: number, body: string) =>
   task(tag, from, 2, (_, x) => ({ t: 'hold', title, body, notes: OPEN, beats, rounds, tempo: tempoOf(x, tempo) }))
+const VALVES: Grip[] = ['1', '2', '3', '12', '13', '23', '123']
+/** Griff-Trainer; im Test immer mit Bedenkzeit */
+const grips = (tag: string, from: string, title: string, notes: number[], o: { read?: boolean; limit?: number; body?: string } = {}) =>
+  task(tag, from, 1.5, (_, x) => ({ t: 'grips', title, notes, read: o.read, count: x.exam ? 10 : 8, limit: x.exam ? o.limit ?? 8 : o.limit, body: x.exam ? undefined : o.body }))
+/** Jedes Mal eine neue Zeile aus C, D und E oder aus allen fünf Tönen */
+const lines = (tag: string, from: string, title: string, span: 2 | 4, body: string) =>
+  task(tag, from, 3, (r, x) => { const def = sightReading(r, { level: 1, hand: 'R', span }); return play(title, { ...def, id: `t-${span}-${def.id}`, title }, x, { body }) })
+const SWITCH = ['c4/2 g4 | c4/1 | g4/2 c4 | c4/1', 'g4/2 c4 | g4/1 | c4/2 g4 | c4/1', 'c4/1 | g4/2 c4 | g4/1 | c4/1', 'g4/1 | c4/2 g4 | g4/2 c4 | c4/1']
 
 // ------------------------------------------------------------ Aufgaben je Kompetenz und Stufe
 export const TASKS: Record<SkillId, Task[][]> = {
@@ -250,9 +259,24 @@ export const TASKS: Record<SkillId, Task[][]> = {
     [
       hold('vier', 't-halten', 'Vier Schläge', 4, 3, 66, 'Blas in Gedanken über den letzten Schlag hinaus.'),
       hold('acht', 't-halten', 'Acht Schläge', 8, 2, 72, 'Fang nicht zu laut an, dann reicht die Luft bis zum Ende.'),
+      task('wechsel', 't-wechsel', 3, (r, x) => { const i = Math.floor(r() * SWITCH.length); return play('Zwischen C und G', { id: `t-hin-${i}`, title: 'Zwischen C und G', key: 'C', time: [4, 4], tempo: 69, rh: SWITCH[i] }, x, { body: 'Beide gehen ohne Ventil. Stell die Lippen um, bevor du bläst.' }) }),
     ],
   ],
-  't-griffe': [], 't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
+  't-griffe': [
+    [
+      task('ventile', 't-ventile', 1.2, (_, x) => ({ t: 'grips', title: 'Finger und Ventile', valves: VALVES, count: x.exam ? 10 : 8, limit: 8, body: x.exam ? undefined : 'Mal nach Fingern, mal nach Nummern.' })),
+      grips('drei', 't-cde', 'C, D und E greifen', FIVE.slice(0, 3), { body: 'Drück jeden Griff auf der Trompete mit.' }),
+      lines('zeile', 't-cde', 'Drei Töne spielen', 2, 'Greif erst und blas dann. Atme, wo eine längere Note steht.'),
+      grips('fuenf', 't-fg', 'Fünf Griffe', FIVE, { body: 'Drück jeden Griff auf der Trompete mit.' }),
+      lines('melodie', 't-fg', 'Fünf Töne spielen', 4, 'Greif erst und blas dann. Atme, wo eine längere Note steht.'),
+    ],
+    [
+      grips('noten', 't-noten', 'Note sehen, Griff tippen', FIVE, { read: true, body: 'Es zählt, dass die Finger ihn finden, nicht der Name.' }),
+      grips('zeit', 't-noten', 'Griffe auf Zeit', FIVE, { read: true, limit: 6, body: 'Nach jeder Antwort geht es von allein weiter.' }),
+      lines('blatt', 't-noten', 'Eine neue Zeile', 4, 'Schau die Zeile erst durch und greif sie einmal ohne Ton.'),
+    ],
+  ],
+  't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
 }
 
 /** Stücke, die zu einer Repertoire-Stufe gehören */
@@ -266,23 +290,29 @@ const clampLv = (level: number) => Math.max(1, Math.min(TOP, level))
 /** Ab Stufe 6 steigt das Tempo je Stufe um 5 %, höchstens auf 120 % */
 export const paceOf = (level: number) => Math.min(120, 100 + 5 * Math.max(0, level - TOP))
 
+const flat = (s: Step | Step[]) => (Array.isArray(s) ? s : [s])
+/** Eine Aufgabe zur Probe, um zu sehen, was darin vorkommt */
+const trial = (t: Task) => flat(t.make(seeded(1), { exam: false, pace: 100 }))
+const wind = (t: Task) => trial(t).some(blows)
 const refOf = (skill: SkillId, level: number, tag: string) => `${skill}.${level}.${tag}`
 const findTask = (ref: string): Task | undefined => { const [skill, level, tag] = ref.split('.'); return TASKS[skill as SkillId]?.[+level - 1]?.find((t) => t.tag === tag) }
 
 /**
  * Übungen für einen Abschnitt auswählen. Ergebnis sind Verweise, die sich im laufenden
  * Stand speichern lassen; gleiche Verweise und gleiche Zahl ergeben dieselben Aufgaben.
+ * An der Trompete lässt `lips: false` alles mit Blasen weg, `lips: true` sorgt dafür, dass etwas davon vorkommt.
  */
-export function planTasks(skill: SkillId, level: number, seed: number, minutes: number, seen: (topic: string) => boolean, weak: string[] = []): string[] {
+export function planTasks(skill: SkillId, level: number, seed: number, minutes: number, seen: (topic: string) => boolean, weak: string[] = [], lips?: boolean): string[] {
   const r = seeded(seed * 131 + 7)
   const lv = clampLv(level)
-  const at = (k: number) => (TASKS[skill][k - 1] ?? []).filter((t) => seen(t.from)).map((t) => ({ t, ref: refOf(skill, k, t.tag) }))
+  const at = (k: number) => (TASKS[skill][k - 1] ?? []).filter((t) => seen(t.from) && !(lips === false && wind(t))).map((t) => ({ t, ref: refOf(skill, k, t.tag) }))
   let main = at(lv)
   if (level > TOP) main = [...main, ...at(4), ...at(3)]
   for (let k = lv - 1; k >= 1 && !main.length; k--) main = at(k)
-  if (!main.length) return []
+  if (!main.length || (lips && !main.some((x) => wind(x.t)))) return []
   const first = main.filter((x) => weak.includes(x.t.tag))
   const rest = mix(r, main.filter((x) => !weak.includes(x.t.tag)))
+  if (lips && ![...first, ...rest.slice(0, 2)].some((x) => wind(x.t))) rest.splice(1, 0, ...rest.splice(rest.findIndex((x) => wind(x.t)), 1))
   // Längere Abschnitte frischen auch die Stufe davor auf
   const old = minutes >= 8 && lv > 1 && level <= TOP ? mix(r, at(lv - 1)).slice(0, 1) : []
   const order = [...first, ...rest.slice(0, 2), ...old, ...rest.slice(2)]
@@ -292,14 +322,13 @@ export function planTasks(skill: SkillId, level: number, seed: number, minutes: 
   return out
 }
 
-/** Aufwärmen an der Trompete: erst atmen, dann eine kurze Übung mit den Lippen */
+/** Aufwärmen an der Trompete: erst atmen, dann eine kurze Übung mit den Lippen. Stücke mit Sperre gehören nicht dazu. */
 export function warmUp(seed: number, seen: (topic: string) => boolean): string[] {
-  const all = TASKS['t-ton'].flatMap((list, k) => list.filter((t) => seen(t.from)).map((t) => refOf('t-ton', k + 1, t.tag)))
+  const all = TASKS['t-ton'].flatMap((list, k) => list.filter((t) => seen(t.from) && !trial(t).some((x) => x.t === 'play')).map((t) => refOf('t-ton', k + 1, t.tag)))
   const [first, ...rest] = all
   return !first ? [] : rest.length ? [first, rest[seed % rest.length]] : [first]
 }
 
-const flat = (s: Step | Step[]) => (Array.isArray(s) ? s : [s])
 export function taskSteps(refs: string[], seed: number, pace = 100): Step[] {
   return refs.flatMap((ref, i) => { const t = findTask(ref); return t ? flat(t.make(seeded(seed * 131 + i * 977 + 3), { exam: false, pace })) : [] })
 }
@@ -319,7 +348,8 @@ const EXAM: Record<SkillId, string[][]> = {
   ausdruck: [['laut', 'bogen', 'anschlag'], ['pedal', 'pedalwissen', 'bogen'], ['charakter', 'stufen'], ['klang', 'pedalwissen', 'stufen'], ['leise', 'stufen']],
   repertoire: [[], [], [], [], []],
   't-ton': [['ansprache', 'kurz'], ['vier', 'acht']],
-  't-griffe': [], 't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
+  't-griffe': [['fuenf', 'melodie'], ['zeit', 'blatt']],
+  't-zunge': [], 't-repertoire': [], 't-tonleitern': [], 't-ausdruck': [],
 }
 
 export interface TestTask { tag: string; step: Step }

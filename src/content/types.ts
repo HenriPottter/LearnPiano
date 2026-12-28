@@ -1,4 +1,5 @@
 import type { PieceDef } from '../music/score.ts'
+import type { Grip } from '../music/trumpet.ts'
 
 /** 1 = Kern (auch in Express), 2 = Standard, 3 = Vertiefung (nur In-Depth) */
 export type Depth = 1 | 2 | 3
@@ -20,6 +21,12 @@ export interface NotesCfg {
   /** Bedenkzeit je Note in Sekunden, nur im Test */
   limit?: number
 }
+/** Gefragt wird nach notierten Tönen oder nach den Ventilen selbst */
+export type GripsCfg = {
+  count: number
+  /** Bedenkzeit je Frage in Sekunden */
+  limit?: number
+} & ({ notes: number[]; /** Als Note im Notenbild fragen statt mit dem Namen */ read?: boolean } | { valves: Grip[] })
 export interface RhythmCfg { time: [number, number]; tempo: number; patterns: string[]; swing?: boolean }
 export type EarMode = 'direction' | 'steps' | 'majmin' | 'intervals' | 'sevenths' | 'function'
 export interface EarCfg { mode: EarMode; count?: number }
@@ -38,8 +45,10 @@ export interface JamDef {
 
 export type FigName = 'posture' | 'fingers' | 'thumb' | 'pedal'
 
-export type Step = { depth?: Depth } & (
-  | { t: 'text'; title: string; body: string; kb?: KeyFig; score?: PieceDef; fig?: FigName }
+/** `reading`: Hilfe beim Notenlesen, entfällt an der Trompete für alle, die schon Noten lesen */
+export type Step = { depth?: Depth; reading?: true } & (
+  /** `tones`: Griffe zu diesen notierten Tönen zeigen */
+  | { t: 'text'; title: string; body: string; kb?: KeyFig; score?: PieceDef; fig?: FigName; tones?: number[] }
   | { t: 'play'; title: string; body?: string; piece: PieceDef | string; bars?: [number, number]; hands?: 'R' | 'L' | 'both'; tempo?: number }
   | { t: 'quiz'; title: string; qs: Question[] }
   | { t: 'drill'; title: string; body?: string; kind: 'notes'; cfg: NotesCfg }
@@ -50,8 +59,8 @@ export type Step = { depth?: Depth } & (
   | { t: 'pick'; title: string; body?: string; ids: string[]; tempo?: number }
   | { t: 'jam'; title: string; body: string; jam: JamDef }
   | { t: 'check'; title: string; body?: string; items: string[] }
-  /** Trompete: Griffe auf den Ventilen antippen; `notes` sind notierte Midi-Nummern */
-  | { t: 'grips'; title: string; body?: string; notes: number[]; count: number }
+  /** Trompete: Griffe auf den Ventilen antippen */
+  | ({ t: 'grips'; title: string; body?: string } & GripsCfg)
   /** Trompete: einen Ton anblasen, mit Stimmanzeige; jeder aus `notes` zählt. Mit `times` so oft neu ansetzen, bewertet wird, wie oft er anspricht. */
   | { t: 'tone'; title: string; body: string; notes: number[]; times?: number }
   /** Trompete: einen Ton `beats` Schläge ruhig halten, `rounds` Mal */

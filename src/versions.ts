@@ -6,6 +6,13 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.7.0', date: '2026-12-28', notes: [
+    'Trompete: Fünf neue Themen, von den drei Ventilen über C, D und E bis F und G. Dazu Noten lesen und der Wechsel zwischen C und G ohne Ventil.',
+    '„Griffe und Noten“ hat jetzt zwei Stufen mit Übungen und Test. Der Griff-Trainer bringt unsichere Griffe öfter, auf Wunsch nach Tonnamen, nach Noten oder auf Zeit.',
+    '„Training“ gibt es auch an der Trompete: Griff-Trainer, lange Töne, Stimmanzeige, Metronom und eine Grifftabelle für alle Töne.',
+    'Kommt ein anderer Ton mit demselben Griff heraus, sagt die App, ob die Lippen lockerer oder fester werden sollen.',
+    'Wer schon Noten liest, bekommt die Lesehilfen nicht mehr gezeigt. Die Griffe bleiben.',
+  ] },
   { nr: '2.6.0', date: '2026-12-28', notes: [
     'Trompete: Lange Töne werden am Anfang nachsichtiger bewertet. Mit jeder Stufe in „Ton und Ansatz“ und mit dem Kreis dazwischen wird der Maßstab nach und nach strenger.',
     'Nach den langen Tönen steht da, um wie viel Cent die Höhe schwankte und wie viel bei deinem Stand als ruhig gilt.',

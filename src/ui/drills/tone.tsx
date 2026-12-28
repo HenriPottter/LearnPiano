@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { chime, loadSamples, playNote } from '../../audio/engine.ts'
 import { onFrame } from '../../audio/mic.ts'
 import { midiName } from '../../music/pitch.ts'
-import { gripOf, sounding, withGrip, written } from '../../music/trumpet.ts'
+import { gripOf, pressGrip, sounding, withGrip, written } from '../../music/trumpet.ts'
 import { holdScore, measureOf, startScore, ToneTracker, type Tone } from '../../practice/tones.ts'
 import type { Step } from '../../content/index.ts'
+import { OPEN } from '../../content/trumpet.ts'
 import { hear } from '../../state/session.ts'
 import { touch } from '../../state/timer.ts'
 import { store, useStore } from '../../state/store.ts'
@@ -32,19 +33,14 @@ export function Stimmung({ cents }: { cents: number | null }) {
   )
 }
 
-/** Den ersten Ton anblasen. Jeder aus `notes` zählt, denn welcher zuerst kommt, ist bei jedem Menschen anders. */
-export function ToneDrill({ notes, onDone }: { notes: number[]; onDone: () => void }) {
-  const sys = useStore((s) => s.settings.names)
-  const mic = useMic()
-  const on = mic === 'on'
-  useWakeLock()
+/** Der Ton, der gerade klingt. `onStand` meldet ihn, sobald er ruhig steht. */
+function useHeard(on: boolean, onStand?: (note: number) => void) {
   const [heard, setHeard] = useState<Heard | null>(null)
-  const [last, setLast] = useState<number | null>(null)
-  const [got, setGot] = useState<number | null>(null)
   const [level, setLevel] = useState(-90)
   const [loud, setLoud] = useState(false)
   const since = useRef<{ note: number; t: number } | null>(null)
-  useEffect(() => { void loadSamples() }, [])
+  const stand = useRef(onStand)
+  stand.current = onStand
   useEffect(() => {
     if (!on) return
     let k = 0
@@ -62,11 +58,22 @@ export function ToneDrill({ notes, onDone }: { notes: number[]; onDone: () => vo
       const note = written(f.pitch.midi)
       if (since.current?.note !== note) since.current = { note, t: f.time }
       if (k % 3 === 0) setHeard({ note, cents: f.pitch.cents })
-      if (f.time - since.current.t < STAND) return
-      setLast(note)
-      if (notes.includes(note)) setGot((g) => g ?? note)
+      if (f.time - since.current.t >= STAND) stand.current?.(note)
     })
   }, [on])
+  return { heard, level, loud }
+}
+
+/** Den ersten Ton anblasen. Jeder aus `notes` zählt, denn welcher zuerst kommt, ist bei jedem Menschen anders. */
+export function ToneDrill({ notes, onDone }: { notes: number[]; onDone: () => void }) {
+  const sys = useStore((s) => s.settings.names)
+  const mic = useMic()
+  const on = mic === 'on'
+  useWakeLock()
+  const [last, setLast] = useState<number | null>(null)
+  const [got, setGot] = useState<number | null>(null)
+  const { heard, level, loud } = useHeard(on, (note) => { setLast(note); if (notes.includes(note)) setGot((g) => g ?? note) })
+  useEffect(() => { void loadSamples() }, [])
   // Erst nach dem Ausklingen bestätigen: Solange die App selbst klingt, hört sie nicht zu, und die Anzeige bliebe stehen
   const rung = useRef(false)
   useEffect(() => { if (got !== null && !heard && !rung.current) { rung.current = true; chime() } }, [got, heard])
@@ -96,8 +103,37 @@ export function ToneDrill({ notes, onDone }: { notes: number[]; onDone: () => vo
 /** Was tun, wenn ein anderer Ton herauskam? Das Mikrofon hört nur die Höhe, nicht den Griff. */
 function help(note: number, notes: number[], name: (n: number) => string): string {
   const what = `Das klingt wie ${name(note)}.`
-  if (gripOf(note) !== '') return `${what} Ohne Ventil kommen ${notes.map(name).join(' oder ')} heraus.`
-  return `${what} Auch das geht ${withGrip('')}, liegt aber höher. Lass die Lippen lockerer.`
+  const want = notes.reduce((a, b) => (Math.abs(b - note) < Math.abs(a - note) ? b : a))
+  if (gripOf(note) !== gripOf(want)) return `${what} Für ${notes.map(name).join(' oder ')}: ${pressGrip(gripOf(want)!)}`
+  return `${what} Dieser Ton hat denselben Griff, liegt aber ${note > want ? 'höher. Lass die Lippen lockerer.' : 'tiefer. Spann die Lippen fester und blas schneller.'}`
+}
+
+/** Stimmanzeige ohne Aufgabe: nennt jeden Ton, wie genau er liegt und wie man ihn greift */
+export function Tuner() {
+  const sys = useStore((s) => s.settings.names)
+  const mic = useMic()
+  const on = mic === 'on'
+  useWakeLock()
+  const { fine } = useMeasure()
+  const [last, setLast] = useState<number | null>(null)
+  const { heard, level, loud } = useHeard(on, setLast)
+  useEffect(() => { void loadSamples() }, [])
+  const note = heard?.note ?? last
+  const grip = note === null ? undefined : gripOf(note)
+  const name = note === null ? '' : midiName(note, sys)
+  return (
+    <div class="drill">
+      <div class="drill-top"><MicChip state={mic} /><span class="grow" />
+        {OPEN.map((n) => <button type="button" class="btn small" onClick={() => playNote(sounding(n), 0, 2.5, 0.7, 'trumpet')}><Icon n="ear" s={18} />{midiName(n, sys)} anhören</button>)}
+      </div>
+      <div class="ton"><b class={heard ? (Math.abs(heard.cents) <= fine ? 'good' : '') : 'frei'}>{name}</b><Stimmung cents={heard?.cents ?? null} /></div>
+      <Lauschsaite on={on} level={level} />
+      <div class="p-status"><p class="feedback" role="status">{!on ? 'Schalte das Mikrofon ein, dann siehst du hier, ob dein Ton zu hoch oder zu tief liegt. Ohne Mikrofon hilft das Ohr: Hör dir einen Ton an und spiel ihn nach.'
+        : note === null ? 'Blas einen Ton und halt ihn.'
+          : `${grip === undefined ? `Das klingt wie ${name}.` : `Das klingt wie ${name}, das geht ${withGrip(grip)}.`} Liegen alle Töne zu hoch, zieh den Stimmzug ein Stück heraus. Liegen sie zu tief, schieb ihn hinein.`}{loud && tooLoud}</p></div>
+      <Ventile grip={grip} />
+    </div>
+  )
 }
 
 // ------------------------------------------------------------ Ansetzen und Halten
@@ -187,13 +223,13 @@ export function StartDrill({ step: { notes, times = 1 }, exam, onDone }: HornDri
         {on && <Stimmung cents={heard?.cents ?? null} />}</div>
       <Lauschsaite on={on} level={level} />
       <div class="p-status">
-        <p class="feedback" role="status">{on ? say || `Blas ${choice}, beides ist richtig.` : `Blas einen Ton und tipp an, ob er gleich kam. ${tries ? `Bisher ${tries} ${tries === 1 ? 'Versuch' : 'Versuche'}.` : ''}`}{on && loud && tooLoud}</p>
+        <p class="feedback" role="status">{on ? say || (notes.length > 1 ? `Blas ${choice}, beides ist richtig.` : `Blas ${choice}, ${withGrip(gripOf(notes[0])!)}.`) : `Blas einen Ton und tipp an, ob er gleich kam. ${tries ? `Bisher ${tries} ${tries === 1 ? 'Versuch' : 'Versuche'}.` : ''}`}{on && loud && tooLoud}</p>
         {on ? <button type="button" class="btn ghost small" onClick={() => again(true)}>Selbst zählen</button> : <>
           <button type="button" class="btn" onClick={() => book(false, '')}>Noch nicht</button>
           <button type="button" class="btn primary" onClick={() => book(true, '')}><Icon n="check" s={20} />Der Ton war da</button>
         </>}
       </div>
-      <Ventile grip="" />
+      <Ventile grip={gripOf(notes[0])!} />
     </div>
   )
 }
@@ -253,7 +289,7 @@ export function HoldDrill({ step, exam, onDone }: HornDrill<'hold'>) {
   if (!on) return (
     <Guide phases={[{ word: 'Einatmen', beats: 4, from: 0, to: 1 }, { word: 'Blasen', beats, from: 1, to: 0 }, { word: 'Absetzen', beats: 4 }]} rounds={rounds} tempo={tempo}
       hint={`Ohne Mikrofon zählt der Klick. Blas ${choice}, bis das Rohr leer ist.`} end={(more) => <SelfRate texts={HELD} again={exam ? undefined : more} onDone={onDone} />}>
-      <Ventile grip="" />
+      <Ventile grip={gripOf(notes[0])!} />
     </Guide>
   )
   const held = now && now.note !== null ? now.secs : 0
@@ -266,7 +302,7 @@ export function HoldDrill({ step, exam, onDone }: HornDrill<'hold'>) {
         <p class="feedback" role="status">{held > 0 ? `Schlag ${Math.min(beats, Math.floor((held * tempo) / 60) + 1)} von ${beats}` : say || `Blas ${choice} und halt den Ton, bis das Rohr voll ist.`}{loud && tooLoud}</p>
         <button type="button" class="btn ghost small" onClick={() => again(true)}>Ohne Mikrofon</button>
       </div>
-      <Ventile grip="" />
+      <Ventile grip={gripOf(notes[0])!} />
     </div>
   )
 }

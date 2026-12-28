@@ -18,10 +18,10 @@ export function lockOf(s: AppState, id: SkillId): [SkillId, number] | null {
   return skillDef(id).needs?.[working(s, id)]?.find(([o, level]) => s.skills[o].level < level) ?? null
 }
 export const isOpen = (s: AppState, id: SkillId) => !lockOf(s, id)
-/** Bearbeitet, übersprungen oder durch eine bestandene Stufe abgedeckt */
+/** Bearbeitet, übersprungen oder durch eine bestandene Stufe abgedeckt. Kam das Thema erst später zu der Stufe dazu, zählt nur es selbst. */
 export function topicDone(s: AppState, id: string): boolean {
   const t = topicById(id)
-  return !!t && (!!s.topics[id] || s.skills[t.skill].level >= t.level)
+  return !!t && (!!s.topics[id] || (s.skills[t.skill].level >= t.level && !t.late))
 }
 /** Themen der aktuellen Stufe, die noch nicht dran waren */
 export const openTopics = (s: AppState, id: SkillId) => topicsOf(id, working(s, id), s.instrument).filter((t) => !topicDone(s, t.id))
@@ -55,7 +55,8 @@ export function gradeOf(s: AppState, id: SkillId): number {
  * rückt es etwas vor.
  */
 export function nextTopic(s: AppState, skill?: SkillId, skip: (id: string) => boolean = () => false): Topic | undefined {
-  const free = topicsFor(s.instrument).filter((t) => (!skill || t.skill === skill) && t.level === working(s, t.skill) && !topicDone(s, t.id) && isOpen(s, t.skill) && !skip(t.id))
+  const due = (t: Topic) => t.level === working(s, t.skill) || (!!t.late && t.level < working(s, t.skill))
+  const free = topicsFor(s.instrument).filter((t) => (!skill || t.skill === skill) && due(t) && !topicDone(s, t.id) && isOpen(s, t.skill) && !skip(t.id))
   const rank = (t: Topic) => t.order - (s.skills[t.skill].points >= CAP_OPEN ? 1.5 : 0)
   return free.sort((a, b) => rank(a) - rank(b))[0]
 }

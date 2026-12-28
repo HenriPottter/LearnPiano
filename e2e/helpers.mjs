@@ -169,9 +169,25 @@ export const title = (p, name) => p.getByRole('heading', { name }).first().waitF
 export const noOverflow = async (p, where) => { const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, `${where}: ${o}px zu breit`) }
 export const pct = (points) => Math.floor(points + 1e-4)
 
-/** Bedient den gerade sichtbaren Schritt so, wie es jemand ohne Mikrofon täte. `rate` 1 bis 3 ist die Selbsteinschätzung. */
-export async function act(p, rate = 3) {
-  const n = await p.evaluate((rate) => {
+/** Welcher Griff im Griff-Trainer gefragt ist: abgelesen am Tonnamen, an den Fingern oder an der Lage der Note. Läuft im Browser. */
+export const asked = (p) => p.evaluate(wanted)
+function wanted() {
+  const GRIP = { C: '', D: '13', E: '12', F: '1', G: '' }
+  const word = document.querySelector('.drill > .ton b')?.textContent.trim()
+  if (word !== undefined) return GRIP[word] ?? (/^(Alle|Kein)/.test(word) ? (/^Alle/.test(word) ? '123' : '') : ['1', '2', '3'].filter((v, i) => word.includes(v) || word.includes(['Zeige', 'Mittel', 'Ring'][i])).join(''))
+  const svg = document.querySelector('.drill > .note-card svg')
+  if (!svg) return null
+  const low = [...svg.querySelectorAll('.vf-stave > path')].slice(0, 5).map((e) => e.getBoundingClientRect().top)
+  const head = svg.querySelector('.vf-notehead').getBoundingClientRect()
+  // Halbe Linienabstände über der untersten Linie: C liegt zwei darunter, E genau darauf
+  return GRIP['CDEFG'[Math.round((low[4] - head.top - head.height / 2) / ((low[4] - low[0]) / 8)) + 2]]
+}
+/** Bedient den gerade sichtbaren Schritt so, wie es jemand ohne Mikrofon täte. `rate` 1 bis 3 ist die Selbsteinschätzung.
+    Ist `stop` schon da, tippt er nichts mehr an, sonst wäre ein eben fertiges Ergebnis gleich wieder weg. */
+export async function act(p, rate = 3, stop = null) {
+  const grip = (await p.locator('.drill > .tromp button').count()) ? await asked(p) : null
+  const n = await p.evaluate(([rate, grip, stop]) => {
+    if (stop && document.querySelector(stop)) return 'warte'
     const vis = (e) => !!e && e.offsetParent !== null && !e.disabled
     const $ = (q) => [...document.querySelectorAll(`main ${q}`)].find(vis)
     const by = (re) => [...document.querySelectorAll('main button')].find((b) => vis(b) && re.test(b.textContent.trim()))
@@ -199,11 +215,18 @@ export async function act(p, rate = 3) {
     if (horn) return tap(horn, 'blasen')
     const next = by(/^(Weiter|Alles geschafft)$/)
     if (next) return tap(next, 'weiter')
+    if (grip !== null) {
+      // Ein Ventil je Schritt, damit die Ansicht dazwischen nachkommt
+      const v = [...document.querySelectorAll('.tromp button')].find((b, i) => grip.includes(String(i + 1)) !== (b.getAttribute('aria-pressed') === 'true'))
+      if (v && !v.closest('.ok, .no')) { v.click(); return 'ventil' }
+      const b = by(/^Fertig$/)
+      return b ? tap(b, 'griff') : 'warte'
+    }
     const pick = $('.answer') ?? $('.ear-play')
     if (pick) return tap(pick, 'antwort')
-    if (document.querySelector('.note-card')) { const ks = [...document.querySelectorAll('.keys .key')]; return tap(document.querySelector('.key.next') ?? ks[Math.floor(Math.random() * ks.length)], 'note') }
+    if (document.querySelector('.note-card') && $('.keys')) { const ks = [...document.querySelectorAll('.keys .key')]; return tap(document.querySelector('.key.next') ?? ks[Math.floor(Math.random() * ks.length)], 'note') }
     return 'nichts'
-  }, rate)
+  }, [rate, grip, stop])
   await p.waitForTimeout(n === 'warte' || n === 'nichts' ? 25 : 8)
   return n
 }
@@ -213,7 +236,7 @@ export async function until(p, sel, { rate, secs = 60 } = {}) {
   let last = ''
   while (Date.now() < end) {
     if (await p.locator(sel).count()) return
-    last = await act(p, rate)
+    last = await act(p, rate, sel)
   }
   throw new Error(`${sel} nicht erreicht, zuletzt „${last}“ bei „${await p.locator('h1').first().innerText().catch(() => '?')}“`)
 }

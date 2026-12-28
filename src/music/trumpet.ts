@@ -24,7 +24,13 @@ const list = (g: Grip) => (g.length === 3 ? '1, 2 und 3' : g.split('').join(' un
 /** „mit 1 und 3“, „ohne Ventil“ */
 export const withGrip = (g: Grip) => (g ? `mit ${list(g)}` : 'ohne Ventil')
 /** Als Aufforderung: „Ventile 1 und 3 drücken.“ */
-export const pressGrip = (g: Grip) => (g ? `${g.length > 1 ? 'Ventile' : 'Ventil'} ${list(g)} drücken.` : 'Kein Ventil drücken.')
+export const pressGrip = (g: Grip) => `${valvesOf(g)} drücken.`
+
+/** „Ventil 1“, „Ventile 1 und 3“ */
+export const valvesOf = (g: Grip) => (g ? `${g.length > 1 ? 'Ventile' : 'Ventil'} ${list(g)}` : 'Kein Ventil')
+const FINGER = { 1: 'Zeige', 2: 'Mittel', 3: 'Ring' }
+/** „Zeigefinger“, „Zeige- und Ringfinger“ */
+export const fingersOf = (g: Grip) => (g.length === 3 ? 'Alle drei Finger' : g ? `${g.split('').map((v) => FINGER[v as '1']).join('- und ')}finger` : 'Kein Finger')
 
 /** Die Taste auf dem Bildschirm kippt ein Ventil */
 export const toggle = (g: Grip, valve: 1 | 2 | 3): Grip =>

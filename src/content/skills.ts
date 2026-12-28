@@ -101,8 +101,8 @@ export const SKILL_IDS = SKILLS.map((s) => s.id)
 
 /** Nur an der Trompete. `topics` hat so viele Stufen, wie es Inhalte gibt; ohne Stufe kommt die Kompetenz später. */
 export const HORN_SKILLS: SkillDef[] = [
-  { id: 't-ton', name: 'Ton und Ansatz', text: 'Dein Ton spricht sicher an und bleibt ruhig.', grades: [2, 4, 6, 8, 10], can: ['Ein Ton spricht an', 'Einen Ton ruhig halten'], topics: [['t-haltung', 't-summen', 't-erster-ton'], ['t-halten']] },
-  { id: 't-griffe', name: 'Griffe und Noten', text: 'Du siehst eine Note und weißt ihren Griff.', grades: [2, 4, 6, 8, 10], can: ['Fünf Töne greifen', 'Note sehen, Griff wissen'], topics: [] },
+  { id: 't-ton', name: 'Ton und Ansatz', text: 'Dein Ton spricht sicher an und bleibt ruhig.', grades: [2, 4, 6, 8, 10], can: ['Ein Ton spricht an', 'Einen Ton ruhig halten'], topics: [['t-haltung', 't-summen', 't-erster-ton'], ['t-halten', 't-wechsel']] },
+  { id: 't-griffe', name: 'Griffe und Noten', text: 'Du siehst eine Note und weißt ihren Griff.', grades: [2, 4, 6, 8, 10], can: ['Fünf Töne greifen', 'Note sehen, Griff wissen'], topics: [['t-ventile', 't-cde', 't-fg'], ['t-noten']] },
   { id: 't-zunge', name: 'Zunge und Bindung', text: 'Du beginnst jeden Ton klar und verbindest Töne weich.', grades: [2, 4, 6, 8, 10], can: ['Töne klar beginnen', 'Gleiche Töne sauber trennen'], topics: [] },
   { id: 't-repertoire', name: 'Repertoire', text: 'Du hast Stücke, die du jederzeit spielen kannst.', grades: [2, 4, 6, 8, 10], can: ['Erste ganze Melodien', 'Im Takt der Begleitung bleiben'], topics: [] },
   { id: 't-tonleitern', name: 'Tonleitern', text: 'Du spielst Leitern durch deinen ganzen Tonraum.', grades: [2, 4, 6, 8, 10], can: [], topics: [] },
@@ -126,6 +126,8 @@ export interface Topic extends Lesson {
   order: number
   /** Schwierigkeit 1–10 für Hilfen und Tonnamen */
   grade: number
+  /** Siehe `HornTopic`, nur an der Trompete */
+  late?: true
 }
 
 /** Platz der neuen Themen zwischen den alten Lektionen (Kapitel 3, Lektion 4 = 3.4) */
@@ -175,9 +177,10 @@ const LAST = new Map(HORN_IDS.map((id) => [id, Math.max(0, ...HORN_TOPICS.filter
 /** Letzte Stufe mit Inhalten: an der Trompete vorerst begrenzt, 0 = kommt später. Am Klavier geht es nach Stufe 5 offen weiter. */
 export const lastLevel = (id: SkillId, on: Instrument) => (on === 'trumpet' || hornOnly(id) ? LAST.get(id) ?? 0 : Infinity)
 
-export const topicSteps = (id: string, depths: number[], on: Instrument = 'piano'): Step[] => {
+/** `reads`: ohne die Lesehilfen */
+export const topicSteps = (id: string, depths: number[], on: Instrument = 'piano', reads = false): Step[] => {
   const t = topicById(id, on)
   if (!t) return []
-  const steps = stepsFor(t, 3).filter((x) => depths.includes(x.depth ?? 1))
+  const steps = stepsFor(t, 3).filter((x) => depths.includes(x.depth ?? 1) && !(reads && x.reading))
   return on === 'trumpet' ? withRests(steps) : steps
 }

@@ -12,7 +12,7 @@ Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-P
 - **Repertoire:** 45 Stücke mit Noten, Vorspielen, Tempowahl, Schleifen und freier Wahl der Hand.
 - **Training:** Notenlesen, Rhythmus, Gehör, Akkorde, Tonleitern, Blattspiel, Improvisation mit Begleitung.
 - **Werkzeuge:** Metronom, Akkordlexikon, Tonanzeige.
-- **Trompete:** Auf „Heute“ lässt sich das Instrument umschalten. Nach einer ersten Lektion mit drei Griffen und einer kleinen Melodie plant die App tägliche Lektionen, in denen sich Blasen mit Rhythmus, Gehör und Pausen abwechselt. Bisher reichen die Themen bis zu langen Tönen, Griffe und Lieder folgen. Notiert ist wie auf der B-Trompete üblich, es klingt einen Ganzton tiefer.
+- **Trompete:** Auf „Heute“ lässt sich das Instrument umschalten. Nach einer ersten Lektion mit drei Griffen und einer kleinen Melodie plant die App tägliche Lektionen, in denen sich Blasen mit Rhythmus, Gehör und Pausen abwechselt. Bisher reichen die Themen vom Atmen bis zu fünf Tönen, C bis G, mit Griff-Trainer, Grifftabelle und Stimmanzeige. Zungenstoß und Lieder folgen. Notiert ist wie auf der B-Trompete üblich, es klingt einen Ganzton tiefer.
 - **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Erfolge.
 
 ## Starten

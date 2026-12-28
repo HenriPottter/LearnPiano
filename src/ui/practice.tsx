@@ -91,8 +91,8 @@ export interface PracticeProps {
 export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onResult, next, gate, sight }: PracticeProps) {
   const set = useStore((s) => s.settings)
   const horn = useHorn()
-  // An der Trompete zählt bis zu ihren eigenen Kompetenzen nur die Antwort auf „Kannst du schon Noten lesen?“
-  const reading = useStore((s) => (s.instrument === 'trumpet' ? (s.trumpet.reads ? 1 : 0) : s.skills.noten.level))
+  // An der Trompete stehen die Tonnamen da, bis jemand Noten lesen kann: laut eigener Antwort oder mit Stufe 2 in „Griffe und Noten“
+  const reading = useStore((s) => (s.instrument === 'trumpet' ? (s.trumpet.reads || s.skills['t-griffe'].level > 1 ? 1 : 0) : s.skills.noten.level))
   const mic = useMic()
   const micOn = mic === 'on'
   useWakeLock()
@@ -456,6 +456,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
  */
 export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onResult }: { score: Score; hands?: HandSel; tempo?: number; tries?: number; onDone: (score: number) => void; onResult?: (r: Result, stars: number) => void }) {
   const set = useStore((s) => s.settings)
+  const horn = useHorn()
   const mic = useMic()
   const micOn = mic === 'on'
   useWakeLock()
@@ -503,7 +504,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     setRunning(true)
     p.start({
       mode: 'tempo', hands: h0 && h0 !== 'both' ? [h0] : score.hands, from: 0, to: score.bars.length - 1, bpm: Math.max(20, Math.round((score.def.tempo * tempo) / 100)),
-      strict: set.strict, listening: micOn, metronome: true, accompany: false, countIn: true,
+      strict: set.strict, listening: micOn, metronome: true, accompany: false, countIn: true, solo: horn,
     })
   }
   const halt = () => { player.current?.stop(); stopAll(); setRunning(false); setCount(0); sheet.current?.setCursor(null); sheet.current?.clearMarks() }
@@ -540,7 +541,8 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
       <Lauschsaite on={micOn} level={level} />
       {count > 0 && <div class="count" key={count} aria-hidden="true">{count}</div>}
       <div class="p-status" />
-      <Keys from={range[0]} to={range[1]} marks={marks} onTap={(m) => { touch(); player.current?.note(m, 1, audioCtx().currentTime, 'tap') }} />
+      {/* An der Trompete keine Ventile: Ein ruhendes Bild sähe aus, als wäre der Griff „ohne Ventil“ */}
+      {!horn && <Keys from={range[0]} to={range[1]} marks={marks} onTap={(m) => { touch(); player.current?.note(m, 1, audioCtx().currentTime, 'tap') }} />}
       {res && (
         <div class="result" role="status">
           {res.points === null ? (

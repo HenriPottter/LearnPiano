@@ -3,29 +3,38 @@ import { chime, loadSamples } from '../../audio/engine.ts'
 import type { NotesCfg } from '../../content/index.ts'
 import { isBlack, midiName, midiPitch, pitchKey } from '../../music/pitch.ts'
 import { parseScore } from '../../music/score.ts'
-import { addXp, checkBadges, highscore, progressQuest, recordNote } from '../../state/game.ts'
+import { addXp, checkBadges, highscore, needOf, progressQuest, recordNote } from '../../state/game.ts'
 import { hear } from '../../state/session.ts'
-import { store, useStore } from '../../state/store.ts'
+import { store, useHorn, useStore, type NoteStats } from '../../state/store.ts'
 import { Bar, useWakeLock } from '../kit.tsx'
 import { Keys, keyRange, type KeyMark } from '../keys.tsx'
 import { MicChip, useSheet } from '../practice.tsx'
 import { type DrillProps, Finished, Frist, useOnsets } from './shared.tsx'
 
 interface NoteQ { midi: number; clef: 'treble' | 'bass'; flat: boolean }
-export function pickNote(cfg: NotesCfg, stats: Record<string, { ok: number; bad: number; streak: number }>, prev: number | null, rnd = Math.random): NoteQ {
+export function pickNote(cfg: NotesCfg, stats: NoteStats, prev: number | null, rnd = Math.random): NoteQ {
   const pool: (NoteQ & { w: number })[] = []
   for (let m = cfg.from; m <= cfg.to; m++) {
     if (m === prev || (isBlack(m) && !cfg.black)) continue
     for (const clef of ['treble', 'bass'] as const) {
       if (cfg.clef !== 'both' && cfg.clef !== clef) continue
       if (cfg.clef === 'both' && (clef === 'treble' ? m < 60 : m > 60)) continue
-      const s = stats[`${clef}${m}`]
-      const need = !s ? 1.6 : 1 + (3 * s.bad) / (s.ok + s.bad) + (s.streak < 3 ? 0.8 : 0)
-      pool.push({ midi: m, clef, flat: rnd() < 0.5, w: need * (isBlack(m) ? 0.45 : 1) })
+      pool.push({ midi: m, clef, flat: rnd() < 0.5, w: needOf(stats[`${clef}${m}`]) * (isBlack(m) ? 0.45 : 1) })
     }
   }
   let r = rnd() * pool.reduce((a, b) => a + b.w, 0)
   return pool.find((p) => (r -= p.w) <= 0) ?? pool[0]
+}
+
+/** Eine einzelne Note, an der Trompete nur im Violinschlüssel */
+export function NoteCard({ midi, clef = 'treble', flat = false, names, how }: { midi: number; clef?: 'treble' | 'bass'; flat?: boolean; /** Tonname darunter */ names?: boolean; how?: string }) {
+  const horn = useHorn()
+  const score = useMemo(() => {
+    const k = pitchKey(midiPitch(midi, flat))
+    return parseScore({ id: `q${midi}`, title: 'Welche Note?', key: 'C', time: [4, 4], tempo: 60, rh: clef === 'treble' ? `${k}/1` : 's/1', lh: horn ? undefined : clef === 'bass' ? `${k}/1` : 's/1' })
+  }, [midi, clef, flat, horn])
+  const { ref } = useSheet(score, { names: !!names, fingers: false, zoom: 1.7, maxBars: 1 })
+  return <div class={`note-card ${how ?? 'ask'}`}><div ref={ref} class="mini-sheet" /></div>
 }
 
 export function NotesDrill({ cfg, onDone, doneLabel, timed, exam }: DrillProps<NotesCfg> & { timed?: number }) {
@@ -40,11 +49,6 @@ export function NotesDrill({ cfg, onDone, doneLabel, timed, exam }: DrillProps<N
   const [over, setOver] = useState(false)
   const tries = useRef(0)
   const lock = useRef(false)
-  const score = useMemo(() => {
-    const k = pitchKey(midiPitch(q.midi, q.flat))
-    return parseScore({ id: `q${q.midi}`, title: 'Welche Note?', key: 'C', time: [4, 4], tempo: 60, rh: q.clef === 'treble' ? `${k}/1` : 's/1', lh: q.clef === 'bass' ? `${k}/1` : 's/1' })
-  }, [q])
-  const { ref } = useSheet(score, { names: state !== 'ask' && (!exam || lock.current), fingers: false, zoom: 1.7, maxBars: 1 })
   const { mic, level } = useOnsets(!over, (m, s) => answer(m, s))
   useWakeLock()
   useEffect(() => { void loadSamples() }, [])
@@ -109,7 +113,7 @@ export function NotesDrill({ cfg, onDone, doneLabel, timed, exam }: DrillProps<N
       <div class="drill-top"><MicChip state={mic} level={level} />{timed ? <span class="big-num">{Math.max(0, left)} s</span> : <Bar v={n} max={total} label="Fortschritt" />}<span class="num">{timed ? `${ok} Punkte` : `${n}/${total}`}</span></div>
       {timed && <Frist secs={timed} k={over ? 1 : 0} />}
       {limit && <Frist secs={limit} k={n} />}
-      <div class={`note-card ${state === 'late' ? 'wrong' : state}`}><div ref={ref} class="mini-sheet" /></div>
+      <NoteCard midi={q.midi} clef={q.clef} flat={q.flat} how={state === 'late' ? 'wrong' : state} names={state !== 'ask' && (!exam || lock.current)} />
       <p class="feedback" role="status">{state === 'right' ? `Richtig: ${name}` : state === 'late' ? `Zeit um. Es war ${name}.` : state === 'wrong' ? (exam ? 'Das war eine andere Taste. Noch ist Zeit.' : `Das war eine andere Taste. Gesucht ist ${name}.`) : mic === 'on' ? 'Spiel die Note auf deinem Klavier.' : 'Tippe auf die passende Taste.'}</p>
       <Keys from={a} to={b} marks={marks} onTap={(m) => answer(m)} />
     </div>

@@ -148,7 +148,7 @@ describe('Trompete', () => {
   /** Auf der Trompete gibt es keine Tasten, Akkorde und zweite Hand */
   const forTrumpet = (s: Step, where: string) => {
     checkStep(s, where)
-    expect(['text', 'quiz', 'check', 'breath', 'tone', 'hold', 'pause', 'drill'], `${where} ${s.title}: ${s.t}`).toContain(s.t)
+    expect(['text', 'quiz', 'check', 'breath', 'tone', 'hold', 'pause', 'drill', 'grips', 'play'], `${where} ${s.title}: ${s.t}`).toContain(s.t)
     if (s.t === 'drill') expect(['rhythm', 'ear'], `${where} ${s.title}`).toContain(s.kind)
     if (s.t === 'text') expect(s.kb, `${where} ${s.title}`).toBeUndefined()
     expect(words(s), `${where} ${s.title}`).not.toMatch(/Taste|Klaviatur|beide Hände|linke Hand spielt|Pedal|Daumen/i)
@@ -157,14 +157,16 @@ describe('Trompete', () => {
   it('hat acht Kompetenzen, zwei davon gemeinsam mit dem Klavier', () => {
     expect(HORN_IDS).toHaveLength(8)
     expect(HORN_IDS.filter((id) => SKILL_IDS.includes(id))).toEqual(['rhythmus', 'gehoer'])
-    expect(HORN_IDS.map((id) => lastLevel(id, 'trumpet'))).toEqual([2, 0, 0, 2, 2, 0, 0, 0])
+    expect(HORN_IDS.map((id) => lastLevel(id, 'trumpet'))).toEqual([2, 2, 0, 2, 2, 0, 0, 0])
     for (const d of HORN_SKILLS) expect(d.topics.length, d.id).toBeLessThanOrEqual(d.can.length)
   })
   it('jeder Schritt der Themen geht ohne Klavier', () => {
-    expect(HORN_TOPICS).toHaveLength(10)
+    expect(HORN_TOPICS).toHaveLength(15)
     for (const t of HORN_TOPICS) {
       for (const s of t.steps) forTrumpet(s, t.id)
-      expect(`${t.title} ${t.goal}`, t.id).not.toMatch(/Taste|Klavier|spielst/i)
+      expect(`${t.title} ${t.goal}`, t.id).not.toMatch(/Taste|Klavier/i)
+      // Gemeinsame Themen gehen ohne Blasen, also versprechen sie auch kein Spielen
+      if (SKILL_IDS.includes(t.skill)) expect(t.goal, t.id).not.toMatch(/spielst/i)
       // Jeder Umfang gibt etwas her, sonst zeigt die Themenseite eine leere Wahl
       expect(t.steps.some((s) => (s.depth ?? 1) === 1), t.id).toBe(true)
       expect(t.steps.some((s) => s.depth === 2), t.id).toBe(true)

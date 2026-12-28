@@ -6,20 +6,23 @@ import { arpeggioExercise, scaleExercise } from '../music/generate.ts'
 import { chordLabel, chordNoteNames, parseChord, QUALITIES, voicing } from '../music/chords.ts'
 import { keyName, midiName } from '../music/pitch.ts'
 import { parseScore } from '../music/score.ts'
-import { chordsFor, EAR_MODES, JAMS, notesFor, rhythmFor, SCALE_KEYS, sightFor } from '../content/training.ts'
+import { beatsFor, chordsFor, EAR_MODES, gripsFor, JAMS, longTones, notesFor, rhythmFor, SCALE_KEYS, sightFor } from '../content/training.ts'
 import type { EarMode } from '../content/index.ts'
 import { skillDef, type SkillId } from '../content/skills.ts'
-import { gradeOf } from '../state/skills.ts'
-import { useStore } from '../state/store.ts'
+import { gradeOf, topicDone } from '../state/skills.ts'
+import { store, useHorn, useStore, type AppState, type Instrument } from '../state/store.ts'
 import { touch } from '../state/timer.ts'
 import { heft } from './badge.tsx'
 import { useCredit } from './credit.ts'
 import { ChordsDrill } from './drills/chords.tsx'
 import { EarDrill } from './drills/ear.tsx'
+import { GripDrill } from './drills/grips.tsx'
 import { Jam } from './drills/jam.tsx'
 import { NotesDrill } from './drills/notes.tsx'
 import { RhythmDrill } from './drills/rhythm.tsx'
 import { Gate } from './drills/shared.tsx'
+import { HoldDrill, Tuner } from './drills/tone.tsx'
+import { Grifftabelle } from './grifftabelle.tsx'
 import { Icon, Regler, Seg, Stepper, useMic, useWakeLock } from './kit.tsx'
 import { Keys, type KeyMark } from './keys.tsx'
 import { back, go } from './nav.ts'
@@ -41,18 +44,36 @@ const GROUPS: { title: string; list: Tile[] }[] = [
     { id: 'chords', title: 'Akkorde greifen', text: 'Symbol lesen, Griff finden', skill: 'akkorde' },
     { id: 'scales', title: 'Tonleitern', text: 'Alle Tonarten mit Fingersatz', skill: 'tonleitern' }] },
 ]
+const METRONOME: Tile = { id: 'metronome', title: 'Metronom', text: 'Mit Tap-Tempo' }
 const TOOLS: Tile[] = [
-  { id: 'metronome', title: 'Metronom', text: 'Mit Tap-Tempo' },
+  METRONOME,
   { id: 'free', title: 'Was spiele ich?', text: 'Zeigt Töne und Akkorde an' },
   { id: 'lexicon', title: 'Akkordlexikon', text: 'Griffe und Umkehrungen' },
 ]
-const ALL = [...GROUPS.flatMap((g) => g.list), ...TOOLS]
+const HORN_GROUPS: typeof GROUPS = [
+  { title: 'Finger', list: [
+    { id: 'grips', title: 'Griff-Trainer', text: 'In Ruhe, unsichere Griffe öfter', skill: 't-griffe' },
+    { id: 'gripsprint', title: 'Griffe auf Zeit', text: 'So viele Noten greifen wie möglich in 60 Sekunden', skill: 't-griffe', hs: 'grips', unit: 'Griffe' }] },
+  { title: 'Luft', list: [
+    { id: 'long', title: 'Lange Töne', text: 'Ruhig halten, vier bis acht Schläge', skill: 't-ton' },
+    { id: 'tuner', title: 'Stimmanzeige', text: 'Zeigt Ton, Höhe und Griff' }] },
+]
+const HORN_TOOLS: Tile[] = [
+  { id: 'gripchart', title: 'Grifftabelle', text: 'Alle Töne vom tiefen Fis bis zum hohen C' },
+  METRONOME,
+]
+const PAGES = { piano: { groups: GROUPS, tools: TOOLS }, trumpet: { groups: HORN_GROUPS, tools: HORN_TOOLS } }
+const tileOf = (id: string, on: Instrument) => [...PAGES[on].groups.flatMap((g) => g.list), ...PAGES[on].tools].find((x) => x.id === id)
+/** Gibt es dieses Werkzeug an dem Instrument? */
+export const hasTool = (id: string, on: Instrument) => !!tileOf(id, on)
 /** Stufe, ab der etwas vorgesehen ist (Schwierigkeit 1–10) */
 const levelFor = (skill: SkillId, grade: number) => { const i = skillDef(skill).grades.findIndex((g) => g >= grade); return i < 0 ? 5 : i + 1 }
 
 export function Training() {
   const hs = useStore((s) => s.highscores)
   const skills = useStore((s) => s.skills)
+  const horn = useHorn()
+  const { groups, tools } = PAGES[horn ? 'trumpet' : 'piano']
   const tile = (t: Tile) => (
     <button type="button" class="tile" onClick={() => go({ name: 'tool', id: t.id })}>
       <b>{t.title}</b><small>{t.text}</small>
@@ -62,15 +83,15 @@ export function Training() {
   )
   return (
     <div class="page training">
-      <header class="page-head"><div><h1>Training</h1></div><p class="legend">Freies Üben füllt die Kreise genauso wie eine Lektion. Je dicker die Saite, desto höher deine Stufe in der Kompetenz dahinter.</p></header>
-      <div class="senses">{GROUPS.map((g) => <section><h2>{g.title}</h2>{g.list.map(tile)}</section>)}</div>
-      <section class="toolbox"><h2>Werkzeuge</h2>{TOOLS.map(tile)}</section>
+      <header class="page-head"><div><h1>Training</h1></div><p class="legend">Freies Üben füllt die Kreise genauso wie eine Lektion. Je dicker {horn ? 'das Rohr' : 'die Saite'}, desto höher deine Stufe in der Kompetenz dahinter.</p></header>
+      <div class={`senses${groups.length < 3 ? ' zwei' : ''}`}>{groups.map((g) => <section><h2>{g.title}</h2>{g.list.map(tile)}</section>)}</div>
+      <section class="toolbox"><h2>Werkzeuge</h2>{tools.map(tile)}</section>
     </div>
   )
 }
 
 export function Tool({ id, arg }: { id: string; arg?: string }) {
-  const t = ALL.find((x) => x.id === id)
+  const t = tileOf(id, useStore((s) => s.instrument))
   const skill = t?.skill
   const grade = useStore((s) => (skill ? gradeOf(s, skill) : 1))
   const level = useStore((s) => (skill ? s.skills[skill].level : 0))
@@ -96,6 +117,11 @@ export function Tool({ id, arg }: { id: string; arg?: string }) {
   else if (id === 'jam') body = arg ? <Jam jam={JAMS.find((j) => j.id === arg)!} onDone={() => { credit(null, 3); exit() }} /> : list(JAMS.map((j) => ({ key: j.id, title: j.title, text: `${j.scaleName}, ${j.tempo} BPM`, min: j.min })))
   else if (id === 'scales') body = <Scales two={hard >= 9} credit={credit} />
   else if (id === 'sight') body = <Sight key={seed} grade={hard} seed={seed} credit={credit} again={() => setRound(round + 1)} />
+  else if (id === 'grips') body = <Grips onDone={done} />
+  else if (id === 'gripsprint') body = <Gate title="60 Sekunden" text="Note sehen, Griff drücken, fertig. Nur richtige zählen."><GripDrill cfg={gripsFor(knowsFive(store.get()), true)} timed={60} onDone={done} doneLabel="Fertig" /></Gate>
+  else if (id === 'long') body = <LongTones level={level} onDone={done} />
+  else if (id === 'tuner') body = <Tuner />
+  else if (id === 'gripchart') body = <Grifftabelle />
   else if (id === 'metronome') body = <Metronome />
   else if (id === 'lexicon') body = <Lexicon />
   else body = <FreePlay />
@@ -106,6 +132,29 @@ export function Tool({ id, arg }: { id: string; arg?: string }) {
       <div class="row solo-head"><button type="button" class="icon-btn" aria-label="Zurück" onClick={exit}><Icon n="back" /></button><h1 class="step-title">{sub ?? t?.title}</h1></div>
       {body}
     </div>
+  )
+}
+
+const knowsFive = (s: AppState) => topicDone(s, 't-fg')
+/** Griffe in Ruhe, nach dem Namen oder nach der Note */
+function Grips({ onDone }: { onDone: (score: number) => void }) {
+  const [five] = useState(() => knowsFive(store.get()))
+  const [ask, setAsk] = useState<'name' | 'note'>(() => { const s = store.get(); return s.trumpet.reads || topicDone(s, 't-noten') ? 'note' : 'name' })
+  return (
+    <>
+      <div class="row"><Seg label="Gefragt wird nach" value={ask} onChange={setAsk} options={[['name', 'Tonname'], ['note', 'Note']]} /></div>
+      <GripDrill key={ask} cfg={gripsFor(five, ask === 'note')} onDone={onDone} doneLabel="Fertig" />
+    </>
+  )
+}
+/** Lange Töne mit wählbarer Länge; vorgeschlagen ist, was zur Stufe passt */
+function LongTones({ level, onDone }: { level: number; onDone: (score: number) => void }) {
+  const [beats, setBeats] = useState(() => `${beatsFor(level)}`)
+  return (
+    <>
+      <div class="row"><Seg label="Länge" value={beats} onChange={setBeats} options={[['4', '4 Schläge'], ['6', '6 Schläge'], ['8', '8 Schläge']]} /></div>
+      <HoldDrill key={beats} step={longTones(+beats)} onDone={onDone} />
+    </>
   )
 }
 

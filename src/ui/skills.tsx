@@ -29,7 +29,7 @@ export function ringText(s: AppState, id: SkillId): string {
   const { level, points } = s.skills[id]
   if (isPale(s, id)) return 'kommt später'
   // Hinter der letzten Stufe mit Trompetenthemen geht es am Klavier weiter oder vorerst gar nicht
-  if (isEnd(s, id)) return hornOnly(id) ? 'weitere Stufen kommen später' : points >= 100 ? 'Kreis voll, den Test machst du am Klavier' : `${pct(points)} % bis Stufe ${level + 1}, weiter am Klavier`
+  if (isEnd(s, id)) return hornOnly(id) ? (nextTopic(s, id) ? 'ein neues Thema wartet' : 'weitere Stufen kommen später') : points >= 100 ? 'Kreis voll, den Test machst du am Klavier' : `${pct(points)} % bis Stufe ${level + 1}, weiter am Klavier`
   const lock = lockOf(s, id)
   if (lock) return `${level ? 'weiter' : 'öffnet sich'} mit ${stage(lock)}`
   if (points >= 100) return 'Kreis voll, der Test ist bereit'
@@ -140,7 +140,7 @@ export function SkillPage({ id }: { id: SkillId }) {
   const next = nextTopic(s, id)
   const weak = weakNames(s, id)
   const canDo = canTrain(s, id)
-  const first = !!next && !full && (!canDo || points >= CAP_OPEN)
+  const first = !!next && !full && (!canDo || points >= CAP_OPEN || isEnd(s, id))
   const train = () => (id === 'repertoire' ? go({ name: 'piece', id: pickPiece(s).id }) : go({ name: 'train', id }))
   return (
     <div class="page skill">
@@ -182,15 +182,17 @@ export function TopicPage({ id, depth }: { id: string; depth?: 1 | 2 | 3 }) {
   const rec = useStore((s) => s.topics[id])
   const early = useStore((s) => !!t && !topicDone(s, id) && (!isOpen(s, t.skill) || t.level > s.skills[t.skill].level + 1))
   const credit = useCredit(t?.skill ?? null)
+  const [reads] = useState(() => on === 'trumpet' && store.get().trumpet.reads === true)
   if (!t) return null
+  const steps = t.steps.filter((x) => !(reads && x.reading))
   const leave = () => back({ name: 'skill', id: t.skill })
-  if (depth) return <TopicRun id={id} depths={[1, 2, 3].filter((d) => d <= depth)} onExit={leave} onFinish={(score) => { credit(score, [9, 14, 20][depth - 1]); leave() }} />
-  const n = (d: number) => t.steps.filter((x) => (x.depth ?? 1) <= d).length
+  if (depth) return <TopicRun id={id} depths={[1, 2, 3].filter((d) => d <= depth)} reads={reads} onExit={leave} onFinish={(score) => { credit(score, [9, 14, 20][depth - 1]); leave() }} />
+  const n = (d: number) => steps.filter((x) => (x.depth ?? 1) <= d).length
   return (
     <div class="page topicpage">
       <button type="button" class="btn ghost small mid-l" onClick={leave}><Icon n="back" s={20} />{skillDef(t.skill).name}, Stufe {t.level}</button>
       <header class="page-head"><div><h1>{t.title}</h1><p>{t.goal}</p></div>{rec && !rec.known && <Stars n={rec.stars} s={26} />}</header>
-      <ol class="step-list">{t.steps.map((x) => <li><Saite w={(x.depth ?? 1) as Weight} /><span>{plainTitle(x.title)}</span></li>)}</ol>
+      <ol class="step-list">{steps.map((x) => <li><Saite w={(x.depth ?? 1) as Weight} /><span>{plainTitle(x.title)}</span></li>)}</ol>
       <div class="modes pickdepth">
         {([1, 2, 3] as const).map((d) => <button type="button" class="mode" onClick={() => go({ name: 'topic', id, depth: d })}><b>{n(d)}<small> Schritte</small></b><span>{DEPTH[d - 1]}</span><Saite w={d} /></button>)}
       </div>

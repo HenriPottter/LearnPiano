@@ -6,8 +6,8 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 
 ## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1, M2 und M3. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026 und Version 2.5.0 (M3) seit dem 28.12.2026.
-- **Als Nächstes:** M4, Griffe und Noten.
+- **Fertig:** M1 bis M4. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3) und 2.6.0 seit dem 28.12.2026. Version 2.7.0 (M4) liegt auf dem Arbeitsbranch und wartet auf ein Go.
+- **Als Nächstes:** M5, Rhythmus, Melodien und Lieder.
 - **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Ob er jetzt passt, ist noch offen.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
@@ -79,18 +79,17 @@ Sechs Wörter der Navigation und die Adresse bleiben. Wechsel nur über `go()`. 
 
 | Ansicht | Änderung | Stand |
 |---|---|---|
-| Heute | Umschalter, Plan des gewählten Instruments, Hinweiszeile ab dem 4. Tag | Umschalter und Probelektion fertig, Plan M3, Hinweis M6 |
-| Kompetenzen | Trompete: 8 Kreise, blass mit „kommt später“, solange Inhalte fehlen: nach M3 fünf, nach M5 zwei | M3 |
+| Heute | Umschalter, Plan des gewählten Instruments, Hinweiszeile ab dem 4. Tag | Umschalter, Probelektion und Plan fertig, Hinweis M6 |
+| Kompetenzen | Trompete: 8 Kreise, blass mit „kommt später“, solange Inhalte fehlen: nach M4 vier, nach M5 zwei | fertig |
 | Repertoire | Trompete: nur spielbare Stücke, mit oder ohne Begleitung | M5 |
-| Training | Trompete: Griff-Trainer, lange Töne, Stimmanzeige, Grifftabelle, Metronom | M4 |
+| Training | Trompete: Griff-Trainer, lange Töne, Stimmanzeige, Grifftabelle, Metronom | fertig |
 | Fortschritt | gemeinsame Zahlen, Minuten aufgeteilt | gemeinsame Zahlen fertig, Aufteilung M6 |
 | Einstellungen | Stimmung und Empfindlichkeit je Instrument | fertig |
 
-Bis dahin zeigen Kompetenzen, Repertoire und Training an der Trompete eine Seite, die sagt, dass es dort noch nichts gibt.
+Bis M5 zeigt Repertoire an der Trompete eine Seite, die sagt, dass es dort noch nichts gibt.
 
 **Neue Bausteine**
-- Fertig: Frage zum Notenlesen beim ersten Wechsel, Ventilanzeige (ansehen und antippen), Griffübung in einfacher Form (`src/ui/drills/grips.tsx`), Stimmanzeige in Cent (`src/ui/drills/tone.tsx`).
-- Offen: Grifftabelle, Griff-Trainer auf Zeit (zugleich Lippenpause), Pausenschritt.
+- Fertig: Frage zum Notenlesen beim ersten Wechsel, Ventilanzeige (ansehen und antippen), Griff-Trainer nach Ventilen, Namen und Noten, auch mit Bedenkzeit und zugleich Lippenpause (`src/ui/drills/grips.tsx`, Auswahl der Fragen in `src/practice/grips.ts`), Stimmanzeige in Cent (`src/ui/drills/tone.tsx`), Grifftabelle (`src/ui/grifftabelle.tsx`), Pausenschritt.
 
 **Rückmeldung bei falschem Ton** (fertig)
 - gleicher Griff: „Dieser Ton hat denselben Griff. Achte auf Luft und Ansatz.“
@@ -106,13 +105,15 @@ instrument: 'piano' | 'trumpet'
 trumpet: {
   begun: string            // Tag der ersten Übung
   reads: boolean | null    // Antwort zum Notenlesen
-  running                  // angefangene Lektion, bisher nur der Schritt der Probelektion
+  trial                    // Schritt der angefangenen Probelektion
+  running, focus           // angefangene Lektion und Schwerpunkt
+  noteStats                // wie sicher jeder Griff sitzt, je notiertem Ton
   activity                 // Sekunden je Tag, nur Trompete
   a4, gate                 // Stimmung, Empfindlichkeit
 }
 ```
 
-`focus`, `pieces` und `noteStats` kommen mit dem Meilenstein dazu, der sie braucht. Stände aus 2.4.0 müssen dabei ladbar bleiben, auch `running` mit nur einem Schritt.
+`pieces` kommt mit M5 dazu. Stände aus 2.4.0 bis 2.7.0 müssen dabei ladbar bleiben.
 
 `activity` bleibt die gemeinsame Zeit, die Klavierzeit ist die Differenz.
 
@@ -198,15 +199,16 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Express, Standard und In-Depth laufen von Anfang bis Ende, mit Kreisen und Test.
 - **Version:** 2.5.0
 
-### M4: Griffe und Noten, Station 2 (als Nächstes)
+### M4: Griffe und Noten, Station 2 (fertig)
 - **Inhalt:** Themen 5 bis 9, Griff-Trainer, Grifftabelle, Trainingsseite, Weg ohne Notenlesen.
-- **Achtung:** Thema 9 gehört zu „Ton und Ansatz“, Stufe 2. Wer diese Stufe schon nach M3 bestanden hat, muss es trotzdem angeboten bekommen. Bisher gelten Themen bestandener Stufen als erledigt.
-- **Dateien:** `ui/drills/grips.tsx` (ausbauen statt neu anlegen), `ui/drills/tone.tsx`, `content/trumpet.ts`, `content/tasks.ts`, `content/training.ts`, `ui/training.tsx`, `ui/steps.tsx`
+- **Achtung:** Thema 9 gehört zu „Ton und Ansatz“, Stufe 2. Wer diese Stufe schon nach M3 bestanden hat, muss es trotzdem angeboten bekommen. Gelöst mit `late` in `content/trumpet.ts`.
+- **Dateien:** `ui/drills/grips.tsx`, `ui/drills/tone.tsx`, `ui/drills/notes.tsx`, `content/trumpet.ts`, `content/skills.ts`, `content/tasks.ts`, `content/training.ts`, `state/session.ts`, `state/skills.ts`, `ui/training.tsx`, `ui/steps.tsx`, neu `practice/grips.ts`, `ui/grifftabelle.tsx`
 - **Tests:** Griff-Trainer wertet jeden Griff richtig; bei gleichem Griff kommt der Hinweis auf Luft und Ansatz.
 - **Abnahme:** Station 2 geht auch ohne Mikrofon; kein Text behauptet, den Griff gehört zu haben.
 - **Version:** 2.7.0
 
-### M5: Rhythmus, Melodien und Lieder, Station 3
+### M5: Rhythmus, Melodien und Lieder, Station 3 (als Nächstes)
+- **Achtung:** Thema 13 gehört zu „Griffe und Noten“, Stufe 2, und braucht wie Thema 9 die Kennzeichnung `late`.
 - **Inhalt:** Themen 10 bis 15, Spielschritte für die 6 gemeinsamen Themen (seit M3 dabei, aber ohne Blasen), Trompetenrepertoire, Klavierbegleitung mit Kopfhörer-Hinweis.
 - **Dateien:** `content/trumpet.ts`, `content/skills.ts`, `content/index.ts`, `ui/drills/ear.tsx`, `ui/drills/rhythm.tsx`, `ui/practice.tsx`, `ui/pages.tsx`, `practice/player.ts`
 - **Tests:** Kein Stück verlässt den gelernten Tonraum; gemeinsame Themen zählen an beiden Instrumenten; mit Mikrofon und ohne Kopfhörer bleibt die Begleitung still.
@@ -220,7 +222,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
 - **Version:** 3.0.0
 
-**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
+**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und 2.6.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
 
 ## 7. Risiken und was nicht gebaut wird
 
@@ -253,7 +255,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | M1 | fertig, 27.12.2026, kein App-Code geändert | siehe unten | siehe unten |
 | M2 | fertig und veröffentlicht, 27.12.2026, Version 2.4.0 | siehe unten | siehe unten |
 | M3 | fertig, 27.12.2026, veröffentlicht 28.12.2026, Version 2.5.0 | siehe unten | siehe unten |
-| M4 | offen | | |
+| M4 | fertig, 28.12.2026, Version 2.7.0, noch nicht veröffentlicht | siehe unten | siehe unten |
 | M5 | offen | | |
 | M6 | offen | | |
 
@@ -340,3 +342,31 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Die Werte sind geschätzt. Das Ergebnis nennt deshalb die gemessene Schwankung, damit sie sich an echten Tönen nachstellen lassen.
 - Welcher Ton erkannt wird und wie Melodien bewertet werden, hat sich nicht geändert.
 - M4 und M5 rücken dadurch auf 2.7.0 und 2.8.0.
+
+### M4: Griffe und Noten, Station 2
+
+**Stand**
+- Themen 5 bis 9 mit 43 Schritten. „Griffe und Noten“ hat zwei Stufen mit Übungen und Test, „Ton und Ansatz“ bekommt in Stufe 2 „Gleicher Griff, anderer Ton“ dazu. Blass sind noch vier Kompetenzen.
+- Der Griff-Trainer fragt nach Fingern und Nummern, nach Tonnamen oder nach Noten, in Ruhe, mit Bedenkzeit oder 60 Sekunden lang. Neue und unsichere Griffe zeigt er zuerst mit Hilfe und bringt sie öfter.
+- Trainingsseite der Trompete: Griff-Trainer, Griffe auf Zeit, lange Töne, Stimmanzeige, Grifftabelle für alle 31 Töne, Metronom. Freies Üben füllt die Kreise wie am Klavier.
+- Kommt ein falscher Ton, unterscheidet die App: gleicher Griff heißt lockerer oder fester blasen, anderer Griff heißt, sie nennt den richtigen. Welche Ventile gedrückt waren, behauptet sie nirgends.
+- Wer Noten liest, bekommt die Lesehilfen nicht. Eine schon angefangene Lektion behält ihre Schritte.
+- Klavier geprüft: Die Vergleichsdateien aus M1 sind unverändert grün. Von 168 Bildern unterscheiden sich 10 vom Stand 2.6.0: die Versionsnummer in den Einstellungen und Kantenglättung in einer Textzeile auf „Training“ am Handy. Dazu fünf Klavierübungen mit festem Zufall in beiden Ständen verglichen: Alles liegt an derselben Stelle.
+- Tests: 309 Rechentests (neu: `tests/grips.test.ts`) und 79 Browsertests, davon 9 neue für die Trompete. Alle bestehen, auch die 18 mit nachgebildetem Mikrofon.
+- Echte Trompete, echtes iPad und AirPods sind mit dieser Version ungetestet.
+- Gegenprobe mit 5 eingebauten Fehlern: alle fallen auf.
+
+**Probleme**
+- Themen bestandener Stufen gelten als erledigt. „Gleicher Griff, anderer Ton“ wäre deshalb für alle verschwunden, die „Ton und Ansatz“ Stufe 2 schon hatten. Es trägt jetzt die Kennzeichnung `late` und gilt nur als erledigt, wenn es dran war.
+- Wählte der Planer nur Übungen mit Blasen, kam der Griff-Trainer in Stufe 2 nie dran. Jetzt sorgt er nur dafür, dass etwas zum Blasen dabei ist, und mischt den Rest.
+- Ein ausgelernter Schwerpunkt hielt neue Themen anderer Kompetenzen auf. Behoben.
+- Eine Regel für den Griff-Trainer am Handy hätte beinahe auch die Notenübung am Klavier verändert, und der Bildvergleich zeigt diese Übung nicht. Der Griff-Trainer hat jetzt eine eigene Klasse.
+- Mit Bedenkzeit lief die Uhr schon, während man den Text las. Davor steht jetzt „Los“.
+- Gehen die Themen einer Kompetenz aus, wiederholt sich der Stoff weiterhin. In der Simulation mit 80 Punkten je Übung und bestandenen Tests sind alle 15 Themen nach 17 Express-, 10 Standard- oder 7 In-Depth-Lektionen durch.
+
+**Entscheidungen**
+- Kein Entwurf vorab: Alle Ansichten bestehen aus schon abgenommenen Bausteinen (Trompete, kleine Ventile, Rohre, Notenkarte des Klaviers).
+- Im Test ist beim Vorspielen keine Trompete zu sehen. Ein ruhendes Bild sähe aus, als wäre der Griff „ohne Ventil“.
+- Die Tonnamen unter den Noten verschwinden, sobald „Griffe und Noten“ Stufe 2 geschafft ist oder jemand angegeben hat, Noten zu lesen.
+- Griffe haben eine eigene Statistik (`trumpet.noteStats`). Die Notenstatistik des Klaviers bleibt davon unberührt.
+- Rhythmus und Gehör kommen an der Trompete nur in den Lektionen und Themen vor, nicht auf der Trainingsseite. So stand es im Plan.

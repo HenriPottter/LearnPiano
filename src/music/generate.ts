@@ -317,6 +317,8 @@ export function duo(rnd: Rnd, kind: DuoKind): PieceDef {
 export interface SightOpts {
   level: number
   hand: 'R' | 'L' | 'both'
+  /** Umfang in Tonschritten, wenn er kleiner sein soll als auf der Stufe üblich */
+  span?: number
 }
 
 /** Zufällige, sangliche Blattspiel-Melodie; Stufe 1–6 steuert Umfang, Rhythmus und Tonart */
@@ -329,7 +331,7 @@ export function sightReading(rnd: Rnd, o: SightOpts): PieceDef {
   const cells4 = L === 1 ? ['4 4 4 4', '2 4 4', '4 4 2', '2 2'] : L === 2 ? ['4 4 4 4', '2 4 4', '4 8 8 4 4', '8 8 4 2'] : ['4 8 8 4 4', '4. 8 4 4', '8 8 8 8 4 4', '4. 8 2', '2 8 8 4', ...(L >= 5 ? ['8 4 8 4 4', '4 8. 16 4 4', '4. 8 8 8 4'] : [])]
   const cells3 = L <= 2 ? ['4 4 4', '2 4', '2.'] : ['4 4 4', '4. 8 4', '2 8 8', '8 8 4 4', '4 8 8 8 8']
   const cells = time[0] === 3 ? cells3 : cells4
-  const span = [4, 4, 5, 6, 7, 7][L - 1]
+  const span = o.span ?? [4, 4, 5, 6, 7, 7][L - 1]
   const home = parsePitch(`${keyRootLetter(key)}${'gab'.includes(key[0].toLowerCase()) && L > 2 ? 4 : 4}`)
   const line = (start: Pitch, bars: number, active: (b: number) => boolean) => {
     let pos = 0
@@ -348,7 +350,7 @@ export function sightReading(rnd: Rnd, o: SightOpts): PieceDef {
           if (L >= 4 && rnd() < 0.12) st *= 2
           if (pos + st < 0 || pos + st > span) st = -st
           pos = Math.max(0, Math.min(span, pos + st))
-        } else pos = pick([0, 2, 4])
+        } else pos = pick([0, 2, 4].filter((x) => x <= span))
         // vorletzter Takt führt zum Grundton zurück
         if (b === bars - 2 && i === cell.length - 1) pos = pos > 3 && span >= 7 ? 6 : 1
         return `${pitchKey(scaleStep(start, pos, key))}/${d}`

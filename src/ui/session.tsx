@@ -75,7 +75,7 @@ function BlockView({ b, run, onDone }: { b: Block; run: RunningSession; onDone: 
     store.set((s) => { const r = runOf(s); return r ? withRun(s, { ...r, step: n }) : s })
   }
   if (b.type === 'piece') return <Piece b={b} from={run.step} onDone={onDone} />
-  if (b.type === 'topic') return <TopicRun id={b.topic} depths={b.depths} start={run.step} part={run.part} onStep={mark} onFinish={onDone} />
+  if (b.type === 'topic') return <TopicRun id={b.topic} depths={b.depths} reads={b.reads} start={run.step} part={run.part} onStep={mark} onFinish={onDone} />
   return <Runner steps={steps} start={run.step} onStep={mark} onEnd={onDone} />
 }
 

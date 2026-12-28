@@ -3,8 +3,6 @@ import { useState } from 'preact/hooks'
 import { loadSamples } from '../audio/engine.ts'
 import { applyMicSettings } from '../audio/mic.ts'
 import { TRIAL, trialSteps } from '../content/trumpet.ts'
-import { midiName } from '../music/pitch.ts'
-import { gripOf, withGrip } from '../music/trumpet.ts'
 import { addXp, checkBadges, ensureToday, hold, progressQuest, type GameEvent } from '../state/game.ts'
 import type { AppState, Instrument } from '../state/model.ts'
 import { setTrumpet, store, useStore } from '../state/store.ts'
@@ -13,7 +11,7 @@ import { go, usePlate } from './nav.ts'
 import { Saite } from './saite.tsx'
 import { News, SessionScreen } from './session.tsx'
 import { Runner } from './steps.tsx'
-import { Griff } from './valves.tsx'
+import { Griffe } from './valves.tsx'
 
 function choose(instrument: Instrument) {
   store.set((s) => ({ ...s, instrument }))
@@ -94,13 +92,12 @@ function TrialLesson() {
 /** Schlussseite: die gelernten Griffe */
 function Learned({ news, onDone }: { news: GameEvent[]; onDone: () => void }) {
   usePlate()
-  const sys = useStore((s) => s.settings.names)
   return (
     <div class="finished big" role="status">
       <h1>Erste Lektion geschafft</h1>
       <Saite w={2} live style={{ width: '100%' }} />
       <p>Diese drei Griffe kennst du jetzt:</p>
-      <ul class="starts">{[60, 62, 64].map((n) => <li><Griff grip={gripOf(n)!} /><span><b>{midiName(n, sys)}</b><small>{withGrip(gripOf(n)!)}</small></span></li>)}</ul>
+      <Griffe notes={[60, 62, 64]} />
       <News list={news} />
       <p class="muted">Ab jetzt stellt die App deine Lektionen zusammen. Zuerst geht es um Atmung und Lippen, damit deine Töne sicher ansprechen.</p>
       <Foot><button type="button" class="btn primary big" onClick={onDone}>Fertig</button></Foot>
@@ -111,7 +108,7 @@ function Learned({ news, onDone }: { news: GameEvent[]; onDone: () => void }) {
 /** Bereiche, die es bisher nur für das Klavier gibt */
 export const OnlyPiano = () => (
   <div class="page">
-    <header class="page-head"><div><h1>Das gibt es für die Trompete noch nicht</h1><p>Bisher übst du sie in den Lektionen auf „Heute“ und unter „Kompetenzen“. Dieser Bereich kommt in einer der nächsten Versionen dazu.</p></div></header>
+    <header class="page-head"><div><h1>Das gibt es für die Trompete noch nicht</h1><p>Bisher übst du sie in den Lektionen auf „Heute“, unter „Kompetenzen“ und im „Training“. Dieser Bereich kommt in einer der nächsten Versionen dazu.</p></div></header>
     <div class="row wrap"><button type="button" class="btn primary" onClick={() => go({ name: 'home' })}>Zu „Heute“</button><button type="button" class="btn" onClick={() => choose('piano')}>Zum Klavier wechseln</button></div>
   </div>
 )

@@ -1,13 +1,13 @@
 import { defOf, LIBRARY, type Step } from '../content/index.ts'
-import { skillDef, SKILL_IDS, topicsFor, topicSteps, type SkillId, type Topic } from '../content/skills.ts'
+import { skillDef, SKILL_IDS, topicById, topicsFor, topicSteps, type SkillId, type Topic } from '../content/skills.ts'
 import { paceOf, planTasks, taskSteps, warmUp } from '../content/tasks.ts'
 import { blows, lips, totalMinutes, withRests } from '../content/trumpet.ts'
-import { addPoints, canTrain, gainOf, gradeOf, isOpen, nextTopic, toFinish, topicDone, toRefresh, working } from './skills.ts'
+import { addPoints, canTrain, gainOf, gradeOf, isEnd, isOpen, nextTopic, toFinish, topicDone, toRefresh, working } from './skills.ts'
 import { dayKey, emptyPart, focusOf, runOf, sessionsOf, store, withRun, type AppState, type Heard, type Instrument, type Mode, type SessionRecord } from './store.ts'
 
 /** Ein Abschnitt der Lektion. Muss sich als JSON speichern lassen. */
 export type Block = { id: string; title: string; minutes: number; skill: SkillId } & (
-  | { type: 'topic'; topic: string; depths: number[]; catchUp?: boolean }
+  | { type: 'topic'; topic: string; depths: number[]; catchUp?: boolean; /** An der Trompete ohne die Lesehilfen. Steht hier, damit eine angefangene Lektion ihre Schritte behält. */ reads?: true }
   | { type: 'train'; level: number; seed: number; tasks: string[]; warm?: boolean }
   | { type: 'piece'; piece: string; review: boolean; /** Stück mit beiden Händen: zählt zum Teil auch dort */ also?: SkillId }
 )
@@ -37,7 +37,7 @@ export function expressRun(sessions: SessionRecord[]): number {
 export const openDepth = (s: AppState) => topicsFor(s.instrument).filter((t) => { const r = s.topics[t.id]; return r?.depth === 1 && !r.repeat && !r.known })
 
 export function blockSteps(b: Block, on: Instrument = 'piano'): Step[] {
-  if (b.type === 'topic') return topicSteps(b.topic, b.depths, on)
+  if (b.type === 'topic') return topicSteps(b.topic, b.depths, on, b.reads)
   const steps = b.type === 'train' ? taskSteps(b.tasks, b.seed, paceOf(b.level)) : []
   return on === 'trumpet' ? withRests(steps) : steps
 }
@@ -56,9 +56,9 @@ export function pickPiece(s: AppState, avoid: string[] = [], today = dayKey()): 
 }
 
 /** Ein einzelner Übungsabschnitt, auch außerhalb der Lektion */
-export function trainBlock(s: AppState, skill: SkillId, seed: number, minutes: number, seen = (id: string) => topicDone(s, id)): Block | null {
+export function trainBlock(s: AppState, skill: SkillId, seed: number, minutes: number, seen = (id: string) => topicDone(s, id), lips?: boolean): Block | null {
   const level = working(s, skill)
-  const tasks = planTasks(skill, level, seed, minutes, seen, s.skills[skill].weak)
+  const tasks = planTasks(skill, level, seed, minutes, seen, s.skills[skill].weak, lips)
   return tasks.length ? { id: `train-${skill}`, type: 'train', skill, level, seed, tasks, minutes, title: skillDef(skill).name } : null
 }
 
@@ -146,8 +146,9 @@ export function buildSession(s: AppState, mode: Mode, seed = sessionsOf(s).lengt
 
 /** So viele neue Themen mit Blasen verträgt eine Lektion */
 const FRESH: Record<Mode, number> = { express: 1, standard: 2, deep: 3 }
-/** Kompetenzen, bei denen die Lippen ausruhen */
-const LIPFREE: SkillId[] = ['rhythmus', 'gehoer']
+/** Kompetenzen mit Übungen, bei denen die Lippen ausruhen, und mit solchen, bei denen sie arbeiten. Griffe gehen beides. */
+const LIPFREE: SkillId[] = ['rhythmus', 'gehoer', 't-griffe']
+const BLOWN: SkillId[] = ['t-ton', 't-griffe']
 /**
  * Lektion für die Trompete: Aufwärmen, Hauptthema, danach im Wechsel Blasen und etwas ohne Blasen,
  * bis die Zeit um ist. Der nächste Abschnitt richtet sich danach, ob die Lippen gerade gearbeitet haben.
@@ -166,15 +167,17 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
     tired = lips(blockSteps(b, 'trumpet'), tired).now
   }
   let fresh = 0
+  const reads = s.trumpet.reads === true
+  const stepsOf = (t: Topic, depths: number[]) => topicSteps(t.id, depths, 'trumpet', reads)
   const topic = (t: Topic, depths: number[], catchUp = false) => {
     planned.add(t.id)
-    const steps = topicSteps(t.id, depths, 'trumpet')
+    const steps = stepsOf(t, depths)
     if (!catchUp && steps.some(blows)) fresh++
-    add({ id: `topic-${t.id}`, type: 'topic', skill: t.skill, topic: t.id, depths, minutes: Math.max(3, Math.round(totalMinutes(steps))), title: t.title, ...(catchUp ? { catchUp: true } : {}) })
+    add({ id: `topic-${t.id}`, type: 'topic', skill: t.skill, topic: t.id, depths, minutes: Math.max(3, Math.round(totalMinutes(steps))), title: t.title, ...(catchUp ? { catchUp: true } : {}), ...(reads ? { reads } : {}) })
   }
   const upTo = (d: number) => [1, 2, 3].filter((x) => x <= d)
-  const train = (id: SkillId, minutes: number) => {
-    const b = trainBlock(s, id, seed + out.length * 17, minutes, seen)
+  const train = (id: SkillId, minutes: number, blown: boolean) => {
+    const b = trainBlock(s, id, seed + out.length * 17, minutes, seen, blown)
     if (b) add(b)
     return !!b
   }
@@ -182,29 +185,35 @@ function buildHorn(s: AppState, mode: Mode, seed: number, now: number): Block[] 
   const pick = focusOf(s)
   const focus = pick && isOpen(s, pick) && s.skills[pick].points < 100 ? pick : undefined
   const again = topicsFor('trumpet').find((t) => s.topics[t.id]?.repeat)
-  const main = again ?? (focus && nextTopic(s, focus)) ?? (focus && canTrain(s, focus) ? undefined : nextTopic(s))
+  const main = again ?? (focus && nextTopic(s, focus)) ?? (focus && canTrain(s, focus) && !isEnd(s, focus) ? undefined : nextTopic(s))
   const open = mode === 'express' ? undefined : openDepth(s).find((t) => t.id !== main?.id)
   let late = !!open
 
-  /** Etwas für die Lippen: ein neues Thema, solange es zum Üben noch wenig gibt, sonst lange Töne */
-  const blow = (minutes: number): boolean => {
-    if (late && open && topicSteps(open.id, [2], 'trumpet').some(blows)) { late = false; topic(open, [2], true); return true }
-    const next = nextTopic(s, 't-ton', seen)
-    if (next && fresh < FRESH[mode] && minutes >= 4) { topic(next, upTo(Math.min(depth, 2))); return true }
-    return canTrain(s, 't-ton') || planned.has('t-summen') ? train('t-ton', minutes) : false
-  }
-  /** Etwas ohne Blasen: erst der Schwerpunkt, dann was heute noch nicht dran war, dann das Dringendere */
-  const free = (minutes: number): boolean => {
-    if (late && open && !topicSteps(open.id, [2], 'trumpet').some(blows)) { late = false; topic(open, [2], true); return true }
-    const times = (id: SkillId) => out.filter((b) => b.skill === id).length
+  const blown = (t: Topic, depths: number[]) => stepsOf(t, depths).some(blows)
+  const side = upTo(Math.min(depth, 2))
+  /** Erst der Schwerpunkt, dann was heute noch nicht dran war, dann das Dringendere */
+  const urgent = (ids: SkillId[]) => {
     const due = toRefresh(s, now)
-    const rank = (id: SkillId) => times(id) * 10 - (id === focus ? 5 : 0) + (due.includes(id) ? due.indexOf(id) : 4)
-    for (const id of LIPFREE.slice().sort((a, b) => rank(a) - rank(b))) {
-      if (train(id, minutes)) return true
+    const rank = (id: SkillId) => out.filter((b) => b.skill === id).length * 10 - (id === focus ? 5 : 0) + (due.includes(id) ? due.indexOf(id) : due.length + ids.length)
+    return ids.slice().sort((a, b) => rank(a) - rank(b))
+  }
+  /** Etwas für die Lippen: ein neues Thema, solange die Zeit dafür reicht, sonst Töne und kurze Zeilen */
+  const blow = (minutes: number): boolean => {
+    if (late && open && blown(open, [2])) { late = false; topic(open, [2], true); return true }
+    const next = nextTopic(s, undefined, (id) => seen(id) || !BLOWN.includes(topicById(id)!.skill))
+    if (next && fresh < FRESH[mode] && minutes >= 4 && totalMinutes(stepsOf(next, side)) < left() + 2) { topic(next, side); return true }
+    return urgent(BLOWN).some((id) => train(id, minutes, true))
+  }
+  /** Etwas ohne Blasen. Griffe sind schnell durch, davon genügen drei Minuten am Stück. */
+  const free = (minutes: number): boolean => {
+    if (late && open && !blown(open, [2])) { late = false; topic(open, [2], true); return true }
+    return urgent(LIPFREE).some((id) => {
+      if (train(id, id === 't-griffe' ? Math.min(3, minutes) : minutes, false)) return true
       const next = nextTopic(s, id, seen)
-      if (next) { topic(next, upTo(Math.min(depth, 2))); return true }
-    }
-    return false
+      if (!next || blown(next, side)) return false
+      topic(next, side)
+      return true
+    })
   }
 
   const warm = canTrain(s, 't-ton') ? warmUp(seed, seen) : []

@@ -1,6 +1,6 @@
 import { SKILL_IDS, type SkillId } from '../content/skills.ts'
 import { addPoints, applyTest, gainOf, isOpen, passed, topicDone, working, type TestScore } from './skills.ts'
-import { addDays, dayDiff, dayKey, store, type AppState, type Instrument, type Quest } from './store.ts'
+import { addDays, dayDiff, dayKey, store, type AppState, type Instrument, type NoteStats, type Quest } from './store.ts'
 
 /** Gesamt-XP, ab denen ein Level beginnt (Level 1 = 0) */
 export const levelStart = (lvl: number) => 60 * (lvl - 1) + 30 * (lvl - 1) * (lvl - 2)
@@ -184,11 +184,15 @@ export function recordPiece(id: string, r: { accuracy: number; tempo: number; st
 }
 
 export function recordNote(midi: number, clef: 'treble' | 'bass', ok: boolean) {
-  const k = `${clef}${midi}`
-  store.set((s) => {
-    const o = s.noteStats[k] ?? { ok: 0, bad: 0, streak: 0 }
-    return { ...s, noteStats: { ...s.noteStats, [k]: { ok: o.ok + (ok ? 1 : 0), bad: o.bad + (ok ? 0 : 1), streak: ok ? o.streak + 1 : 0 } } }
-  })
+  store.set((s) => ({ ...s, noteStats: tally(s.noteStats, `${clef}${midi}`, ok) }))
+}
+/** Dasselbe für einen Griff an der Trompete */
+export const recordGrip = (note: number, ok: boolean) => store.set((s) => ({ ...s, trumpet: { ...s.trumpet, noteStats: tally(s.trumpet.noteStats, `${note}`, ok) } }))
+/** Wie dringend etwas wieder dran sein sollte: Neues und Unsicheres öfter als Sicheres */
+export const needOf = (s: NoteStats[string] | undefined) => (!s ? 1.6 : 1 + (3 * s.bad) / (s.ok + s.bad) + (s.streak < 3 ? 0.8 : 0))
+function tally(stats: NoteStats, k: string, ok: boolean): NoteStats {
+  const o = stats[k] ?? { ok: 0, bad: 0, streak: 0 }
+  return { ...stats, [k]: { ok: o.ok + (ok ? 1 : 0), bad: o.bad + (ok ? 0 : 1), streak: ok ? o.streak + 1 : 0 } }
 }
 
 /** Freies Üben außerhalb der Lektion füllt den Kreis sofort. Ist die Kompetenz noch nicht offen, geschieht das still. */

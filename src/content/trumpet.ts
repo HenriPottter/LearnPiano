@@ -10,25 +10,26 @@ export const TRIAL: Lesson = {
     { t: 'text', title: 'Stehen, halten, atmen', body: 'Stell dich locker hin oder setz dich aufrecht auf die Stuhlkante. Die Schultern hängen.\n\nDie **linke Hand** trägt die Trompete und fasst um die drei Ventile. Die **rechte Hand** trägt nicht mit: Zeige-, Mittel- und Ringfinger liegen rund auf den Knöpfen.\n\n- Steck das Mundstück mit einer kleinen Drehung ins Rohr, ohne es hineinzuschlagen.\n- Halt die Trompete fast waagerecht, die Ellbogen ein Stück vom Körper weg.\n- Atme tief durch den Mund ein. Der Bauch wird weit, die Schultern bleiben unten.' },
     { t: 'grips', title: 'Drei Griffe', body: 'Zeigefinger, Mittelfinger und Ringfinger gehören zu den Ventilen **1, 2 und 3**. Tippe sie hier an und drück sie auf deiner Trompete mit.', notes: [60, 62, 64], count: 5 },
     { t: 'tone', title: 'Der erste Ton', body: 'Leg die Lippen zusammen wie bei einem **M** und setz das Mundstück in die Mitte, ohne zu drücken. Drück kein Ventil. Atme ein und blas, bis die Lippen summen.', notes: [60, 67] },
-    { t: 'text', title: 'So stehen die drei Töne in den Noten', body: 'Je höher die Note, desto höher der Ton. **C** hat eine eigene kleine Linie unter dem System, **D** hängt direkt darunter, **E** liegt auf der untersten Linie.\n\nEin schwarzer Kopf dauert **einen** Schlag, ein weißer mit Hals **zwei**, ein weißer ohne Hals **vier**.', score: line('t-lesen', 'C, D und E', 66, 'c4/4 d4 e4/2 | c4/1') },
+    { t: 'text', reading: true, title: 'So stehen die drei Töne in den Noten', body: 'Je höher die Note, desto höher der Ton. **C** hat eine eigene kleine Linie unter dem System, **D** hängt direkt darunter, **E** liegt auf der untersten Linie.\n\nEin schwarzer Kopf dauert **einen** Schlag, ein weißer mit Hals **zwei**, ein weißer ohne Hals **vier**.', score: line('t-lesen', 'C, D und E', 66, 'c4/4 d4 e4/2 | c4/1') },
     { t: 'play', title: 'Drei Töne', body: 'Für D und E brauchst du die Lippen nur ein wenig fester als für C. Hör dir jeden Ton vorher an, dann triffst du ihn leichter.', piece: line('t-drei', 'Drei Töne', 66, 'c4/2 d4 | e4/1 | e4/2 d4 | c4/1') },
     { t: 'play', title: 'Deine erste Melodie', body: 'Beginn jeden Ton mit der Zunge, als würdest du leise **tü** sagen. Atme nach jeder langen Note.', piece: line('t-melodie', 'Morgens am Fenster', 72, 'c4/4 d4 e4/2 | d4/4 e4 d4/2 | c4/4 d4 e4 d4 | c4/1') },
   ],
 }
-/** Schritte, die entfallen, wenn jemand schon Noten liest. Die Nummern der übrigen bleiben, damit eine angefangene Lektion passt. */
-const READING = 3
-export const trialSteps = (reads: boolean | null) => TRIAL.steps.map((step, no) => ({ step, no })).filter((x) => !(reads && x.no === READING))
+/** Ohne die Lesehilfen, wenn jemand schon Noten liest. Die Nummern der übrigen Schritte bleiben, damit eine angefangene Lektion passt. */
+export const trialSteps = (reads: boolean | null) => TRIAL.steps.map((step, no) => ({ step, no })).filter((x) => !(reads && x.step.reading))
 
 /** C und G gehen beide ohne Ventil. Welcher zuerst kommt, ist bei jedem Menschen anders. */
 export const OPEN = [60, 67]
+/** Die ersten fünf Töne, C bis G */
+export const FIVE = [60, 62, 64, 65, 67]
 const rest = (depth: 1 | 2 | 3, seconds = 45): Step => ({
   t: 'pause', depth, seconds, title: 'Lippen ausruhen', body: 'Setz die Trompete ab. Lass die Lippen flattern wie ein Pferd, das schnaubt, und atme ruhig weiter.',
 })
 
 /** Themen mit ihrem Platz in der Reihenfolge: Station und Nachkomma */
-export type HornTopic = Lesson & { order: number }
+export type HornTopic = Lesson & { order: number; /** Kam erst später zu seiner Stufe dazu: gilt auch nach bestandener Stufe erst als erledigt, wenn es dran war */ late?: true }
 
-/** Station 1: vom Atmen bis zum gehaltenen Ton */
+/** Station 1 vom Atmen bis zum gehaltenen Ton, Station 2 mit den ersten fünf Griffen */
 export const OWN_TOPICS: HornTopic[] = [
   {
     id: 't-haltung', order: 1.1, title: 'Haltung und Atmung', goal: 'Du stehst locker und atmest tief.',
@@ -81,17 +82,90 @@ export const OWN_TOPICS: HornTopic[] = [
       { t: 'hold', depth: 3, title: 'Vertiefung: Acht Schläge, ganz leise', body: 'So leise, wie der Ton gerade noch anspricht. Das ist schwerer als laut.', notes: OPEN, beats: 8, rounds: 2, tempo: 72 },
     ],
   },
+  {
+    id: 't-ventile', order: 2.15, title: 'Die drei Ventile', goal: 'Du kennst die Finger und Nummern der Ventile.',
+    steps: [
+      { t: 'text', title: 'Drei Finger, drei Nummern', body: 'Die Ventile werden vom Mund aus gezählt: **1** liegt dir am nächsten, **3** am weitesten weg.\n\n- **Zeigefinger:** Ventil 1\n- **Mittelfinger:** Ventil 2\n- **Ringfinger:** Ventil 3\n\nDie Finger sind rund, und die **Kuppen** liegen auf den Knöpfen. Drück ein Ventil immer ganz hinunter. Bleibt es auf halbem Weg stehen, klingt der Ton gequetscht.' },
+      { t: 'grips', title: 'Ein Finger nach dem anderen', body: 'Tippe die Ventile hier an und drück sie auf deiner Trompete mit.', valves: ['1', '2', '3'], count: 5 },
+      { t: 'grips', title: 'Mehrere zugleich', body: 'Drück die Ventile auf deiner Trompete **im selben Moment**, nicht nacheinander.', valves: ['12', '13', '23', '123'], count: 6 },
+      { t: 'text', depth: 2, title: 'Was ein Ventil macht', body: 'Jedes Ventil schaltet ein Stück Rohr dazu. Je länger das Rohr, desto **tiefer** der Ton.\n\n- **Ventil 2** hat das kürzeste Stück und macht den Ton einen halben Ton tiefer.\n- **Ventil 1** macht ihn einen ganzen Ton tiefer.\n- **Ventil 3** hat das längste Stück und macht ihn anderthalb Töne tiefer.\n\nMit mehreren Ventilen addiert sich das. Im nächsten Schritt wird immer der Bogen blau, durch den die Luft dann zusätzlich läuft.' },
+      { t: 'grips', depth: 2, title: 'Mit Bedenkzeit', body: 'Jetzt durcheinander, mal nach Fingern, mal nach Nummern.', valves: ['1', '2', '3', '12', '13', '23', '123'], count: 10, limit: 8 },
+      { t: 'quiz', depth: 3, title: 'Vertiefung: Rohre im Kopf', qs: [
+        { q: 'Welches Ventil macht den Ton am wenigsten tiefer?', a: ['Ventil 1', 'Ventil 2', 'Ventil 3'], c: 1, why: 'Ventil 2 hat das kürzeste Stück Rohr.' },
+        { q: 'Welcher Griff macht das Rohr am längsten?', a: ['Kein Ventil', 'Ventil 3', 'Alle drei Ventile'], c: 2, why: 'Dann kommen alle drei Stücke dazu.' },
+        { q: 'Welche beiden Ventile machen zusammen fast dasselbe wie Ventil 3?', a: ['1 und 2', '1 und 3', '2 und 3'], c: 0, why: 'Ein ganzer und ein halber Ton sind zusammen anderthalb Töne.' },
+      ] },
+      { t: 'text', depth: 3, title: 'Vertiefung: Wenn ein Ventil klemmt', body: 'Ein Ventil soll von allein nach oben springen. Bleibt es hängen, fehlt meist Öl.\n\n- Schraub den **oberen Deckel** eines Ventils auf und zieh es ein Stück heraus.\n- Gib zwei, drei Tropfen **Ventilöl** auf den Zylinder.\n- Schieb das Ventil zurück und dreh es vorsichtig, bis es einrastet. Dann schraub den Deckel wieder zu.\n\nNimm immer nur ein Ventil auf einmal heraus, damit du sie nicht vertauschst.' },
+      { t: 'check', title: 'Sitzen die Finger?', body: 'Welche Ventile du auf deiner Trompete drückst, kann die App nicht hören. Hak ab, was gestimmt hat.', items: ['Meine Fingerkuppen lagen auf den Knöpfen', 'Ich habe jedes Ventil ganz hinuntergedrückt', 'Mehrere Ventile gingen im selben Moment hinunter'] },
+    ],
+  },
+  {
+    id: 't-cde', order: 2.25, title: 'C, D und E', goal: 'Du greifst C, D und E und triffst jeden Ton.',
+    steps: [
+      { t: 'text', title: 'Drei Töne, drei Griffe', body: '**C** geht ohne Ventil und mit lockeren Lippen. **D** und **E** brauchen je zwei Ventile und etwas festere Mundwinkel. Von D nach E wird das Rohr kürzer, deshalb steigt der Ton.\n\nHör dir jeden Ton an, bevor du ihn spielst. Greif ihn erst und blas dann.', tones: [60, 62, 64] },
+      { t: 'grips', title: 'Greifen ohne Blasen', body: 'Tippe den Griff hier an und drück ihn auf der Trompete mit.', notes: [60, 62, 64], count: 6 },
+      { t: 'text', reading: true, title: 'So stehen sie in den Noten', body: 'Je höher die Note, desto höher der Ton. **C** hat eine eigene kleine Linie unter dem System, **D** hängt direkt darunter, **E** liegt auf der untersten Linie.', score: line('t-cde-lesen', 'C, D und E', 66, 'c4/2 d4 | e4/1') },
+      { t: 'play', title: 'Lange Töne', body: 'Ein Ton je Takt. Wechsle den Griff erst, wenn der Ton zu Ende ist, und atme dabei ein.', piece: line('t-cde-lang', 'Lange Töne', 69, 'c4/1 | d4/1 | e4/1 | d4/1 | c4/1') },
+      { t: 'grips', depth: 2, title: 'Von D nach E', body: 'Der **Zeigefinger bleibt unten**. Nur Ring- und Mittelfinger tauschen den Platz.', notes: [62, 64], count: 6 },
+      { t: 'play', title: 'Hinauf und hinunter', body: 'Die Lippen werden nach oben ein wenig fester, nach unten wieder lockerer. Die Luft fließt immer weiter.', piece: line('t-cde-auf', 'Hinauf und hinunter', 69, 'c4/2 e4 | d4/1 | e4/2 d4 | c4/1') },
+      { t: 'play', depth: 2, title: 'D und E im Wechsel', body: 'Die Finger wechseln schnell, auch wenn die Töne langsam sind.', piece: line('t-cde-wechsel', 'D und E im Wechsel', 72, 'd4/2 e4 | d4/2 e4 | d4/4 e4 d4 e4 | d4/1') },
+      { t: 'text', depth: 3, title: 'Vertiefung: Warum D oft zu hoch klingt', body: 'Mit **1 und 3** zusammen ist das Rohr ein kleines bisschen zu kurz. Deshalb klingt das D auf fast jeder Trompete etwas zu hoch.\n\nAn vielen Trompeten hat der Bogen des dritten Ventils einen **Ring** für den linken Ringfinger. Schieb ihn bei D einen Zentimeter hinaus und danach wieder zurück. Bei E brauchst du das nicht.' },
+      { t: 'play', depth: 3, title: 'Vertiefung: Eine längere Melodie', body: 'Atme nach jeder halben Note schnell durch den Mund ein.', piece: line('t-cde-melodie', 'Den Berg hinauf', 76, 'c4/4 d4 e4 d4 | e4/2 c4 | d4/4 e4 d4 c4 | d4/1 | c4/4 d4 e4 d4 | e4/2 c4 | d4/4 d4 e4 d4 | c4/1') },
+      { t: 'check', title: 'Sitzen die Griffe?', body: 'Deine Griffe kann die App nicht hören. Hak ab, was gestimmt hat.', items: ['Ich habe erst gegriffen und dann geblasen', 'Die Ventile waren ganz unten', 'Von D nach E blieb der Zeigefinger liegen'] },
+    ],
+  },
+  {
+    id: 't-fg', order: 2.35, title: 'F und G', goal: 'Du greifst fünf Töne, von C bis G.',
+    steps: [
+      { t: 'text', title: 'Zwei Töne kommen dazu', body: '**F** geht nur mit dem Zeigefinger. **G** geht ohne Ventil, genau wie C.\n\nOb C oder G herauskommt, entscheiden die Lippen: Für G sind die Mundwinkel fester, und die Luft ist schneller. Drück das Mundstück dabei nicht stärker an.', tones: FIVE },
+      { t: 'grips', title: 'Fünf Griffe', body: 'Sprich den Namen des Tons mit, während du greifst.', notes: FIVE, count: 8 },
+      { t: 'text', reading: true, title: 'F und G in den Noten', body: '**F** liegt im untersten Zwischenraum, **G** auf der zweiten Linie von unten. Um diese Linie wickelt sich auch der Notenschlüssel, deshalb heißt er **G-Schlüssel**.', score: line('t-fg-lesen', 'Von C nach G', 66, 'c4/4 d4 e4 f4 | g4/1') },
+      { t: 'play', title: 'Von C nach G', body: 'Lass die Luft nach oben schneller werden, dann kommt das G von allein.', piece: line('t-fg-auf', 'Von C nach G', 69, 'c4/2 d4 | e4/2 f4 | g4/2 f4 | g4/1') },
+      { t: 'grips', depth: 2, title: 'Von E nach F', body: 'Hier hebt sich nur der **Mittelfinger**. Der Zeigefinger bleibt unten.', notes: [64, 65], count: 6 },
+      { t: 'play', title: 'Und wieder zurück', body: 'Nach unten werden die Lippen lockerer, aber die Luft bleibt gleich stark.', piece: line('t-fg-ab', 'Und wieder zurück', 69, 'g4/2 f4 | e4/2 d4 | c4/2 d4 | c4/1') },
+      { t: 'play', depth: 2, title: 'E, F und G', piece: line('t-fg-efg', 'E, F und G', 72, 'e4/2 f4 | g4/2 f4 | e4/4 f4 g4 f4 | e4/1') },
+      { t: 'play', depth: 3, title: 'Vertiefung: Alle fünf in einer Melodie', body: 'In der Mitte und am Ende steht eine ganze Note. Dort hast du Zeit zum Atmen.', piece: line('t-fg-melodie', 'Am offenen Fenster', 76, 'g4/4 e4 f4/2 | e4/4 c4 d4/2 | c4/4 d4 e4 f4 | g4/1 | g4/4 e4 f4/2 | e4/4 c4 d4/2 | e4/4 f4 e4 d4 | c4/1') },
+      { t: 'check', title: 'Wie war das G?', body: 'Hak ab, was gestimmt hat.', items: ['Das G kam, ohne dass ich das Mundstück stärker angedrückt habe', 'Meine Lippen haben sich nach dem Spielen nicht taub angefühlt', 'Ich habe zwischen den Übungen abgesetzt'] },
+    ],
+  },
+  {
+    id: 't-noten', order: 2.55, title: 'Fünf Töne lesen', goal: 'Du siehst eine Note und weißt sofort ihren Griff.',
+    steps: [
+      { t: 'text', reading: true, title: 'Linie, Zwischenraum, Linie', body: 'Von C nach G wechseln sich Linie und Zwischenraum ab. Merk dir **zwei Anker** und zähl von dort:\n\n- **C** hat als einziger der fünf eine eigene kleine Linie.\n- **G** liegt auf der Linie, um die sich der Notenschlüssel wickelt.\n\nEine Note weiter oben ist immer der nächste Buchstabe.', score: line('t-noten-lesen', 'C, D, E, F, G', 66, 'c4/4 d4 e4 f4 | g4/1') },
+      { t: 'grips', title: 'Note sehen, Griff tippen', body: 'Den Namen musst du nicht sagen. Es zählt nur, dass die Finger ihn finden.', notes: FIVE, read: true, count: 10 },
+      { t: 'text', title: 'Ohne Umweg', body: 'Am Anfang geht es über den Namen: Note, **D**, 1 und 3. Mit der Zeit fällt der Name weg, und die Finger bewegen sich gleich, wenn du die Note siehst.\n\nDas übt man am besten **ohne Trompete**: Finger auf den Tisch, Notenblatt davor, mitgreifen.' },
+      { t: 'grips', title: 'Mit Bedenkzeit', body: 'Nach jeder Antwort geht es von allein weiter.', notes: FIVE, read: true, count: 10, limit: 8 },
+      { t: 'grips', depth: 2, title: 'Schneller', notes: FIVE, read: true, count: 12, limit: 5 },
+      { t: 'play', depth: 2, title: 'Und jetzt blasen', body: 'Schau immer schon auf die nächste Note, während die jetzige klingt.', piece: line('t-noten-zeile', 'Fünf Töne vom Blatt', 66, 'e4/2 g4 | f4/2 d4 | e4/2 c4 | d4/1 | g4/2 e4 | f4/2 d4 | e4/2 d4 | c4/1') },
+      { t: 'grips', depth: 3, title: 'Vertiefung: Auf einen Blick', body: 'Vier Sekunden reichen, wenn du nicht mehr über den Namen gehst.', notes: FIVE, read: true, count: 15, limit: 4 },
+    ],
+  },
+  {
+    // Kam zu einer Stufe dazu, die man schon bestanden haben kann
+    id: 't-wechsel', order: 2.65, late: true, title: 'Gleicher Griff, anderer Ton', goal: 'Du wechselst zwischen C und G, ohne einen Finger zu bewegen.',
+    steps: [
+      { t: 'text', title: 'Die Lippen wählen den Ton', body: '**C** und **G** gehen beide ohne Ventil. Den Unterschied machen nur Lippen und Luft:\n\n- **Für C** sind die Lippen locker und die Luft ist breit. Denk ein **o**.\n- **Für G** sind die Mundwinkel fester und die Luft ist schneller. Denk ein **i**.\n\nSumm den Ton vorher. Wer ihn im Kopf hat, trifft ihn viel leichter.' },
+      { t: 'tone', title: 'Dreimal C', body: 'Hör dir das C an und triff genau diesen Ton.', notes: [60], times: 3 },
+      { t: 'tone', title: 'Dreimal G', body: 'Jetzt fester in den Mundwinkeln. Drück das Mundstück dabei nicht stärker an.', notes: [67], times: 3 },
+      rest(1),
+      { t: 'play', title: 'Hin und zurück', body: 'Setz zwischen den Tönen nicht ab. Stell die Lippen um, während du atmest.', piece: line('t-wechsel-lang', 'Hin und zurück', 69, 'c4/1 | g4/1 | g4/1 | c4/1') },
+      { t: 'text', depth: 2, title: 'Wenn der falsche Ton kommt', body: 'Kommt **C statt G**, war die Luft zu langsam. Denk den Ton höher, als er ist, und blas etwas schneller.\n\nKommt **G statt C**, sind die Lippen zu fest. Lass sie einmal flattern und setz neu an.\n\nBeide haben denselben Griff. An den Ventilen etwas zu ändern hilft also nicht.' },
+      { t: 'play', depth: 2, title: 'Zwei in einem Takt', body: 'Jeder Ton bekommt seinen eigenen Anstoß mit der Zunge.', piece: line('t-wechsel-halbe', 'Zwei in einem Takt', 72, 'c4/2 g4 | c4/2 g4 | g4/2 c4 | c4/1') },
+      { t: 'text', depth: 3, title: 'Vertiefung: Trompeten ohne Ventile', body: 'Ventile gibt es erst seit gut **zweihundert Jahren**. Davor wechselten Trompeter die Töne nur mit Lippen und Luft, genau wie du eben.\n\nSignale zum Wecken oder Sammeln bestehen bis heute nur aus solchen Tönen.' },
+      { t: 'play', depth: 3, title: 'Vertiefung: Ein kleines Signal', body: 'Kurz und klar, als müsste man es auf der anderen Seite des Platzes hören.', piece: line('t-wechsel-signal', 'Kleines Signal', 80, 'c4/4 c4 g4/2 | g4/4 g4 c4/2 | c4/4 g4 c4 g4 | c4/1') },
+    ],
+  },
 ]
 
 /** Schritt aus dem Klavierthema übernehmen, wenn er für beide Instrumente passt */
-type Take = (title: string, over?: { depth?: 1 | 2 | 3; kb?: undefined; score?: PieceDef }) => Step
+type Take = (title: string, over?: { depth?: 1 | 2 | 3; reading?: true; kb?: undefined; score?: PieceDef }) => Step
 
 /** Rhythmus- und Gehörthemen an der Trompete: dieselben Themen wie am Klavier, aber ohne Spielen, damit die Lippen ausruhen */
 export const SHARED_TOPICS: (Omit<HornTopic, 'steps' | 'title' | 'goal'> & { title?: string; goal?: string; steps: (take: Take) => Step[] })[] = [
   {
     id: 'u1-3', order: 1.3,
     steps: (take) => [
-      take('Notenwerte'), take('Rhythmus klopfen'),
+      take('Notenwerte', { reading: true }), take('Rhythmus klopfen'),
       { t: 'drill', depth: 2, kind: 'rhythm', title: 'Halbe und Ganze aushalten', body: 'Klopf nur am Anfang der Note und zähl die übrigen Schläge weiter.', cfg: { time: [4, 4], tempo: 80, patterns: ['1', '2 4 4', '4 2.'] } },
       take('Vertiefung: gemischte Rhythmen'),
       { t: 'text', depth: 3, title: 'Vertiefung: Zählen ohne Stimme', body: 'Mit der Trompete am Mund kannst du nicht laut zählen. Deshalb übst du es vorher: Klopf den Rhythmus und sag dazu laut *eins, zwei, drei, vier*.\n\nBeim Spielen zählst du dann **im Kopf** weiter, und der Fuß tippt leise mit.' },
@@ -157,7 +231,8 @@ export function minutesOf(s: Step): number {
     // Zwischen zwei langen Tönen wird in Ruhe eingeatmet
     case 'hold': return 0.6 + (s.rounds * (s.beats + 8)) / s.tempo
     case 'pause': return s.seconds / 60
-    case 'grips': return 0.3 + (s.notes.length + s.count) * 0.12
+    // Mit Bedenkzeit fällt der erste Durchgang mit Hilfe weg
+    case 'grips': return 0.3 + ((s.limit || ('read' in s && s.read) ? 0 : 'notes' in s ? s.notes.length : s.valves.length) + s.count) * 0.12
     case 'quiz': return 0.3 * s.qs.length
     case 'check': return 0.5
     case 'drill': return s.kind === 'rhythm' ? 0.4 + 0.8 * s.cfg.patterns.length : s.kind === 'ear' ? 0.3 + 0.2 * (s.cfg.count ?? 8) : 2

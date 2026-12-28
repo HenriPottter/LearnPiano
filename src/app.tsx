@@ -12,7 +12,7 @@ import { Library, PiecePage } from './ui/pages.tsx'
 import { Saite } from './ui/saite.tsx'
 import { SessionScreen } from './ui/session.tsx'
 import { Converted, SkillPage, Skills, TestPage, TopicPage, TrainPage } from './ui/skills.tsx'
-import { Tool, Training } from './ui/training.tsx'
+import { hasTool, Tool, Training } from './ui/training.tsx'
 import { OnlyPiano, TrumpetSession } from './ui/trumpet.tsx'
 import { ProgressPage } from './ui/progress.tsx'
 import { SettingsPage } from './ui/settings.tsx'
@@ -21,7 +21,7 @@ import { MicSetup, Onboarding, Placement } from './ui/setup.tsx'
 const NAV: [Route['name'], string][] = [['home', 'Heute'], ['skills', 'Kompetenzen'], ['library', 'Repertoire'], ['training', 'Training'], ['progress', 'Fortschritt'], ['settings', 'Einstellungen']]
 
 /** Ansichten, die auch mit der Trompete gehen */
-const BOTH: Route['name'][] = ['home', 'session', 'skills', 'skill', 'topic', 'train', 'test', 'progress', 'settings', 'mic']
+const BOTH: Route['name'][] = ['home', 'session', 'skills', 'skill', 'topic', 'train', 'test', 'training', 'tool', 'progress', 'settings', 'mic']
 
 export function App() {
   const onboarded = useStore((s) => s.onboarded)
@@ -32,7 +32,7 @@ export function App() {
   const on = horn ? 'trumpet' : 'piano'
   // Nach einem Wechsel führt „Zurück“ womöglich zu einer Kompetenz oder einem Thema des anderen Instruments
   const away = 'id' in route && ((['skill', 'train', 'test'].includes(route.name) && !skillsOf(on).some((id) => id === route.id)) || (route.name === 'topic' && !topicsFor(on).some((t) => t.id === route.id)))
-  const r: Route = away ? { name: 'skills' } : route
+  const r: Route = away ? { name: 'skills' } : route.name === 'tool' && !hasTool(route.id, on) ? { name: 'training' } : route
   const none = horn && !BOTH.includes(r.name)
   const practice = !none && (['session', 'train', 'test', 'piece', 'tool'].includes(r.name) || (r.name === 'topic' && !!r.depth))
   useEffect(() => { ensureToday(); checkBadges() }, [])

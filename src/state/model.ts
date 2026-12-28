@@ -77,6 +77,9 @@ export interface SessionRecord {
   on?: 'trumpet'
 }
 
+/** Richtig, falsch und zuletzt in Folge richtig, je Note */
+export type NoteStats = Record<string, { ok: number; bad: number; streak: number }>
+
 export interface Quest { id: string; have: number; need: number; claimed: boolean }
 
 /** Gespielter Ton: Midi-Nummer und Hand, n = geklopft oder beantwortet */
@@ -115,6 +118,8 @@ export interface TrumpetState {
   running: RunningSession | null
   /** Schwerpunkt an der Trompete */
   focus: SkillId | null
+  /** Wie sicher die Griffe sitzen, je notiertem Ton. Die Notenstatistik des Klaviers bleibt davon unberührt. */
+  noteStats: NoteStats
   /** Übungssekunden je Tag, die in `activity` schon enthalten sind */
   activity: Record<string, number>
   a4: number
@@ -135,7 +140,7 @@ export interface AppState {
   /** Umgerechneter alter Stand, dessen Übersicht noch nicht gesehen wurde */
   converted: boolean
   pieces: Record<string, PieceRecord>
-  noteStats: Record<string, { ok: number; bad: number; streak: number }>
+  noteStats: NoteStats
   sessions: SessionRecord[]
   xp: number
   badges: Record<string, number>
@@ -163,7 +168,7 @@ export const DEFAULT_SETTINGS: Settings = {
 }
 
 /** Trompeten sind viel lauter als ein Klavier, deshalb darf die Schwelle höher liegen */
-const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, trial: null, running: null, focus: null, activity: {}, a4: 440, gate: -50 })
+const emptyTrumpet = (): TrumpetState => ({ begun: '', reads: null, trial: null, running: null, focus: null, noteStats: {}, activity: {}, a4: 440, gate: -50 })
 
 export const emptySkills = () => Object.fromEntries(ALL_IDS.map((id) => [id, { level: 0, points: 0, last: 0, tries: 0 }])) as Record<SkillId, SkillRecord>
 
@@ -188,6 +193,8 @@ const readPiece = (v: unknown, id: string): PieceRecord | undefined =>
   isObj(v) && LIBRARY.some((l) => l.id === id)
     ? { stars: num(v.stars, 0, 3, 0), accuracy: num(v.accuracy, 0, 100, 0), tempo: num(v.tempo, 0, 200, 0), plays: num(v.plays, 0, Infinity, 1), last: num(v.last, 0, Infinity, 0), due: typeof v.due === 'string' ? v.due : '', interval: num(v.interval, 1, 60, 1) } : undefined
 
+const readStats = (raw: unknown): NoteStats => pickMap(raw, (v) => (isObj(v) ? { ok: num(v.ok, 0, Infinity, 0), bad: num(v.bad, 0, Infinity, 0), streak: num(v.streak, 0, Infinity, 0) } : undefined))
+
 /** Felder, die sich seit Version 1 nicht geändert haben */
 export function readShared(r: Record<string, unknown>) {
   const base = initialState()
@@ -198,7 +205,7 @@ export function readShared(r: Record<string, unknown>) {
   return {
     onboarded: r.onboarded === true, settings,
     pieces: pickMap(r.pieces, readPiece),
-    noteStats: pickMap(r.noteStats, (v) => (isObj(v) ? { ok: num(v.ok, 0, Infinity, 0), bad: num(v.bad, 0, Infinity, 0), streak: num(v.streak, 0, Infinity, 0) } : undefined)),
+    noteStats: readStats(r.noteStats),
     sessions: (Array.isArray(r.sessions) ? r.sessions : []).filter((x): x is SessionRecord => isObj(x) && ['express', 'standard', 'deep'].includes(x.mode as string) && typeof x.seconds === 'number'),
     xp: num(r.xp, 0, Infinity, 0), badges: pickMap(r.badges, number), highscores: pickMap(r.highscores, number), activity: pickMap(r.activity, number), counters: pickMap(r.counters, number),
     streak: { count: num(st.count, 0, Infinity, 0), best: num(st.best, 0, Infinity, 0), last: typeof st.last === 'string' ? st.last : '', shields: num(st.shields, 0, 2, 1) },
@@ -229,7 +236,7 @@ function readTrumpet(v: unknown): TrumpetState {
     // Version 2.4.0 kannte nur die Probelektion und legte ihren Schritt unter `running` ab
     trial: [v.trial, v.running].filter((x) => isObj(x) && !Array.isArray(x.blocks)).map((x) => ({ step: num((x as { step?: unknown }).step, 0, 99, 0) }))[0] ?? null,
     running: readRunning(v.running), focus: isSkill(v.focus) && HORN_IDS.includes(v.focus) ? v.focus : null,
-    activity: pickMap(v.activity, number), a4: num(v.a4, 415, 466, base.a4), gate: num(v.gate, -72, -38, base.gate),
+    noteStats: readStats(v.noteStats), activity: pickMap(v.activity, number), a4: num(v.a4, 415, 466, base.a4), gate: num(v.gate, -72, -38, base.gate),
   }
 }
 
