@@ -6,9 +6,9 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 
 ## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1 bis M5. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4) und 2.8.0 (M5) seit dem 28.12.2026.
-- **Als Nächstes:** Rückmeldung zu 2.8.0 von der echten Trompete, dann M6, Zusammenführen.
-- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Zu 2.8.0 steht die Rückmeldung noch aus.
+- **Fertig:** M1 bis M5. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4), 2.8.0 (M5) und 2.9.0 seit dem 28.12.2026.
+- **Als Nächstes:** Rückmeldung zu 2.9.0 (Mikrofon nach dem Schließen, Bewertung in Stücken) von der echten Trompete, dann M6, Zusammenführen.
+- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Mit 2.8.0 war die Bewertung in Stücken zu streng, und das Mikrofon blieb nach dem Schließen der App stumm. Beides soll 2.9.0 beheben, die Rückmeldung dazu steht noch aus.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
 ## 1. Entscheidungen und Annahmen
