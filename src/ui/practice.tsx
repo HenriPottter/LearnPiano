@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { audioCtx, chime, click, loadSamples, playNote, smoothNow, stopAll, unlock } from '../audio/engine.ts'
-import { onFrame, type MicState } from '../audio/mic.ts'
+import { onFrame, stopMic, type MicState } from '../audio/mic.ts'
 import { micSpeaks } from '../audio/device.ts'
 import { midiName, pitchName } from '../music/pitch.ts'
 import type { NoteEvent, Score } from '../music/score.ts'
@@ -8,7 +8,7 @@ import { gripOf, pressGrip, withGrip, type Grip } from '../music/trumpet.ts'
 import { hasPiano, ownNotes, twoHands, type HandSel } from '../practice/hands.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
 import { graceOf } from '../practice/tones.ts'
-import { setSettings, store, useHorn, useStore } from '../state/store.ts'
+import { phonesOf, setSettings, SPLIT_AUDIO, store, useHorn, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite, Saite, type Weight } from './saite.tsx'
@@ -97,7 +97,9 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const horn = useHorn()
   // An der Trompete stehen die Tonnamen da, bis jemand Noten lesen kann: laut eigener Antwort oder mit Stufe 2 in „Griffe und Noten“
   const reading = useStore((s) => (s.instrument === 'trumpet' ? (s.trumpet.reads || s.skills['t-griffe'].level > 1 ? 1 : 0) : s.skills.noten.level))
-  const mic = useMic()
+  // Nur für dieses Stück: Klavier statt Mikrofon
+  const [deaf, setDeaf] = useState(false)
+  const mic = useMic(!deaf)
   const micOn = mic === 'on'
   useWakeLock()
 
@@ -140,8 +142,9 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const names = set.noteNames === 'on' || (set.noteNames === 'auto' && reading < 1 && !sight)
   const delay = !set.keyHints ? Infinity : horn ? 0 : HINT_MS[Math.min(3, Math.max(reading, sight ? 1 : 0))]
   const now: PlayMode = stage ? 'tempo' : mode
-  const mayAccomp = !micOn || set.headphones
-  // Trompete: Die App spielt das Klavier. Hört das Mikrofon zu, geht das nur mit Kopfhörern, sonst hielte es das Klavier für dein Spiel.
+  const phones = useStore(phonesOf)
+  const mayAccomp = !micOn || phones
+  // Trompete: Die App spielt das Klavier. Hört das Mikrofon zu, ginge das nur über Kopfhörer (siehe SPLIT_AUDIO), sonst hielte es das Klavier für dein Spiel.
   // Beim Anhören hört niemand zu, da klingt es immer dazu.
   const duet = horn && hasPiano(whole)
   const needsPhones = duet && now !== 'listen' && !mayAccomp
@@ -375,7 +378,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
           : <ol class="path" aria-label="Stationen">{path.map((h, i) => <li class={i === at ? 'on' : ''} aria-current={i === at ? 'step' : undefined}><span>{HAND[h]}</span><Saite w={i < at || (i === at && cleared) ? 2 : i === at ? 1 : 0} /></li>)}</ol>)}
         {mode !== 'wait' && <Stepper label="Tempo" value={pct} min={40} max={120} step={5} onChange={(v) => { setPct(v); if (running) halt() }} fmt={(v) => `${v} %`} />}
         {mode === 'tempo' && <button type="button" class={`icon-btn${metro ? ' on' : ''}`} aria-pressed={metro} aria-label="Metronom" onClick={() => setMetro(!metro)}><Icon n="metro" /></button>}
-        {duet && <label class="check"><input type="checkbox" checked={accompany} aria-label="Klavier spielt mit" onChange={(e) => { if (needsPhones) { e.currentTarget.checked = false; setAsk(true) } else setAccomp(e.currentTarget.checked) }} />Klavier</label>}
+        {duet && <label class="check"><input type="checkbox" checked={accompany} aria-label="Klavier spielt mit" onChange={(e) => { if (needsPhones) { e.currentTarget.checked = false; setAsk(true) } else { setAccomp(e.currentTarget.checked); if (!e.currentTarget.checked) setDeaf(false) } }} />Klavier</label>}
         <button type="button" class="icon-btn" aria-label="Ansicht und Hilfen" onClick={() => setShow(true)}><Icon n="eye" /></button>
       </div>}
       <div class="p-sheet" ref={ref} aria-busy={!ready} />
@@ -445,7 +448,16 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
         </div>
       )}
 
-      {ask && (
+      {ask && !SPLIT_AUDIO && (
+        <Modal title="Klavier oder Mikrofon" onClose={() => setAsk(false)}>
+          <p>Beides zugleich geht nicht: Das Mikrofon würde das Klavier mithören und für dein Spiel halten. Für dieses Stück kannst du das Mikrofon ausschalten. Dann begleitet dich das Klavier, und du schätzt dich selbst ein.</p>
+          <div class="row wrap end">
+            <button type="button" class="btn" onClick={() => setAsk(false)}>Mit Mikrofon</button>
+            <button type="button" class="btn primary" onClick={() => { setDeaf(true); stopMic(); setAccomp(true); setAsk(false) }}>Mit Klavier</button>
+          </div>
+        </Modal>
+      )}
+      {ask && SPLIT_AUDIO && (
         <Modal title="Klavier nur mit Kopfhörern" onClose={() => setAsk(false)}>
           <p>Aus dem Lautsprecher würde das Mikrofon das Klavier mithören und für dein Spiel halten. Setz Kopfhörer auf, dann begleitet dich die App. „Anhören“ geht immer mit Klavier.</p>
           <div class="row wrap end">
@@ -526,7 +538,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     setRunning(true)
     p.start({
       mode: 'tempo', hands: h0 && h0 !== 'both' ? [h0] : score.hands, from: 0, to: score.bars.length - 1, bpm: Math.max(20, Math.round((score.def.tempo * tempo) / 100)),
-      strict: set.strict, listening: micOn, metronome: true, accompany: horn && (!micOn || set.headphones), countIn: true, solo: horn, grace: horn ? graceOf(store.get().skills['t-zunge'], set.strict) : undefined,
+      strict: set.strict, listening: micOn, metronome: true, accompany: horn && (!micOn || phonesOf(store.get())), countIn: true, solo: horn, grace: horn ? graceOf(store.get().skills['t-zunge'], set.strict) : undefined,
     })
   }
   const halt = () => { player.current?.stop(); stopAll(); setRunning(false); setCount(0); sheet.current?.setCursor(null); sheet.current?.clearMarks() }

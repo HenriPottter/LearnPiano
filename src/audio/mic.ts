@@ -3,7 +3,7 @@ import { Detector, type Frame } from './detector.ts'
 import { betterMic, micKind, type MicInfo } from './device.ts'
 import { HornDetector } from './mono.ts'
 import { RateFit } from './rate.ts'
-import { setSettings, store, tuningOf } from '../state/store.ts'
+import { phonesOf, setSettings, store, tuningOf } from '../state/store.ts'
 
 /** denied: nicht erlaubt, lost: erlaubt, aber gerade nicht zu bekommen, unavailable: kein Mikrofon vorhanden */
 export type MicState = 'off' | 'starting' | 'on' | 'denied' | 'lost' | 'unavailable'
@@ -221,7 +221,7 @@ function tick() {
   }
   const f = detector.process(fit.fit(raw), c.currentTime)
   // Eigene Wiedergabe aus dem Lautsprecher nicht als Spiel werten
-  if (!store.get().settings.headphones && c.currentTime < soundingUntil + 0.12) { f.onsets = []; f.pitch = null }
+  if (!phonesOf(store.get()) && c.currentTime < soundingUntil + 0.12) { f.onsets = []; f.pitch = null }
   listeners.forEach((l) => l(f))
 }
 

@@ -305,11 +305,11 @@ export const trumpetTests = {
     await visit(p, { name: 'piece', id: 'chopin-7' }); await p.getByText('9 Stücke, alle offen.').waitFor()
     return p
   },
-  async 'Mikrofon: ohne Kopfhörer schweigt das Klavier'() {
-    const p = await open(listening(horned(SONGS)), { name: 'piece', id: 't-stufen' }, { mic: true })
+  async 'Mikrofon: Klavier und Mikrofon nie zugleich'() {
+    const p = await open((() => { const s = listening(horned(SONGS)); return { ...s, settings: { ...s.settings, headphones: true } } })(), { name: 'piece', id: 't-stufen' }, { mic: true })
     await p.waitForSelector('.mic-chip.on'); await p.waitForSelector('.now'); await listenIn(p)
     const piano = p.getByRole('checkbox', { name: 'Klavier spielt mit' })
-    ok(!(await piano.isChecked()), 'Mit Mikrofon und ohne Kopfhörer ist das Klavier an')
+    ok(!(await piano.isChecked()), 'Mit Mikrofon ist das Klavier an')
     const song = async () => {
       await click(p, 'Im Tempo spielen'); await p.waitForTimeout(200)
       const end = await p.evaluate(async () => {
@@ -328,11 +328,14 @@ export const trumpetTests = {
       return p.evaluate(() => window.during)
     }
     ok((await song()) === 0, 'Das Klavier spielt in das Mikrofon')
-    // Der Schalter erklärt, warum, und merkt sich die Kopfhörer
-    await piano.click(); await title(p, 'Klavier nur mit Kopfhörern'); await click(p, 'Ohne Klavier'); ok(!(await piano.isChecked()), 'Klavier ist trotzdem an')
-    await piano.click(); await click(p, 'Ich trage Kopfhörer'); await p.waitForTimeout(100)
-    ok(await piano.isChecked() && (await state(p)).settings.headphones, 'Kopfhörer nicht gemerkt')
-    ok((await song()) > 3, 'Mit Kopfhörern fehlt das Klavier')
+    // Der Schalter lässt wählen: Klavier statt Mikrofon, nur für dieses Stück
+    await piano.click(); await title(p, 'Klavier oder Mikrofon'); await click(p, 'Mit Mikrofon'); ok(!(await piano.isChecked()), 'Klavier ist trotzdem an')
+    await piano.click(); await click(p, 'Mit Klavier'); await p.locator('.mic-chip:not(.on)').waitFor()
+    ok(await piano.isChecked() && (await state(p)).settings.useMic, 'Klavier fehlt oder das Mikrofon ist ganz abgeschaltet')
+    await p.evaluate(() => { window.played = 0 }); await click(p, 'Start', { exact: true })
+    await p.getByText('Wie lief es?').waitFor({ timeout: 40000 }); ok((await played(p)) > 3, 'Ohne Mikrofon fehlt das Klavier')
+    await p.locator('.result .card-btn:nth-child(3)').click()
+    await piano.uncheck(); await p.waitForSelector('.mic-chip.on'); ok(!(await piano.isChecked()), 'Klavier spielt neben dem Mikrofon')
     return p
   },
   async 'Trompete: Voller Kreis, Notenflug und Test'() {

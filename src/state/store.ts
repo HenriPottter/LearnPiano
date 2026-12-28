@@ -98,4 +98,12 @@ export const tuningOf = ({ instrument, trumpet, settings }: AppState) => {
   const { a4, gate } = instrument === 'trumpet' ? trumpet : settings
   return { a4, gate }
 }
+/**
+ * Begleitung über Kopfhörer, während das eingebaute Mikrofon zuhört. Auf dem iPad kann eine Web-App Eingang und
+ * Ausgang nicht getrennt wählen: Der Ton landet dann auf dem Lautsprecher und damit im Mikrofon. Deshalb an der
+ * Trompete vorerst aus. Wird das möglich, genügt hier `true`, Schalter und Hinweise dafür sind noch da.
+ */
+export const SPLIT_AUDIO: boolean = false
+/** Darf die App klingen, während sie zuhört? */
+export const phonesOf = ({ instrument, settings }: AppState) => settings.headphones && (instrument !== 'trumpet' || SPLIT_AUDIO)
 export const setTuning = (p: Partial<Pick<Settings, 'a4' | 'gate'>>) => (state.instrument === 'trumpet' ? setTrumpet(p) : setSettings(p))

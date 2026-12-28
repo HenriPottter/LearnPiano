@@ -7,8 +7,8 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 ## Aktueller Stand (28.12.2026)
 
 - **Fertig:** M1 bis M5. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4), 2.8.0 (M5) und 2.9.0 seit dem 28.12.2026.
-- **Als Nächstes:** Rückmeldung zu 2.9.0 (Mikrofon nach dem Schließen, Bewertung in Stücken) von der echten Trompete, dann M6, Zusammenführen.
-- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Mit 2.8.0 war die Bewertung in Stücken zu streng, und das Mikrofon blieb nach dem Schließen der App stumm. Beides soll 2.9.0 beheben, die Rückmeldung dazu steht noch aus.
+- **Als Nächstes:** Go für 2.9.1 (Klavier oder Mikrofon), dann M6, Zusammenführen.
+- **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Mit 2.9.0 passen die Bewertung in Stücken und das Mikrofon nach dem Schließen der App.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
 ## 1. Entscheidungen und Annahmen
@@ -39,7 +39,7 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 3. Schrift, gelbe Fläche und weiße Übungsansicht bleiben. Neu sind Kreise, Balken und Zeichen der Trompete, erst als Entwurf. Rhythmus und Gehör zeigen die Bildsprache des gewählten Instruments.
 4. „Mikrofon lag falsch“ gibt es auch an der Trompete, dazu einen Pausenhinweis nach mehreren Versuchen.
 5. Das Mikrofon beurteilt nur die Tonhöhe. Griffe prüft die App nur beim Antippen der Ventile.
-6. Hört das Mikrofon zu, begleitet die App nur mit Kopfhörern.
+6. Hört das Mikrofon zu, begleitet die App nicht (seit 2.9.1; geplant war: nur mit Kopfhörern).
 7. Jede Trompetenübung geht auch ohne Mikrofon, mit Selbsteinschätzung.
 8. Klavierdaten bleiben, wo sie sind. Alte Stände und Dateien bleiben ladbar.
 9. Stimmung und Empfindlichkeit werden je Instrument gespeichert.
@@ -230,7 +230,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | Erkennung nur mit Aufnahmen und künstlichen Tönen gemessen | Rückmeldung von der echten Trompete abwarten, dann bei Bedarf nachstellen und neu messen |
 | Anfängertöne sind luftig und verstimmt | großzügig werten, „Mikrofon lag falsch“, Selbsteinschätzung |
 | Laute Trompete übersteuert das Mikrofon | beim Einrichten prüfen, mehr Abstand empfehlen |
-| Begleitung stört die Erkennung | nur mit Kopfhörern, sonst ohne Begleitung |
+| Begleitung stört die Erkennung | Klavier oder Mikrofon, nie zugleich |
 | Sperre verleitet zu langem Blasen | Pausenhinweis nach mehreren Versuchen |
 | Alter Name bleibt unter dem Symbol auf dem iPad | Symbol nicht ohne vorherige Sicherung löschen |
 | Umbau verändert das Klavier | Tests aus M1 nach jedem Meilenstein |
@@ -403,3 +403,11 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - `graceOf` in `src/practice/tones.ts` legt nach Stufe und Kreis in „Zunge und Bindung“ fest, wie spät ein richtiger Ton kommen darf (0,40 s am Anfang, 0,32 nach Stufe 1, 0,25 nach Stufe 2, zuletzt 0,11) und wie lange er sich suchen darf (0,45 bis 0,10 s). Das Klavier ist nicht betroffen.
 - In der Simulation mit künstlichen Tönen zählen am Anfang fast alle späten oder suchenden Töne. Falsche und fehlende Töne werden genauso erkannt wie vorher. Die Werte sind geschätzt, die Rückmeldung von der echten Trompete steht aus.
 - M6 bleibt 3.0.0.
+
+### Nachtrag zu M5: Klavier oder Mikrofon, Version 2.9.1 (28.12.2026)
+
+- Anlass: Auf dem iPad kann eine Web-App Mikrofon und Kopfhörer nicht getrennt wählen. Hört das eingebaute Mikrofon zu, kommt das Klavier aus dem Lautsprecher und wird mitgehört.
+- Gestützt auf die Rückmeldung vom echten Gerät, Fehlerberichte zu Safari und Forenbeiträge, die nur als Zusammenfassung lesbar waren. Eine Aussage von Apple dazu fehlt.
+- Die Begleitung über Kopfhörer ist nicht gelöscht: `SPLIT_AUDIO` in `src/state/store.ts` schaltet sie samt Schalter und Hinweis wieder ein.
+- Stattdessen wählt man je Stück Klavier oder Mikrofon. Mit Klavier schätzt man sich selbst ein. Im Test bleibt das Mikrofon an und das Klavier still.
+- Am Klavier ist nichts geändert. „Andere Hand mitspielen“ hat dort mit Bluetooth-Kopfhörern vermutlich dieselbe Grenze.

@@ -6,6 +6,10 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.9.1', date: '2026-12-28', notes: [
+    'Trompete: Klavierbegleitung und Mikrofon gehen nicht mehr zugleich. Auf dem iPad käme das Klavier aus dem Lautsprecher und würde mitgehört, auch mit Kopfhörern.',
+    'Tippst du über den Noten auf „Klavier“, kannst du für dieses Stück das Klavier statt des Mikrofons wählen. Du schätzt dich dann selbst ein. „Anhören“ klingt weiter mit Klavier.',
+  ] },
   { nr: '2.9.0', date: '2026-12-28', notes: [
     'Trompete: In Stücken bekommt ein Ton am Anfang mehr Zeit. Kommt er richtig, aber etwas zu spät, zählt er. Ein Kiekser beim Ansetzen gilt nicht mehr als Fehler, wenn gleich danach der richtige Ton steht.',
     'Mit deinem Fortschritt in „Zunge und Bindung“ wird die App dabei nach und nach strenger. Mit „Genauigkeit“ in den Einstellungen legst du es fest: „Locker“ bleibt so großzügig wie am Anfang, „Genau“ ist gleich am strengsten.',
