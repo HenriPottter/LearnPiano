@@ -305,9 +305,20 @@ export const appTests = {
     // Üben allein öffnet den Weg nicht
     for (let i = 0; i < 60 && !(await p.locator('.result').count()); i++) await click(p, 'Gespielt, weiter').catch(() => {})
     await click(p, /Sitzt/); await shut('nach dem Üben')
-    await perform(/Holprig/); await p.getByText('Ab zwei Sternen geht es weiter.').waitFor(); await shut('mit einem Stern')
-    await click(p, 'Mit 80 % Tempo'); await p.locator('.rate').waitFor({ timeout: 20000 }); await click(p, /Geht so/)
+    // Ein langsames Übungstempo gilt nicht fürs Vorspielen
+    const tempo = () => p.getByRole('group', { name: 'Tempo' }).locator('.num').innerText()
+    await click(p, 'Im Tempo spielen'); ok((await tempo()) === '100 %', 'Übung beginnt mit ' + (await tempo()))
+    for (let i = 0; i < 4; i++) await p.getByRole('group', { name: 'Tempo' }).getByRole('button').first().click()
+    ok((await tempo()) === '80 %', 'Tempo nicht verstellt: ' + (await tempo()))
+    await click(p, 'Ich bin bereit'); ok(/100 % Tempo/.test(await p.locator('.stage').innerText()), 'Vorspielen: ' + (await p.locator('.stage').innerText()))
+    await p.locator('.rate').waitFor({ timeout: 20000 }); await click(p, /Holprig/)
+    await p.getByText('Ab zwei Sternen geht es weiter.').waitFor(); await shut('mit einem Stern')
+    ok(!(await p.getByRole('button', { name: /^Mit \d+ % Tempo$/ }).count()), 'langsameres Vorspielen angeboten')
+    // Zum Weitergehen reicht ein Durchgang mit 80 % beim Üben
+    await click(p, 'Zurück zum Üben'); ok((await tempo()) === '80 %', 'Übungstempo beim Zurückgehen verloren: ' + (await tempo()))
+    await click(p, 'Start'); await p.locator('.rate').waitFor({ timeout: 20000 }); await click(p, /Geht so/)
     await click(p, 'Weiter: Linke Hand'); await on('Linke Hand'); await shut('vor der linken Hand')
+    await click(p, 'Im Tempo spielen'); ok((await tempo()) === '100 %', 'Tempo nach der Übung nicht zurückgesetzt: ' + (await tempo())); await click(p, 'Üben, die App wartet auf dich')
     // Die Station übersteht ein Neuladen
     ok((await state(p)).running.step === 1, 'Station nicht gemerkt')
     await p.reload(); await on('Linke Hand')

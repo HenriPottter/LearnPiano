@@ -6,6 +6,10 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '3.1.1', date: '2026-12-28', notes: [
+    'Nach „Ich bin bereit“ spielst du immer mit 100 % Tempo vor, auch wenn du vorher langsamer geübt hast. Ist das noch zu schnell, zählt beim Üben weiterhin ein Durchgang „Im Tempo“ ab 80 %, bei manchen Übungen schon darunter.',
+    'Jede neue Übung und jede Hand beginnt wieder mit 100 % Tempo.',
+  ] },
   { nr: '3.1.0', date: '2026-12-28', notes: [
     '„Fortschritt“ zeigt jeden Tag als einen Balken aus beiden Instrumenten: oben die Saite fürs Klavier, daran das Messingrohr für die Trompete. Zusammen sind sie so lang wie deine Übungszeit an dem Tag. Tipp auf einen Tag, dann stehen die Minuten darüber.',
     'Die App hat ein neues Symbol: Trompetenventile auf Klaviertasten. Auf dem Startbildschirm siehst du es erst, wenn du die App dort neu hinzufügst. Sichere vorher in den Einstellungen deinen Stand.',
