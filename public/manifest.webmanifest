@@ -1,7 +1,7 @@
 {
-  "name": "Klavierstunde",
-  "short_name": "Klavierstunde",
-  "description": "Klavier lernen mit täglichen Lektionen, zwölf Kompetenzen, echten Noten und Mikrofon-Erkennung",
+  "name": "Musikstunde",
+  "short_name": "Musikstunde",
+  "description": "Klavier und Trompete lernen mit täglichen Lektionen, echten Noten und Mikrofon-Erkennung",
   "lang": "de",
   "id": "./",
   "start_url": "./",

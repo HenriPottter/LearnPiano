@@ -1,9 +1,10 @@
 import { useState } from 'preact/hooks'
-import { LIBRARY } from '../content/index.ts'
-import { BADGES, levelOf, levelTitle, liveStreak } from '../state/game.ts'
+import { libraryOn } from '../content/index.ts'
+import { FIVE } from '../content/trumpet.ts'
+import { BADGES, levelOf, levelTitle, liveStreak, timeOn } from '../state/game.ts'
 import { MODES } from '../state/session.ts'
 import { stagesOf } from '../state/skills.ts'
-import { addDays, dayKey, useHorn, useStore } from '../state/store.ts'
+import { addDays, dayKey, piecesOf, useHorn, useStore } from '../state/store.ts'
 import { Seg, plural, useWidth } from './kit.tsx'
 import { Saite, Zeile, type Weight } from './saite.tsx'
 
@@ -14,11 +15,12 @@ const long = (k: string) => parse(k).toLocaleDateString('de-DE', { weekday: 'lon
 /** Übungsminuten je Tag: eine Reihe, eine Farbe, Ziel als Referenzlinie. An der Trompete Rohre statt Saiten. */
 function Minutes({ days }: { days: number }) {
   const act = useStore((s) => s.activity)
+  const blown = useStore((s) => s.trumpet.activity)
   const goal = useStore((s) => s.settings.goalMinutes)
   const [sel, setSel] = useState<string | null>(null)
   const horn = useHorn()
   const today = dayKey()
-  const data = Array.from({ length: days }, (_, i) => { const k = addDays(today, i - days + 1); return { k, v: Math.round((act[k] ?? 0) / 60) } })
+  const data = Array.from({ length: days }, (_, i) => { const k = addDays(today, i - days + 1); const v = Math.round((act[k] ?? 0) / 60); return { k, v, t: Math.min(v, Math.round((blown[k] ?? 0) / 60)) } })
   const max = Math.max(goal * 1.25, ...data.map((d) => d.v), 20)
   const step = max > 90 ? 30 : max > 45 ? 15 : 10
   const top = Math.ceil(max / step) * step
@@ -34,11 +36,15 @@ function Minutes({ days }: { days: number }) {
   const slot = (W - L - R) / days
   const cur = data.find((d) => d.k === sel) ?? null
   const total = data.reduce((a, b) => a + b.v, 0)
+  const horns = data.reduce((a, b) => a + b.t, 0)
+  // Aufgeteilt wird nur, wenn in dieser Zeit beide Instrumente dran waren
+  const both = horns > 0 && horns < total
+  const part = (t: number) => (both ? `, davon ${t} an der Trompete` : '')
   const most = data.reduce((a, b) => (b.v > a.v ? b : a))
   return (
     <figure class={`chart${wide ? '' : ' slim'}`} ref={ref}>
-      <figcaption>{cur ? <><b>{plural(cur.v, 'Minute', 'Minuten')}</b> am {long(cur.k)}</> : <><b>{plural(total, 'Minute', 'Minuten')}</b> in {days} Tagen</>}</figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Übungsminuten der letzten ${days} Tage, insgesamt ${total}`} onPointerLeave={() => setSel(null)}>
+      <figcaption>{cur ? <><b>{plural(cur.v, 'Minute', 'Minuten')}</b> am {long(cur.k)}{part(cur.t)}</> : <><b>{plural(total, 'Minute', 'Minuten')}</b> in {days} Tagen{part(horns)}</>}</figcaption>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Übungsminuten der letzten ${days} Tage, insgesamt ${total}${part(horns)}`} onPointerLeave={() => setSel(null)}>
         {Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step).map((v) => <g><line class={v ? 'grid' : 'pinblock'} x1={L} x2={W - R} y1={y(v)} y2={y(v)} />{v > 0 && <text class="ax" x={L - 8} y={y(v) + 4} text-anchor="end">{v}</text>}</g>)}
         <line class="ref" x1={L} x2={W - R} y1={y(goal)} y2={y(goal)} /><text class="ax" x={W - R + 6} y={y(goal) + 4}>Ziel {goal}{wide ? ' Min.' : ''}</text>
         {data.map((d, i) => {
@@ -57,7 +63,7 @@ function Minutes({ days }: { days: number }) {
           )
         })}
       </svg>
-      <details><summary>Als Tabelle</summary><table><thead><tr><th>Tag</th><th>Minuten</th></tr></thead><tbody>{data.slice().reverse().map((d) => <tr><td>{long(d.k)}</td><td class="num">{d.v}</td></tr>)}</tbody></table></details>
+      <details><summary>Als Tabelle</summary><table><thead><tr><th>Tag</th><th>Minuten</th>{both && <><th>Klavier</th><th>Trompete</th></>}</tr></thead><tbody>{data.slice().reverse().map((d) => <tr><td>{long(d.k)}</td><td class="num">{d.v}</td>{both && <><td class="num">{d.v - d.t}</td><td class="num">{d.t}</td></>}</tr>)}</tbody></table></details>
     </figure>
   )
 }
@@ -71,9 +77,14 @@ export function ProgressPage() {
   const s = useStore((x) => x)
   const [days, setDays] = useState<'14' | '30'>('14')
   const lv = levelOf(s.xp)
-  const hours = Object.values(s.activity).reduce((a, b) => a + b, 0) / 3600
-  const pieces = Object.values(s.pieces).filter((p) => p.stars >= 2).length
-  const sure = Object.values(s.noteStats).filter((n) => n.streak >= 3).length
+  const on = s.instrument
+  const hoursOf = (x: Record<string, number>) => Object.values(x).reduce((a, b) => a + b, 0) / 3600
+  const hours = hoursOf(s.activity)
+  const [piano, horn] = [hoursOf(timeOn(s, 'piano')), hoursOf(timeOn(s, 'trumpet'))]
+  const span = (h: number) => (h < 1 ? `${Math.round(h * 60)} Min.` : `${h < 10 ? h.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(h)} Std.`)
+  const pieces = Object.values(piecesOf(s)).filter((p) => p.stars >= 2).length
+  const library = libraryOn(on).length
+  const sure = on === 'trumpet' ? FIVE.filter((n) => (s.trumpet.noteStats[n]?.streak ?? 0) >= 3).length : Object.values(s.noteStats).filter((n) => n.streak >= 3).length
   const { have: stages, all } = stagesOf(s)
   const streak = liveStreak(s.streak)
   const goal = hours < 10 ? 10 : hours < 50 ? 50 : Math.ceil((hours + 1) / 100) * 100
@@ -85,9 +96,10 @@ export function ProgressPage() {
       <ul class="werte">
         <Wert v={plural(streak, 'Tag', 'Tage')} text={`in Folge, Rekord ${s.streak.best}`} share={s.streak.best ? streak / s.streak.best : 0} />
         <Wert v={`${hours < 10 ? hours.toLocaleString('de-DE', { maximumFractionDigits: 1 }) : Math.round(hours)} Std.`} text={`geübt, nächste Marke ${goal}`} share={hours / goal} />
+        {piano > 0 && horn > 0 && <><Wert v={span(piano)} text="davon am Klavier" share={piano / hours} /><Wert v={span(horn)} text="davon an der Trompete" share={horn / hours} /></>}
         <Wert v={`${stages}`} text={`von ${all} Stufen`} share={stages / all} />
-        <Wert v={`${pieces}`} text={`von ${LIBRARY.length} Stücken mit zwei Sternen`} share={pieces / LIBRARY.length} />
-        <Wert v={`${sure}`} text={`von ${NOTES} Noten sicher gelesen`} share={sure / NOTES} />
+        <Wert v={`${pieces}`} text={`von ${library} Stücken mit zwei Sternen`} share={pieces / library} />
+        {on === 'trumpet' ? <Wert v={`${sure}`} text={`von ${FIVE.length} Griffen sicher`} share={sure / FIVE.length} /> : <Wert v={`${sure}`} text={`von ${NOTES} Noten sicher gelesen`} share={sure / NOTES} />}
       </ul>
       <section><h2>Erfolge <span class="muted num">{got} von {BADGES.length}</span></h2>
         <div class="rows two">{BADGES.map((b) => <Zeile title={b.name} sub={b.text} w={s.badges[b.id] ? 2 : 0} right={s.badges[b.id] ? new Date(s.badges[b.id]).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' }) : undefined} />)}</div></section>

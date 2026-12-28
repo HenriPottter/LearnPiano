@@ -1,6 +1,6 @@
-# Klavierstunde
+# Musikstunde
 
-Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-Préludes, dazu der Anfang auf der B-Trompete. Ein MIDI-Anschluss ist nicht nötig: Die App hört über das Mikrofon zu. Jede Übung funktioniert auch ohne Mikrofon.
+Eine App für Tablets, um Klavier und Trompete zu lernen: am Klavier vom ersten Ton bis zu leichten Chopin-Préludes, dazu der Anfang auf der B-Trompete. Ein MIDI-Anschluss ist nicht nötig: Die App hört über das Mikrofon zu. Jede Übung funktioniert auch ohne Mikrofon.
 
 ## Was drin ist
 
@@ -13,7 +13,7 @@ Eine App zum Klavierlernen für Tablets, vom ersten Ton bis zu leichten Chopin-P
 - **Training:** Notenlesen, Rhythmus, Gehör, Akkorde, Tonleitern, Blattspiel, Improvisation mit Begleitung.
 - **Werkzeuge:** Metronom, Akkordlexikon, Tonanzeige.
 - **Trompete:** Auf „Heute“ lässt sich das Instrument umschalten. Nach einer ersten Lektion mit drei Griffen und einer kleinen Melodie plant die App tägliche Lektionen, in denen sich Blasen mit Rhythmus, Gehör und Pausen abwechselt. Die Themen reichen vom Atmen über fünf Töne, C bis G, und den Zungenstoß bis zu ganzen Liedern, dazu Griff-Trainer, Grifftabelle und Stimmanzeige. Das Repertoire hat neun Stücke, auf Wunsch begleitet das Klavier. Das geht nur ohne Mikrofon, denn auf dem iPad kann eine Web-App Mikrofon und Kopfhörer nicht getrennt wählen. Tonleitern und Ausdruck folgen. Notiert ist wie auf der B-Trompete üblich, es klingt einen Ganzton tiefer.
-- **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Erfolge.
+- **Motivation:** Sterne, Level, Serie mit Schutztagen, Tagesaufgaben, Erfolge. Tagesziel, Serie und Level zählen für beide Instrumente zusammen, die Übungszeit steht zusätzlich je Instrument da. Liegt eines länger als drei Tage, erinnert „Heute“ daran.
 
 ## Starten
 

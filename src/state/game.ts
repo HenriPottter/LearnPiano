@@ -9,31 +9,35 @@ export function levelOf(xp: number): { level: number; into: number; need: number
   while (levelStart(l + 1) <= xp) l++
   return { level: l, into: xp - levelStart(l), need: levelStart(l + 1) - levelStart(l) }
 }
-const TITLES = ['Tastenentdecker', 'Fünfton-Forscher', 'Melodienfinder', 'Taktgeber', 'Akkordsammler', 'Zweihänder', 'Tonleiter-Kletterer', 'Liedbegleiter', 'Pedalkünstler', 'Blues-Lehrling', 'Notenleser', 'Klangmaler', 'Salonpianist', 'Sonatinenprofi', 'Bühnenreif']
+/** Das Level zählt für beide Instrumente, deshalb spricht kein Titel nur vom Klavier */
+const TITLES = ['Tonentdecker', 'Fünfton-Forscher', 'Melodienfinder', 'Taktgeber', 'Klangsammler', 'Notenkenner', 'Tonleiter-Kletterer', 'Liedbegleiter', 'Klangkünstler', 'Blues-Lehrling', 'Notenleser', 'Klangmaler', 'Kammermusiker', 'Solist', 'Bühnenreif']
 export const levelTitle = (l: number) => TITLES[Math.min(TITLES.length - 1, Math.floor((l - 1) / 2))]
 
 export interface Badge { id: string; name: string; text: string; test: (s: AppState) => boolean }
+/** Stücke beider Instrumente mit mindestens zwei Sternen */
+const played = (s: AppState) => [...Object.values(s.pieces), ...Object.values(s.trumpet.pieces)]
+const solid = (s: AppState) => played(s).filter((p) => p.stars >= 2).length
 const levels = (s: AppState) => SKILL_IDS.map((id) => s.skills[id].level)
 export const BADGES: Badge[] = [
   { id: 'first', name: 'Erster Ton', text: 'Erste Lektion abgeschlossen', test: (s) => s.sessions.length >= 1 },
   { id: 'ten', name: 'Zehn Lektionen', text: '10 Lektionen abgeschlossen', test: (s) => s.sessions.length >= 10 },
   { id: 'half', name: 'Fünfundzwanzig', text: '25 Lektionen abgeschlossen', test: (s) => s.sessions.length >= 25 },
   { id: 'step1', name: 'Erste Windung', text: 'Einen Test bestanden', test: (s) => (s.counters.tests ?? 0) >= 1 },
-  { id: 'all1', name: 'Zwölf Anfänge', text: 'Jede Kompetenz mindestens auf Stufe 1', test: (s) => Math.min(...levels(s)) >= 1 },
+  { id: 'all1', name: 'Zwölf Anfänge', text: 'Jede Kompetenz am Klavier mindestens auf Stufe 1', test: (s) => Math.min(...levels(s)) >= 1 },
   { id: 'top', name: 'Stufe fünf', text: 'Eine Kompetenz auf Stufe 5', test: (s) => Math.max(...levels(s)) >= 5 },
   { id: 'streak3', name: 'Dranbleiber', text: '3 Tage in Folge geübt', test: (s) => s.streak.best >= 3 },
   { id: 'streak7', name: 'Ganze Woche', text: '7 Tage in Folge geübt', test: (s) => s.streak.best >= 7 },
   { id: 'streak30', name: 'Monatsserie', text: '30 Tage in Folge geübt', test: (s) => s.streak.best >= 30 },
-  { id: 'rep5', name: 'Kleines Repertoire', text: '5 Stücke mit mindestens 2 Sternen', test: (s) => Object.values(s.pieces).filter((p) => p.stars >= 2).length >= 5 },
-  { id: 'rep15', name: 'Großes Repertoire', text: '15 Stücke mit mindestens 2 Sternen', test: (s) => Object.values(s.pieces).filter((p) => p.stars >= 2).length >= 15 },
-  { id: 'perfect', name: 'Fehlerfrei', text: 'Ein Stück im Zieltempo mit 3 Sternen', test: (s) => Object.values(s.pieces).some((p) => p.stars >= 3 && p.tempo >= 100) },
+  { id: 'rep5', name: 'Kleines Repertoire', text: '5 Stücke mit mindestens 2 Sternen', test: (s) => solid(s) >= 5 },
+  { id: 'rep15', name: 'Großes Repertoire', text: '15 Stücke mit mindestens 2 Sternen', test: (s) => solid(s) >= 15 },
+  { id: 'perfect', name: 'Fehlerfrei', text: 'Ein Stück im Zieltempo mit 3 Sternen', test: (s) => played(s).some((p) => p.stars >= 3 && p.tempo >= 100) },
   { id: 'deep3', name: 'Tiefgang', text: '3 In-Depth-Lektionen beendet', test: (s) => s.sessions.filter((x) => x.mode === 'deep').length >= 3 },
-  { id: 'reader', name: 'Notenauge', text: '30 Punkte in der Notenjagd', test: (s) => (s.highscores.notes ?? 0) >= 30 },
+  { id: 'reader', name: 'Notenauge', text: '30 Punkte in der Notenjagd am Klavier', test: (s) => (s.highscores.notes ?? 0) >= 30 },
   { id: 'rhythm', name: 'Uhrwerk', text: '95 % im Rhythmus-Training', test: (s) => (s.highscores.rhythm ?? 0) >= 95 },
   { id: 'ear', name: 'Goldenes Ohr', text: '10 richtige Antworten in Folge in der Gehörbildung', test: (s) => (s.highscores.ear ?? 0) >= 10 },
-  { id: 'chords', name: 'Akkordkenner', text: '50 Akkorde richtig gespielt', test: (s) => (s.counters.chords ?? 0) >= 50 },
+  { id: 'chords', name: 'Akkordkenner', text: '50 Akkorde am Klavier richtig gespielt', test: (s) => (s.counters.chords ?? 0) >= 50 },
   { id: 'hours10', name: 'Zehn Stunden', text: '10 Stunden geübt', test: (s) => Object.values(s.activity).reduce((a, b) => a + b, 0) >= 36000 },
-  { id: 'jam', name: 'Improvisierer', text: '5 Jams gespielt', test: (s) => (s.counters.jams ?? 0) >= 5 },
+  { id: 'jam', name: 'Improvisierer', text: '5 Jams am Klavier gespielt', test: (s) => (s.counters.jams ?? 0) >= 5 },
 ]
 
 export const QUEST_DEFS: Record<string, { text: (n: number) => string; need: number; xp: number }> = {
@@ -64,11 +68,13 @@ const HORN_QUESTS = ['lesson', 'minutes', 'rhythm', 'ear']
  * Wer zur Trompete wechselt, bekommt nur erreichbare Aufgaben. Was am Klavier schon angefangen
  * oder erledigt ist, bleibt stehen. Zurück am Klavier ändert sich nichts, denn dort gehen alle.
  */
-export function questsOn(on: Instrument, list: Quest[]): Quest[] {
-  if (on === 'piano' || list.every((q) => HORN_QUESTS.includes(q.id) || q.have > 0)) return list
-  const spare = HORN_QUESTS.filter((id) => !list.some((q) => q.id === id))
+export function questsOn(on: Instrument, list: Quest[], songs = false): Quest[] {
+  // Stücke erst, wenn die ersten Melodien gelernt sind
+  const can = songs ? [...HORN_QUESTS, 'piece'] : HORN_QUESTS
+  if (on === 'piano' || list.every((q) => can.includes(q.id) || q.have > 0)) return list
+  const spare = can.filter((id) => !list.some((q) => q.id === id))
   return list.map((q) => {
-    const id = HORN_QUESTS.includes(q.id) || q.have > 0 ? undefined : spare.shift()
+    const id = can.includes(q.id) || q.have > 0 ? undefined : spare.shift()
     return id ? { id, have: 0, need: QUEST_DEFS[id].need, claimed: false } : q
   })
 }
@@ -90,7 +96,7 @@ export function ensureToday() {
   const today = dayKey()
   store.set((s) => {
     const old = s.quests.day === today ? s.quests.list : questsFor(today, { chords: topicDone(s, 'u4-1'), scale: topicDone(s, 'u5-1') })
-    const list = questsOn(s.instrument, old)
+    const list = questsOn(s.instrument, old, topicDone(s, 't-melodien'))
     return s.quests.day === today && list === old ? s : { ...s, quests: { day: today, list } }
   })
 }
@@ -153,6 +159,24 @@ export function streakAfter(st: AppState['streak'], today: string): AppState['st
 export function liveStreak(st: AppState['streak'], today = dayKey()): number {
   if (!st.last) return 0
   return dayDiff(st.last, today) - 1 <= st.shields ? st.count : 0
+}
+
+/** Übungssekunden je Tag an einem Instrument. `activity` enthält beide, die der Trompete stehen zusätzlich für sich. */
+export function timeOn(s: AppState, on: Instrument): Record<string, number> {
+  if (on === 'trumpet') return s.trumpet.activity
+  return Object.fromEntries(Object.entries(s.activity).map(([k, v]): [string, number] => [k, Math.max(0, v - (s.trumpet.activity[k] ?? 0))]).filter(([, v]) => v > 0))
+}
+/** Ab so vielen Tagen ohne ein Instrument erinnert „Heute“ daran */
+const RESTED = 4
+/** Kürzer (s) war nur ein Versehen, kein Üben */
+const REAL = 60
+/** Liegt das andere Instrument schon länger? Nur, wenn beide begonnen sind. Liefert die Tage seit dem letzten Üben. */
+export function restedOther(s: AppState, today = dayKey()): { on: Instrument; days: number } | null {
+  const on = s.instrument === 'trumpet' ? 'piano' : 'trumpet'
+  const lastOn = (x: Instrument) => Object.entries(timeOn(s, x)).filter(([, v]) => v >= REAL).map(([k]) => k).sort().at(-1)
+  const last = lastOn(on)
+  const days = last && lastOn(s.instrument) ? dayDiff(last, today) : 0
+  return days >= RESTED ? { on, days } : null
 }
 
 /** Übungszeit gutschreiben; ab 5 Minuten zählt der Tag für die Serie, gleich an welchem Instrument */

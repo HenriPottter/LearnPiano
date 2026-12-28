@@ -2,12 +2,12 @@
 
 ## Kontext
 
-Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete, Anfang bei null). Klavier und Trompete sollen in derselben App gelernt werden: Gleiches gemeinsam, fachlich Verschiedenes sauber getrennt. Der Klavierteil funktioniert danach genauso wie vorher, und kein gespeicherter Fortschritt geht verloren.
+Die App „Musikstunde“, bis Version 2.9.1 „Klavierstunde“, bekommt einen Lernbereich für Trompete (B-Trompete, Anfang bei null). Klavier und Trompete sollen in derselben App gelernt werden: Gleiches gemeinsam, fachlich Verschiedenes sauber getrennt. Der Klavierteil funktioniert danach genauso wie vorher, und kein gespeicherter Fortschritt geht verloren.
 
 ## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1 bis M5. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4), 2.8.0 (M5) und 2.9.0 seit dem 28.12.2026.
-- **Als Nächstes:** Go für 2.9.1 (Klavier oder Mikrofon), dann M6, Zusammenführen.
+- **Fertig:** M1 bis M6. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026, dazu 2.5.0 (M3), 2.6.0, 2.7.0 (M4), 2.8.0 (M5), 2.9.0 und 2.9.1 seit dem 28.12.2026. Version 3.0.0 (M6) liegt nur auf dem Arbeitsbranch.
+- **Als Nächstes:** Go für 3.0.0. Danach ist Version 1 der Trompete vollständig, die Stationen 4 bis 6 brauchen einen eigenen Plan.
 - **Rückmeldung von der echten Trompete (28.12.2026):** C und G werden richtig erkannt, jeder Ton zählt einmal. Lange Töne waren zu streng bewertet, seit Version 2.6.0 wächst der Maßstab mit dem Können. Damit klappen die langen Töne an der echten Trompete besser. Mit 2.7.0 werden auch D, E und F richtig erkannt, und der Hinweis bei gleichem Griff passt. Mit 2.9.0 passen die Bewertung in Stücken und das Mikrofon nach dem Schließen der App.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
 
@@ -30,7 +30,7 @@ Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete,
 | Sperre | wie am Klavier: erst mit zwei Sternen weiter |
 | Notenlesen | eine Frage beim ersten Wechsel zur Trompete |
 | Klang | Aufnahmen aus VSCO 2 Community Edition (CC0, 716 KB), abgenommen und eingebaut |
-| Name | „Musikstunde“, ab M6; bis dahin „Klavierstunde“ |
+| Name | „Musikstunde“, seit M6 |
 | Aussehen | eigene Bildsprache der Trompete, Rohrwindungen statt Saiten |
 
 **Annahmen**
@@ -221,7 +221,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
 - **Version:** 3.0.0
 
-**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0, M5 mit Version 2.8.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
+**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0 und dem Nachtrag 2.6.0, M4 mit Version 2.7.0, M5 mit Version 2.8.0 und den Nachträgen 2.9.0 und 2.9.1. Jede weitere nur mit eigenem, ausdrücklichem Go.
 
 ## 7. Risiken und was nicht gebaut wird
 
@@ -256,7 +256,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 | M3 | fertig, 27.12.2026, veröffentlicht 28.12.2026, Version 2.5.0 | siehe unten | siehe unten |
 | M4 | fertig und veröffentlicht, 28.12.2026, Version 2.7.0 | siehe unten | siehe unten |
 | M5 | fertig und veröffentlicht, 28.12.2026, Version 2.8.0 | siehe unten | siehe unten |
-| M6 | offen | | |
+| M6 | fertig auf dem Arbeitsbranch, 28.12.2026, Version 3.0.0 | siehe unten | siehe unten |
 
 ### M1: Klavierteil absichern
 
@@ -411,3 +411,13 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Die Begleitung über Kopfhörer ist nicht gelöscht: `SPLIT_AUDIO` in `src/state/store.ts` schaltet sie samt Schalter und Hinweis wieder ein.
 - Stattdessen wählt man je Stück Klavier oder Mikrofon. Mit Klavier schätzt man sich selbst ein. Im Test bleibt das Mikrofon an und das Klavier still.
 - Am Klavier gilt auf Wunsch dasselbe für „Andere Hand mitspielen“: Solange eine Hand allein übt, ist das Mikrofon für dieses Stück aus, mit beiden Händen hört es wieder zu. Der Schalter „Ich übe mit Kopfhörern“ ist ausgeblendet, die gespeicherte Einstellung bleibt erhalten.
+
+### M6: Zusammenführen, Version 3.0.0 (28.12.2026)
+
+- „Fortschritt“ zeigt die gemeinsame Zeit und darunter den Anteil je Instrument, sobald beide gespielt wurden. Stücke und Griffe gehören zum gewählten Instrument. Die Klavierzeit ist wie geplant die Differenz (`timeOn` in `src/state/game.ts`), am Spielstand ändert sich nichts.
+- Der Hinweis auf „Heute“ kommt ab dem 4. Tag ohne das andere Instrument und verschwindet, sobald es wieder eine Minute gespielt wurde (`restedOther`). Unter einer Minute gilt ein Instrument als nicht geübt, damit ein versehentlicher Wechsel nicht zählt.
+- Stücke auf der Trompete zählen für die Erfolge zum Repertoire und nach dem Thema mit den ersten Melodien auch als Tagesaufgabe. Kennungen und erreichte Erfolge bleiben. Erfolge, die nur am Klavier gehen, sagen das jetzt dazu.
+- Sechs Level-Titel sind neu: Tonentdecker, Klangsammler, Notenkenner, Klangkünstler, Kammermusiker, Solist.
+- Gesicherte Dateien heißen `musikstunde-stand-…`. Alte Dateien lassen sich weiter laden, Speichereinträge und Adresse sind unverändert.
+- Der Text im Willkommensbild spricht weiter nur vom Klavier, denn dort beginnt die Einrichtung.
+- Unter dem Symbol auf dem iPad bleibt der alte Name stehen. Das Symbol nicht löschen, ohne vorher den Stand zu sichern.

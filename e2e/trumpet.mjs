@@ -305,6 +305,22 @@ export const trumpetTests = {
     await visit(p, { name: 'piece', id: 'chopin-7' }); await p.getByText('9 Stücke, alle offen.').waitFor()
     return p
   },
+  async 'Musikstunde: Zeit je Instrument und Hinweis nach vier Tagen'() {
+    const ago = (n) => { const d = new Date(Date.now() - n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+    const s = horned(SONGS)
+    const both = (n) => ({ ...s, instrument: 'piano', activity: { [ago(n)]: 1800, [ago(1)]: 1200 }, trumpet: { ...s.trumpet, begun: ago(n), activity: { [ago(n)]: 600 }, pieces: { 't-stufen': { stars: 3, accuracy: 95, tempo: 100, plays: 1, last: 5, due: '2099-01-01', interval: 4 } } } })
+    const three = await open(both(3), { name: 'home' }); await title(three, 'Tagesaufgaben')
+    ok(!(await three.getByRole('button', { name: 'Zur Trompete' }).count()), 'Hinweis schon am dritten Tag'); await close(three)
+    const p = await open(both(4), { name: 'home' })
+    ok(/Musikstunde/.test(await p.title()), await p.title())
+    await p.getByText('Trompete zuletzt vor 4 Tagen.').waitFor(); await click(p, 'Zur Trompete')
+    ok((await state(p)).instrument === 'trumpet' && !(await p.getByText(/zuletzt vor/).count()), 'Wechsel über den Hinweis')
+    await visit(p, { name: 'progress' }); await title(p, 'Fortschritt')
+    const text = (await p.locator('main').innerText()).replace(/\s+/g, ' ')
+    for (const t of ['50 Minuten in 14 Tagen, davon 10 an der Trompete', '40 Min. davon am Klavier', '10 Min. davon an der Trompete', '1 von 9 Stücken', 'von 5 Griffen sicher']) ok(text.includes(t), `„${t}“ fehlt: ${text.slice(0, 500)}`)
+    await p.getByText('Als Tabelle').click(); ok((await p.locator('.chart th').allInnerTexts()).join() === 'Tag,Minuten,Klavier,Trompete', 'Spalten der Tabelle')
+    return p
+  },
   async 'Mikrofon: Klavier und Mikrofon nie zugleich'() {
     const p = await open((() => { const s = listening(horned(SONGS)); return { ...s, settings: { ...s.settings, headphones: true } } })(), { name: 'piece', id: 't-stufen' }, { mic: true })
     await p.waitForSelector('.mic-chip.on'); await p.waitForSelector('.now'); await listenIn(p)

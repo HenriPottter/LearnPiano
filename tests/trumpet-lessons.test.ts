@@ -266,6 +266,7 @@ describe('Beide Instrumente nebeneinander', () => {
       expect(mine).toHaveLength(list.length)
       expect(new Set(mine.map((q) => q.id)).size).toBe(mine.length)
       for (const q of mine) expect(['lesson', 'minutes', 'rhythm', 'ear'], day).toContain(q.id)
+      for (const q of questsOn('trumpet', list, true)) expect(['lesson', 'minutes', 'rhythm', 'ear', 'piece'], day).toContain(q.id)
       const begun = list.map((q) => ({ ...q, have: 1 }))
       expect(questsOn('trumpet', begun)).toEqual(begun)
     }

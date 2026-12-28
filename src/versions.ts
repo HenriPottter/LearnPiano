@@ -6,6 +6,13 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '3.0.0', date: '2026-12-28', notes: [
+    'Die App heißt jetzt „Musikstunde“, denn hier lernst du Klavier und Trompete. Dein Stand bleibt, wie er ist.',
+    'Unter dem Symbol auf dem Startbildschirm steht weiter der alte Name. Das stört nicht. Lösch das Symbol nicht, ohne vorher in den Einstellungen deinen Stand zu sichern.',
+    '„Fortschritt“ teilt die Übungszeit nach Klavier und Trompete auf und zeigt Stücke und Griffe des gewählten Instruments.',
+    'Liegt ein Instrument länger als drei Tage, erinnert „Heute“ daran.',
+    'Stücke auf der Trompete zählen jetzt auch für Erfolge und Tagesaufgaben. Einige Level-Titel heißen neu, weil sie nur zum Klavier passten.',
+  ] },
   { nr: '2.9.1', date: '2026-12-28', notes: [
     'Begleitung und Mikrofon gehen nicht mehr zugleich. Auf dem iPad käme die Begleitung aus dem Lautsprecher und würde mitgehört, auch mit Kopfhörern. Du wählst deshalb je Stück, was dir wichtiger ist. Mit Begleitung schätzt du dich selbst ein.',
     'Trompete: Tipp über den Noten auf „Klavier“. „Anhören“ klingt weiter mit Klavier.',

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { defOf } from '../content/index.ts'
 import { skillDef, topicById } from '../content/skills.ts'
-import { ensureToday, levelOf, levelTitle, liveStreak, QUEST_DEFS } from '../state/game.ts'
+import { ensureToday, levelOf, levelTitle, liveStreak, QUEST_DEFS, restedOther } from '../state/game.ts'
 import { buildSession, expressRun, EXPRESS_LIMIT, HORN_TEXT, MODES, openDepth, type Block } from '../state/session.ts'
 import { readySkills, stagesOf } from '../state/skills.ts'
 import { dayKey, focusOf, runOf, sessionsOf, useStore, type AppState, type Instrument, type Mode } from '../state/store.ts'
@@ -10,7 +10,7 @@ import { Bar, Icon, Modal, plural, useWidth } from './kit.tsx'
 import { go } from './nav.ts'
 import { Saite } from './saite.tsx'
 import { dropSession, ExpressNote, startSession } from './session.tsx'
-import { hornStarts, Kick, TrumpetStart } from './trumpet.tsx'
+import { choose, hornStarts, Kick, TrumpetStart } from './trumpet.tsx'
 
 /** Womit sich ein Abschnitt vorstellt: Thema, Stück oder Kompetenz, dazu was dort passiert */
 function describe(b: Block, on: Instrument): [title: string, sub: string] {
@@ -77,6 +77,18 @@ function Below() {
   )
 }
 
+/** Ein Instrument lag mehr als drei Tage: Hinweis mit dem Weg dorthin */
+function Rested() {
+  const s = useStore((x) => x)
+  const r = restedOther(s)
+  if (!r) return null
+  const horn = r.on === 'trumpet'
+  return (
+    <div class="note"><Icon n="clock" s={22} /><span><b>{horn ? 'Trompete' : 'Klavier'} zuletzt vor {r.days} Tagen.</b></span>
+      <button type="button" class="btn small" onClick={() => choose(r.on)}>{horn ? 'Zur Trompete' : 'Zum Klavier'}</button></div>
+  )
+}
+
 export function Home() {
   useEffect(ensureToday, [])
   const starts = useStore((s) => s.instrument === 'trumpet' && hornStarts(s))
@@ -117,6 +129,8 @@ function Today() {
 
       {exp >= EXPRESS_LIMIT && !run && <ExpressNote n={exp} />}
 
+      <Rested />
+
       {ready.length > 0 && !run && (
         <ul class="ready">{ready.slice(0, 3).map((id) => <li><Mini id={id} level={s.skills[id].level} p={1} size={58} /><span><b>{skillDef(id).name}</b><small>Kreis voll, bereit für Stufe {s.skills[id].level + 1}</small></span><button type="button" class="btn small" aria-label={`Test in ${skillDef(id).name} starten`} onClick={() => go({ name: 'test', id })}>Test starten</button></li>)}
           {ready.length > 3 && <li><button type="button" class="btn ghost small" onClick={() => go({ name: 'skills' })}>{plural(ready.length - 3, 'weiterer Test', 'weitere Tests')}</button></li>}
@@ -141,7 +155,7 @@ function Today() {
 
       {ask && (
         <Modal title="Wieder Express?" onClose={() => setAsk(false)}>
-          <p>Deine letzten {exp} Lektionen waren Express. Für sichere Fortschritte brauchst du regelmäßig auch Übungen und {on === 'trumpet' ? 'Wiederholung' : 'Repertoire'}. Hast du heute 30 Minuten?</p>
+          <p>Deine letzten {exp} Lektionen waren Express. Für sichere Fortschritte brauchst du regelmäßig auch Übungen und Repertoire. Hast du heute 30 Minuten?</p>
           <div class="row wrap end">
             <button type="button" class="btn" onClick={() => startSession('express')}>Trotzdem Express</button>
             <button type="button" class="btn primary" onClick={() => startSession('standard')}>Standard starten</button>

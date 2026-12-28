@@ -17,7 +17,7 @@ export function SettingsPage() {
   const exportData = () => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(store.get(), null, 1)], { type: 'application/json' }))
-    a.download = `klavier-stand-${dayKey()}.json`
+    a.download = `musikstunde-stand-${dayKey()}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
     setMsg('Dein Stand wurde als Datei gespeichert.')

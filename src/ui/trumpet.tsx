@@ -13,7 +13,7 @@ import { News, SessionScreen } from './session.tsx'
 import { Runner } from './steps.tsx'
 import { Griffe } from './valves.tsx'
 
-function choose(instrument: Instrument) {
+export function choose(instrument: Instrument) {
   store.set((s) => ({ ...s, instrument }))
   // Am anderen Instrument gehen womöglich andere Tagesaufgaben
   ensureToday()
