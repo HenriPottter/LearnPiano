@@ -38,6 +38,30 @@ export function audioCtx(): AudioContext {
   return ctx
 }
 
+/** Die App war im Hintergrund: Safari lässt den Klangkanal danach manchmal stumm oder mit stehender Uhr zurück */
+let stale = false
+export const markStale = () => { stale = true }
+const freshListeners = new Set<() => void>()
+/** Meldet einen neuen Klangkanal. Seine Uhr beginnt bei null, was im Takt läuft, muss deshalb anhalten. */
+export function onFreshAudio(f: () => void) {
+  freshListeners.add(f)
+  return () => { freshListeners.delete(f) }
+}
+/** Ersetzt den Klangkanal, wenn der alte nicht mehr verlässlich ist. Geladene Aufnahmen gelten weiter. */
+export function freshAudio(): AudioContext {
+  if (stale && ctx) {
+    const old = ctx
+    ctx = null
+    active.clear()
+    soundingUntil = 0
+    void old.close().catch(() => {})
+    audioCtx()
+    freshListeners.forEach((f) => f())
+  }
+  stale = false
+  return audioCtx()
+}
+
 let drift = 0
 /** Klangzeit für bewegte Bilder: Manche Geräte zählen sie nur in groben Schritten weiter, das würde ruckeln */
 export function smoothNow(): number {
@@ -205,6 +229,7 @@ export function chime(kind: 'ok' | 'win' = 'ok') {
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
+    if (document.visibilityState === 'hidden') markStale()
+    else if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {})
   })
 }

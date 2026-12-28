@@ -6,7 +6,7 @@ import { Player, type Result } from '../../practice/player.ts'
 import { addXp, checkBadges, highscore, progressQuest } from '../../state/game.ts'
 import { hear } from '../../state/session.ts'
 import { touch } from '../../state/timer.ts'
-import { Bar, Icon, Stepper, useWakeLock } from '../kit.tsx'
+import { Bar, Icon, Stepper, useFreshAudio, useWakeLock } from '../kit.tsx'
 import { MicChip, useSheet } from '../practice.tsx'
 import { Zupf } from '../saite.tsx'
 import { type DrillProps, Finished, useOnsets } from './shared.tsx'
@@ -75,6 +75,7 @@ export function RhythmDrill({ cfg, onDone, doneLabel, exam }: DrillProps<RhythmC
     player.current = p
     p.start({ mode: kind === 'tap' ? 'tempo' : 'listen', hands: ['R'], from: 0, to: score.bars.length - 1, bpm: tempo, strict: 'normal', listening: true, metronome: true, accompany: false, countIn: true })
   }
+  useFreshAudio(() => { if (phase === 'listen' || phase === 'tap') { player.current?.stop(); sheet.current?.setCursor(null); setPhase('idle') } })
   const tapAt = (t: number) => {
     lastTap.current = t
     setHit((h) => h + 1)

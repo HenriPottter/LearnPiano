@@ -15,6 +15,21 @@ async function inTime(p, spare) {
   await p.locator('.result').waitFor({ timeout: (len + spare) * 1000 })
 }
 
+/** Stellt Safari nach: Klangkanäle von vor dem Hintergrund bleiben stumm oder ihre Uhr steht, obwohl sie als laufend gelten */
+function flaky() {
+  const dead = new WeakSet(), frozen = new WeakMap(), all = new Set()
+  const proto = BaseAudioContext.prototype
+  const clock = Object.getOwnPropertyDescriptor(proto, 'currentTime').get
+  Object.defineProperty(proto, 'currentTime', { get() { if (!window.micAudio.has(this)) all.add(this); return frozen.get(this) ?? clock.call(this) } })
+  const make = AudioContext.prototype.createMediaStreamSource
+  AudioContext.prototype.createMediaStreamSource = function (s) { all.add(this); return window.deaf || dead.has(this) ? this.createGain() : make.call(this, s) }
+  let seen = 'visible'
+  Object.defineProperty(document, 'visibilityState', { get: () => seen })
+  const turn = (v) => { seen = v; document.dispatchEvent(new Event('visibilitychange')) }
+  window.leave = () => { all.forEach((c) => dead.add(c)); turn('hidden') }
+  window.back = () => turn('visible')
+  window.freeze = () => all.forEach((c) => frozen.set(c, clock.call(c)))
+}
 export const micTests = {
   async 'Mikrofon: Einrichtung misst Raum, Stimmung und Probe'() {
     const p = await open(null, null, { mic: true })
@@ -119,6 +134,28 @@ export const micTests = {
     await p.evaluate(() => { window.refuse = true; window.loseMic() }); await p.locator('.mic-chip:not(.on)').waitFor()
     await p.locator('.mic-chip').click(); await p.getByRole('button', { name: 'Zugriff erneut anfragen' }).waitFor(); await p.evaluate(() => { window.refuse = false })
     await click(p, 'Zugriff erneut anfragen'); await p.waitForSelector('.mic-chip.on')
+    return p
+  },
+  async 'Mikrofon: hört nach dem Hintergrund wieder zu'() {
+    const p = await open(listening(base), { name: 'piece', id: 'ode-rh' }, { mic: true })
+    await p.evaluate(flaky); await p.waitForSelector('.mic-chip.on')
+    const hears = async (where) => { await p.waitForTimeout(500); await p.evaluate(() => window.piano([{ m: 64, t: 0.3, d: 0.5 }])); await p.locator('.m-hit').first().waitFor({ timeout: 4000 }).catch(() => { throw new Error(`${where}: hört nichts`) }) }
+    // Zurück aus dem Hintergrund: Der alte Klangkanal nimmt nichts mehr auf
+    await p.evaluate(() => window.leave()); await p.locator('.mic-chip:not(.on)').waitFor()
+    await p.evaluate(() => window.back()); await p.waitForSelector('.mic-chip.on'); await hears('nach der Rückkehr')
+    // Stehende Uhr mitten im Betrieb: Die App merkt es und holt sich einen neuen
+    const n = await p.evaluate(() => { window.freeze(); return window.asked })
+    await p.waitForFunction((n) => window.asked > n, n, { timeout: 8000 }); await p.waitForSelector('.mic-chip.on'); await hears('nach stehender Uhr')
+    return p
+  },
+  async 'Mikrofon: stumm trotz Freigabe wird gemeldet'() {
+    const p = await open(listening(base), { name: 'mic' }, { mic: true })
+    await p.evaluate(flaky); await p.evaluate(() => { window.deaf = true })
+    await click(p, 'Mikrofon erlauben')
+    await p.getByRole('heading', { name: 'Kein Zugriff auf das Mikrofon' }).waitFor({ timeout: 12000 })
+    ok(await p.evaluate(() => window.asked) === 2, 'nicht genau einmal selbst neu versucht')
+    await p.evaluate(() => { window.deaf = false })
+    await click(p, 'Noch einmal versuchen'); await title(p, 'Spiel das eingestrichene A')
     return p
   },
   async 'Mikrofon: im Tempo gespielt und bewertet'() {

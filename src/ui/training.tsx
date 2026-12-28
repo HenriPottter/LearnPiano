@@ -23,7 +23,7 @@ import { RhythmDrill } from './drills/rhythm.tsx'
 import { Gate } from './drills/shared.tsx'
 import { HoldDrill, Tuner } from './drills/tone.tsx'
 import { Grifftabelle } from './grifftabelle.tsx'
-import { Icon, Regler, Seg, Stepper, useMic, useWakeLock } from './kit.tsx'
+import { Icon, Regler, Seg, Stepper, useMic, useFreshAudio, useWakeLock } from './kit.tsx'
 import { Keys, type KeyMark } from './keys.tsx'
 import { back, go } from './nav.ts'
 import { Harfe, Saite, Zeile } from './saite.tsx'
@@ -211,6 +211,7 @@ function Metronome() {
     }, 25)
     return () => { clearInterval(iv); vis.forEach(clearTimeout); setCur(-1) }
   }, [on, beats, sub])
+  useFreshAudio(() => setOn(false))
   const tapTempo = () => {
     const n = performance.now()
     taps.current = [...taps.current.filter((x) => n - x < 2500), n].slice(-6)

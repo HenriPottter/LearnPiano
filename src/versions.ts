@@ -6,6 +6,10 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.8.1', date: '2026-12-28', notes: [
+    'Das Mikrofon soll wieder zuhören, wenn du die App verlässt und zurückkommst. Die App baut dafür die Tonverbindung neu auf. Was gerade im Takt lief, hält an und beginnt neu.',
+    'Kommt trotz Freigabe kein Ton an, versucht es die App einmal selbst neu und sagt dann Bescheid, statt weiter „Hört zu“ anzuzeigen.',
+  ] },
   { nr: '2.8.0', date: '2026-12-28', notes: [
     'Trompete: Repertoire mit neun Stücken zwischen C und G, von drei selbst geschriebenen Melodien bis „When the Saints“. Deine Sterne zählen hier getrennt vom Klavier.',
     'Das Klavier spielt mit, wenn du willst. Hört das Mikrofon zu, geht das nur mit Kopfhörern. „Anhören“ klingt immer zusammen.',

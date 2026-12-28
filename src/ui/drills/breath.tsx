@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { audioCtx, chime, click, unlock } from '../../audio/engine.ts'
 import type { Step } from '../../content/index.ts'
 import { touch } from '../../state/timer.ts'
-import { Bar, Foot, Icon, plural, useWakeLock } from '../kit.tsx'
+import { Bar, Foot, Icon, plural, useFreshAudio, useWakeLock } from '../kit.tsx'
 import { Rate, SELF } from '../practice.tsx'
 import { Saite } from '../saite.tsx'
 import { Frist } from './shared.tsx'
@@ -49,6 +49,7 @@ export function Guide({ phases, rounds, tempo, hint, children, end }: {
     }, 25)
     return () => clearInterval(iv)
   }, [run])
+  useFreshAudio(() => { setRun(0); setAt(null) })
   const start = () => { unlock(); setOver(false); setRun((n) => n + 1) }
   return (
     <div class="drill">

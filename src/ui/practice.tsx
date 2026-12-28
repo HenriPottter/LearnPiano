@@ -11,7 +11,7 @@ import { setSettings, useHorn, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite, Saite, type Weight } from './saite.tsx'
-import { Icon, Md, MIC_TEXT, MicSource, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useMic, useMicInfo, useWakeLock } from './kit.tsx'
+import { Icon, Md, MIC_TEXT, MicSource, MicSwitch, Modal, Seg, Stars, Stepper, Switch, useMic, useMicInfo, useFreshAudio, useWakeLock } from './kit.tsx'
 import { Keys, keyRange, type KeyMark } from './keys.tsx'
 import { loadVex, Sheet } from './sheet.ts'
 import { Ventile } from './valves.tsx'
@@ -239,6 +239,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
     paint(new Map())
     sheet.current?.setCursor(null)
   }
+  useFreshAudio(() => { if (running) halt() })
   /** Falscher Ton: Das Mikrofon kennt nur die Tonhöhe, also nie behaupten, welche Ventile gedrückt waren */
   const advice = (heard: number, want: NoteEvent | undefined) => {
     if (!want) return ''
@@ -528,6 +529,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     })
   }
   const halt = () => { player.current?.stop(); stopAll(); setRunning(false); setCount(0); sheet.current?.setCursor(null); sheet.current?.clearMarks() }
+  useFreshAudio(() => { if (running) halt() })
 
   useEffect(() => {
     if (!micOn) return

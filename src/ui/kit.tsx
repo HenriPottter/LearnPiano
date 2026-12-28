@@ -2,7 +2,7 @@ import type { ComponentChildren, JSX, RefObject } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { acquireMic, chooseMic, micInfo, micState, onMicState, retryMic, switchMic, type MicState } from '../audio/mic.ts'
 import type { MicInfo } from '../audio/device.ts'
-import { unlock } from '../audio/engine.ts'
+import { onFreshAudio, unlock } from '../audio/engine.ts'
 import { useHorn, useStore } from '../state/store.ts'
 
 /** Tatsächliche Breite eines Elements, für Zeichnungen in echten Bildpunkten */
@@ -176,6 +176,12 @@ export function MicSwitch({ hint }: { hint: string }) {
   )
 }
 
+/** Hält an, was im Takt läuft, sobald die App einen neuen Klangkanal bekommt */
+export function useFreshAudio(stop: () => void) {
+  const now = useRef(stop)
+  now.current = stop
+  useEffect(() => onFreshAudio(() => now.current()), [])
+}
 /** Bildschirm während des Übens nicht abdunkeln */
 export function useWakeLock() {
   useEffect(() => {

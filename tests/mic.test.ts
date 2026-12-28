@@ -21,6 +21,10 @@ let session: { type: string } | undefined
 let plugged: { deviceId: string; label: string }[]
 let media: EventTarget
 let signal: number
+/** Klangkanäle der App, wie viele geschlossen sind und bei welchen die Uhr steht */
+let contexts: object[]
+let closed: number
+let frozen: Set<object>
 let doc: EventTarget & { visibilityState: string }
 
 async function load() {
@@ -31,14 +35,14 @@ const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve()
 
 beforeEach(() => {
   vi.useFakeTimers()
-  asks = 0; refuse = null; tracks = []; hold = null; plugged = [IPAD]; signal = 0.01
+  asks = 0; refuse = null; tracks = []; hold = null; plugged = [IPAD]; signal = 0.01; contexts = []; closed = 0; frozen = new Set()
   session = { type: 'auto' }
   doc = Object.assign(new EventTarget(), { visibilityState: 'visible' })
   const node = () => ({ connect: (x: unknown) => x, disconnect() {}, gain: { value: 1 }, threshold: { value: 0 }, ratio: { value: 0 }, getFloatTimeDomainData(b: Float32Array) { b.fill(signal) } })
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('addEventListener', () => {})
   vi.stubGlobal('document', doc)
-  vi.stubGlobal('AudioContext', class { state = 'running'; sampleRate = 48000; currentTime = 0; destination = {}; resume = async () => {}; createGain = node; createDynamicsCompressor = node; createAnalyser = node; createMediaStreamSource = node })
+  vi.stubGlobal('AudioContext', class { state = 'running'; sampleRate = 48000; get currentTime() { return frozen.has(this) ? 1 : Date.now() / 1000 } destination = {}; resume = async () => {}; close = async () => { closed++ }; constructor() { contexts.push(this) } createGain = node; createDynamicsCompressor = node; createAnalyser = node; createMediaStreamSource = node })
   vi.stubGlobal('navigator', {
     get audioSession() { return session },
     mediaDevices: media = Object.assign(new EventTarget(), {
@@ -85,6 +89,54 @@ describe('Mikrofon', () => {
     doc.visibilityState = 'visible'; doc.dispatchEvent(new Event('visibilitychange'))
     await flush()
     expect(m.micState()).toBe('on')
+  })
+  it('nimmt nach dem Hintergrund einen neuen Klangkanal', async () => {
+    const m = await load()
+    m.acquireMic()
+    await flush()
+    doc.visibilityState = 'hidden'; doc.dispatchEvent(new Event('visibilitychange'))
+    doc.visibilityState = 'visible'; doc.dispatchEvent(new Event('visibilitychange'))
+    await flush()
+    expect([m.micState(), contexts.length, closed]).toEqual(['on', 2, 1])
+  })
+  it('fragt neu an, wenn eine Anfrage beim Verlassen der App hängen blieb', async () => {
+    const m = await load()
+    hold = new Promise(() => {})
+    m.acquireMic()
+    await flush()
+    expect(m.micState()).toBe('starting')
+    doc.visibilityState = 'hidden'; doc.dispatchEvent(new Event('visibilitychange'))
+    hold = null
+    doc.visibilityState = 'visible'; doc.dispatchEvent(new Event('visibilitychange'))
+    await flush()
+    expect([m.micState(), asks]).toEqual(['on', 2])
+  })
+  it('holt sich bei stehender Uhr einen neuen Klangkanal', async () => {
+    const m = await load()
+    m.acquireMic(); m.onFrame(() => {})
+    await flush()
+    vi.advanceTimersByTime(1000)
+    frozen.add(contexts[0])
+    vi.advanceTimersByTime(3500); await flush()
+    expect([m.micState(), contexts.length]).toEqual(['on', 2])
+    vi.advanceTimersByTime(20_000); await flush()
+    expect(contexts).toHaveLength(2)
+  })
+  it('meldet ein stummes Mikrofon nach einem Versuch, Stille nach echtem Signal aber nicht', async () => {
+    const m = await load()
+    signal = 0
+    m.acquireMic(); m.onFrame(() => {})
+    await flush()
+    vi.advanceTimersByTime(3500); await flush()
+    expect([m.micState(), asks]).toEqual(['on', 2])
+    vi.advanceTimersByTime(3500); await flush()
+    expect([m.micState(), asks]).toEqual(['lost', 2])
+    signal = 0.01
+    doc.dispatchEvent(new Event('click')); await flush()
+    vi.advanceTimersByTime(1000)
+    signal = 0
+    vi.advanceTimersByTime(20_000); await flush()
+    expect([m.micState(), asks]).toEqual(['on', 3])
   })
   it('fragt nach einer Ablehnung auf Wunsch erneut', async () => {
     const m = await load()

@@ -1,4 +1,4 @@
-import { audioCtx, soundingUntil } from './engine.ts'
+import { audioCtx, freshAudio, markStale, soundingUntil } from './engine.ts'
 import { Detector, type Frame } from './detector.ts'
 import { betterMic, micKind, type MicInfo } from './device.ts'
 import { HornDetector } from './mono.ts'
@@ -117,7 +117,7 @@ async function open(): Promise<boolean> {
       got = await pick(id)
     }
     if (id !== run) { halt(got); return false }
-    const c = audioCtx()
+    const c = freshAudio()
     if (c.state !== 'running') void c.resume().catch(() => {})
     stream = got
     source = c.createMediaStreamSource(got)
@@ -142,6 +142,7 @@ async function open(): Promise<boolean> {
   track?.addEventListener('mute', () => { window.setTimeout(() => { if (stream === mine && track.muted) regain() }, 2500) })
   info = track?.label ? { name: track.label, kind: micKind(track.label) } : null
   startedAt = sounded = Date.now()
+  proved = false
   clearInterval(timer)
   timer = window.setInterval(tick, 22)
   set('on')
@@ -171,6 +172,17 @@ function reopen() {
   void startMic()
 }
 
+/** Mikrofon erlaubt, aber es kommt nichts an: einmal mit neuem Klangkanal versuchen, danach ehrlich melden */
+function revive() {
+  markStale()
+  const again = revived
+  stopMic()
+  revived = !again
+  if (!users && !listeners.size) return
+  if (again) set('lost')
+  else void startMic()
+}
+
 /** Die Erkennung für das gewählte Instrument */
 function ears() {
   const s = store.get()
@@ -180,18 +192,33 @@ function ears() {
 let woke = 0
 /** Letzter Zeitpunkt, zu dem überhaupt ein Signal kam */
 let sounded = 0
+/** Seit dem Start kam schon ein Signal */
+let proved = false
+/** Der Versuch mit neuem Klangkanal ist verbraucht, bis wieder ein Signal kommt */
+let revived = false
+/** Stand der Klanguhr beim letzten Blick */
+let clock = -1
 function tick() {
   if (!analyser || !detector || !listeners.size) return
   const c = audioCtx()
   if (c.state !== 'running') {
     // Nach einer Unterbrechung hält iOS den Ton an, ohne ihn selbst wieder zu starten
     if (Date.now() - woke > 1000) { woke = Date.now(); void c.resume().catch(() => {}) }
+    if (Date.now() - sounded > 3000) revive()
     return
   }
+  // Nach dem Hintergrund meldet Safari den Kanal manchmal als laufend, obwohl seine Uhr steht
+  const moves = c.currentTime !== clock
+  clock = c.currentTime
   analyser.getFloatTimeDomainData(raw)
   // Ein echtes Mikrofon rauscht immer. Völlige Stille heißt: Das festgelegte Mikrofon liefert mit Headset nichts.
-  if (raw.some((v) => v !== 0)) sounded = Date.now()
-  else if (pinned && Date.now() - sounded > 3000) { mute = true; pinned = undefined; reopen(); return }
+  const live = raw.some((v) => v !== 0)
+  if (live && moves) { sounded = Date.now(); proved = true; revived = false }
+  else if (Date.now() - sounded > 3000) {
+    if (!live && pinned) { mute = true; pinned = undefined; reopen(); return }
+    // Headsets dürfen in Pausen ganz still sein. Sonst gilt Stille nur vor dem ersten Signal als Ausfall.
+    if (live || (!proved && info?.kind !== 'headset')) { revive(); return }
+  }
   const f = detector.process(fit.fit(raw), c.currentTime)
   // Eigene Wiedergabe aus dem Lautsprecher nicht als Spiel werten
   if (!store.get().settings.headphones && c.currentTime < soundingUntil + 0.12) { f.onsets = []; f.pitch = null }
@@ -215,7 +242,7 @@ export function stopMic() {
 }
 
 export function onFrame(l: Listener) {
-  if (!listeners.size) detector?.reset()
+  if (!listeners.size) { detector?.reset(); sounded = Date.now() }
   listeners.add(l)
   return () => { listeners.delete(l) }
 }
@@ -307,7 +334,7 @@ function need(): () => void {
 if (typeof document !== 'undefined') {
   // Im Hintergrund nicht lauschen; beim Zurückkehren weitermachen, falls noch gebraucht
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { if (state === 'on') stopMic() }
+    if (document.visibilityState === 'hidden') { if (state === 'on' || state === 'starting') stopMic() }
     // Auch nach einer Ablehnung: Vielleicht wurde der Zugriff gerade in den Geräteeinstellungen erlaubt
     else if (users && (state === 'off' || state === 'lost' || state === 'denied')) void startMic()
   })

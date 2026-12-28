@@ -6,7 +6,7 @@ import { midiName } from '../../music/pitch.ts'
 import { addXp, checkBadges, count } from '../../state/game.ts'
 import { useStore } from '../../state/store.ts'
 import { touch } from '../../state/timer.ts'
-import { Icon, Stepper, useWakeLock } from '../kit.tsx'
+import { Icon, Stepper, useFreshAudio, useWakeLock } from '../kit.tsx'
 import { Keys, type KeyMark } from '../keys.tsx'
 import { Saite } from '../saite.tsx'
 
@@ -74,6 +74,7 @@ export function Jam({ jam, onDone, doneLabel, exam }: { jam: JamDef; onDone: () 
     }, 25)
     return () => { clearInterval(iv); vis.forEach(clearTimeout); stopAll(); setPos({ bar: 0, beat: -1 }) }
   }, [on, jam])
+  useFreshAudio(() => setOn(false))
   const marks = new Map<number, KeyMark>()
   const cur = parseChord(jam.chords[pos.bar])
   const tones = cur.intervals.map((i) => (cur.root + i) % 12)
