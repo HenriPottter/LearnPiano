@@ -45,6 +45,23 @@ export const micTests = {
     ok(s.settings.gate < -45, `Schwelle ${s.settings.gate}`)
     return p
   },
+  async 'Mikrofon: andere Hand spielt nur ohne Mikrofon mit'() {
+    const start = listening(base)
+    const p = await open({ ...start, settings: { ...start.settings, headphones: true } }, { name: 'piece', id: 'haenschen-2' }, { mic: true })
+    await p.waitForSelector('.mic-chip.on')
+    await p.evaluate(() => { window.played = 0; const f = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { if (!window.micAudio.has(this.context)) window.played++; return f.apply(this, a) } })
+    const other = async (want) => { await click(p, 'Ansicht und Hilfen'); const s = p.getByRole('switch', { name: /Andere Hand mitspielen/ }); ok((await s.isChecked()) !== want, `Schalter steht schon auf ${want}`); await s.click(); ok((await s.isChecked()) === want, 'Schalter bleibt stehen'); await p.keyboard.press('Escape') }
+    const count = async () => { await p.evaluate(() => { window.played = 0 }); await click(p, 'Von vorn'); await p.waitForTimeout(600); return p.evaluate(() => window.played) }
+    await click(p, 'Nur die rechte Hand üben'); await p.waitForTimeout(300)
+    ok((await count()) === 0 && await p.locator('.mic-chip.on').count(), 'Die andere Hand spielt neben dem Mikrofon')
+    await other(true); await p.locator('.mic-chip:not(.on)').waitFor(); ok((await count()) > 0, 'Die andere Hand schweigt ohne Mikrofon')
+    ok((await state(p)).settings.useMic, 'Das Mikrofon ist ganz abgeschaltet')
+    // Beide Hände: niemand begleitet, also hört das Mikrofon wieder zu
+    await click(p, 'Beide Hände üben'); await p.waitForSelector('.mic-chip.on'); ok((await count()) === 0, 'Mit beiden Händen spielt die App mit')
+    await click(p, 'Nur die linke Hand üben'); await p.locator('.mic-chip:not(.on)').waitFor()
+    await other(false); await p.waitForSelector('.mic-chip.on'); ok((await count()) === 0, 'Die andere Hand spielt weiter')
+    return p
+  },
   async 'Mikrofon: Üben mit beiden Händen'() {
     const p = await open(listening(base), { name: 'piece', id: 'haenschen-2' }, { mic: true })
     await p.waitForSelector('.mic-chip.on'); await p.waitForSelector('.now')

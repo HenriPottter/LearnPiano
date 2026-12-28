@@ -42,7 +42,7 @@ export function SettingsPage() {
         <div class="field"><span>Zuhören mit</span><Seg label="Zuhören mit" value={s.micFrom} onChange={chooseMic} options={[['builtin', 'Eingebautem Mikrofon'], ['system', 'Wahl des Geräts']]} /></div>
         <p class="muted small">Mit AirPods wählt das Gerät oft deren Mikrofon, und das unterdrückt {horn ? 'die Trompete' : 'das Klavier'}. Kommt mit dem eingebauten Mikrofon der Ton der App aus dem Lautsprecher statt aus den Kopfhörern, stell hier auf „Wahl des Geräts“.</p>
         <MicSource />
-        {(!horn || SPLIT_AUDIO) && <Switch label="Ich übe mit Kopfhörern" hint="Dann darf die App mitspielen, während sie zuhört." on={s.headphones} onChange={(headphones) => setSettings({ headphones })} />}
+        {SPLIT_AUDIO && <Switch label="Ich übe mit Kopfhörern" hint="Dann darf die App mitspielen, während sie zuhört." on={s.headphones} onChange={(headphones) => setSettings({ headphones })} />}
         <div class="field"><span>Stimmung {horn ? 'der Trompete' : 'des Klaviers'}</span><Stepper label="Stimmung" value={a4} min={415} max={466} step={0.5} onChange={(v) => { setTuning({ a4: v }); applyMicSettings() }} fmt={(v) => `${v.toLocaleString('de-DE')} Hz`} /></div>
         <div class="field"><span>Empfindlichkeit</span><Stepper label="Empfindlichkeit" value={-gate} min={38} max={72} step={2} onChange={(v) => { setTuning({ gate: -v }); applyMicSettings() }} fmt={(v) => (v < 48 ? 'gering' : v < 60 ? 'mittel' : 'hoch')} /></div>
         <button type="button" class="btn" onClick={() => go({ name: 'mic' })}><Icon n="mic" s={20} />Einrichtung wiederholen</button>

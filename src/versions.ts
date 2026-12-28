@@ -7,8 +7,9 @@ export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
   { nr: '2.9.1', date: '2026-12-28', notes: [
-    'Trompete: Klavierbegleitung und Mikrofon gehen nicht mehr zugleich. Auf dem iPad käme das Klavier aus dem Lautsprecher und würde mitgehört, auch mit Kopfhörern.',
-    'Tippst du über den Noten auf „Klavier“, kannst du für dieses Stück das Klavier statt des Mikrofons wählen. Du schätzt dich dann selbst ein. „Anhören“ klingt weiter mit Klavier.',
+    'Begleitung und Mikrofon gehen nicht mehr zugleich. Auf dem iPad käme die Begleitung aus dem Lautsprecher und würde mitgehört, auch mit Kopfhörern. Du wählst deshalb je Stück, was dir wichtiger ist. Mit Begleitung schätzt du dich selbst ein.',
+    'Trompete: Tipp über den Noten auf „Klavier“. „Anhören“ klingt weiter mit Klavier.',
+    'Klavier: „Andere Hand mitspielen“ unter „Ansicht und Hilfen“ schaltet das Mikrofon aus, solange du eine Hand allein übst. Mit beiden Händen hört es wieder zu.',
   ] },
   { nr: '2.9.0', date: '2026-12-28', notes: [
     'Trompete: In Stücken bekommt ein Ton am Anfang mehr Zeit. Kommt er richtig, aber etwas zu spät, zählt er. Ein Kiekser beim Ansetzen gilt nicht mehr als Fehler, wenn gleich danach der richtige Ton steht.',

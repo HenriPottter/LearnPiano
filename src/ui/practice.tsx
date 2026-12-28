@@ -97,10 +97,6 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const horn = useHorn()
   // An der Trompete stehen die Tonnamen da, bis jemand Noten lesen kann: laut eigener Antwort oder mit Stufe 2 in „Griffe und Noten“
   const reading = useStore((s) => (s.instrument === 'trumpet' ? (s.trumpet.reads || s.skills['t-griffe'].level > 1 ? 1 : 0) : s.skills.noten.level))
-  // Nur für dieses Stück: Klavier statt Mikrofon
-  const [deaf, setDeaf] = useState(false)
-  const mic = useMic(!deaf)
-  const micOn = mic === 'on'
   useWakeLock()
 
   const two = twoHands(whole)
@@ -110,6 +106,12 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   const final = at === path.length - 1
   const score = (!final && gate?.part) || whole
   const [hands, setHands] = useState<HandSel>(asked)
+  // Nur für dieses Stück: Begleitung statt Mikrofon. Mit beiden Händen begleitet niemand, dann hört es wieder zu.
+  const [deaf, setDeaf] = useState(false)
+  const muted = deaf && (horn || hands !== 'both')
+  const mic = useMic(!muted)
+  const micOn = mic === 'on'
+  useEffect(() => { if (muted) stopMic() }, [muted])
   const [mode, setMode] = useState<PlayMode>('wait')
   const [pct, setPct] = useState(t0)
   // Vorspielen nach „Ich bin bereit“: ganzes Stück im Tempo, zum Weitergehen nötig
@@ -148,7 +150,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
   // Beim Anhören hört niemand zu, da klingt es immer dazu.
   const duet = horn && hasPiano(whole)
   const needsPhones = duet && now !== 'listen' && !mayAccomp
-  const accompany = duet ? !needsPhones && accomp !== false : accomp ?? mayAccomp
+  const accompany = duet ? !needsPhones && accomp !== false : mayAccomp && accomp !== false
   const [ask, setAsk] = useState(false)
 
   const { ref, sheet, ready } = useSheet(score, { names, fingers: set.fingers, flow: true })
@@ -453,7 +455,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
           <p>Beides zugleich geht nicht: Das Mikrofon würde das Klavier mithören und für dein Spiel halten. Für dieses Stück kannst du das Mikrofon ausschalten. Dann begleitet dich das Klavier, und du schätzt dich selbst ein.</p>
           <div class="row wrap end">
             <button type="button" class="btn" onClick={() => setAsk(false)}>Mit Mikrofon</button>
-            <button type="button" class="btn primary" onClick={() => { setDeaf(true); stopMic(); setAccomp(true); setAsk(false) }}>Mit Klavier</button>
+            <button type="button" class="btn primary" onClick={() => { setDeaf(true); setAccomp(true); setAsk(false) }}>Mit Klavier</button>
           </div>
         </Modal>
       )}
@@ -472,7 +474,10 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
             <div class="field"><span>Notennamen im Bild</span><Seg label="Notennamen" value={set.noteNames} onChange={(noteNames) => setSettings({ noteNames })} options={[['auto', 'Automatisch'], ['on', 'An'], ['off', 'Aus']]} /></div>
             {!horn && <Switch label="Fingersatz anzeigen" on={set.fingers} onChange={(fingers) => setSettings({ fingers })} />}
             <Switch label={horn ? 'Griffe vorsagen' : 'Tasten vorsagen'} hint={horn ? 'Zeigt zu jeder Note die Ventile.' : 'Mit jeder Stufe in Notenlesen wartet die Hilfe etwas länger.'} on={set.keyHints} onChange={(keyHints) => setSettings({ keyHints })} />
-            {two && <Switch label="Andere Hand mitspielen" hint={micOn && !set.headphones ? 'Mit Mikrofon nur sinnvoll, wenn du Kopfhörer trägst.' : 'Die App spielt die Hand, die du nicht übst.'} on={accompany} onChange={(v) => { setAccomp(v); if (v && micOn) setSettings({ headphones: true }) }} />}
+            {two && <Switch label="Andere Hand mitspielen"
+              hint={SPLIT_AUDIO ? micOn && !set.headphones ? 'Mit Mikrofon nur sinnvoll, wenn du Kopfhörer trägst.' : 'Die App spielt die Hand, die du nicht übst.'
+                : set.useMic ? 'Die App spielt die Hand, die du nicht übst. Solange ist das Mikrofon für dieses Stück aus, und du schätzt dich selbst ein.' : 'Die App spielt die Hand, die du nicht übst.'}
+              on={accompany || deaf} onChange={(v) => { setAccomp(v); if (SPLIT_AUDIO) { if (v && micOn) setSettings({ headphones: true }) } else setDeaf(v && set.useMic) }} />}
             <div class="field"><span>Notenbild</span><Seg label="Notenbild" value={set.layout} onChange={(layout) => setSettings({ layout })} options={[['line', 'Laufende Zeile'], ['page', 'Seite']]} /></div>
             <div class="field"><span>Notengröße</span><Stepper label="Notengröße" value={Math.round(set.zoom * 100)} min={70} max={170} step={10} onChange={(v) => setSettings({ zoom: v / 100 })} fmt={(v) => `${v} %`} /></div>
             <div class="field"><span>Genauigkeit der Bewertung</span><Seg label="Genauigkeit" value={set.strict} onChange={(strict) => setSettings({ strict })} options={[['locker', 'Locker'], ['normal', 'Normal'], ['genau', 'Genau']]} /></div>

@@ -410,4 +410,4 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Gestützt auf die Rückmeldung vom echten Gerät, Fehlerberichte zu Safari und Forenbeiträge, die nur als Zusammenfassung lesbar waren. Eine Aussage von Apple dazu fehlt.
 - Die Begleitung über Kopfhörer ist nicht gelöscht: `SPLIT_AUDIO` in `src/state/store.ts` schaltet sie samt Schalter und Hinweis wieder ein.
 - Stattdessen wählt man je Stück Klavier oder Mikrofon. Mit Klavier schätzt man sich selbst ein. Im Test bleibt das Mikrofon an und das Klavier still.
-- Am Klavier ist nichts geändert. „Andere Hand mitspielen“ hat dort mit Bluetooth-Kopfhörern vermutlich dieselbe Grenze.
+- Am Klavier gilt auf Wunsch dasselbe für „Andere Hand mitspielen“: Solange eine Hand allein übt, ist das Mikrofon für dieses Stück aus, mit beiden Händen hört es wieder zu. Der Schalter „Ich übe mit Kopfhörern“ ist ausgeblendet, die gespeicherte Einstellung bleibt erhalten.
