@@ -23,7 +23,7 @@ Web-App zum Klavierlernen vom Anfang bis zum mittleren Niveau, für ein Tablet i
 - `src/state/` – Spielstand, Umrechnung alter Stände, Lektionsplan, Punkte
 - `src/ui/` – Ansichten; `practice.tsx` Üben am Stück, `sheet.ts` Notenbild, `drills/` je Übungsart eine Datei
 - `tests/` – Rechentests
-- `e2e/` – Browsertests: `mic.mjs` Mikrofon, `app.mjs` Abläufe, `content.mjs` alle Themen und Tests, `helpers.mjs` Gemeinsames, `run.mjs` Start
+- `e2e/` – Browsertests: `mic.mjs` Mikrofon, `app.mjs` Abläufe, `content.mjs` alle Themen und Tests, `trumpet.mjs` Trompete, `bilder.mjs` Bildvergleich des Klaviers, `helpers.mjs` Gemeinsames, `run.mjs` Start
 - Für Claude gesperrt (`.claude/settings.json`): `dist/`, `package-lock.json`, `public/samples/`
 
 ## Befehle
