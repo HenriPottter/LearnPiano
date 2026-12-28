@@ -66,7 +66,7 @@ Node ab 22.18.
 
 **Aussehen**
 - Saiten tragen die Information: Länge = Zeit oder Menge, Dicke = wie gründlich geübt, Schwingung = jetzt dran. Rechte Hand stahlblau, linke Hand kupfern.
-- An der Trompete tragen Rohre dieselbe Information: Länge = Zeit oder Menge, Dicke = wie gründlich geübt, blau = jetzt dran. Ihr Aussehen steht nur im `.horn`-Block von `src/styles.css`.
+- An der Trompete tragen Rohre dieselbe Information: Länge = Zeit oder Menge, Dicke = wie gründlich geübt, blau = jetzt dran. Farben und Balken stehen im `.horn`-Block von `src/styles.css`, die Formen in `src/ui/rohr.ts`, `blech.ts` und `rohrflug.ts`.
 - Übersichten auf gelber Fläche, Üben auf Weiß. Einzige Schrift Archivo, einziger Akzent Tinte, linksbündig.
 - Nicht verwenden: Medaillen, Schilde, Bronze/Silber/Gold, Karten-Kacheln, Slogans, Jubel-Texte.
 
