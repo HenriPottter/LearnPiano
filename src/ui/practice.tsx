@@ -7,7 +7,8 @@ import type { NoteEvent, Score } from '../music/score.ts'
 import { gripOf, pressGrip, withGrip, type Grip } from '../music/trumpet.ts'
 import { hasPiano, ownNotes, twoHands, type HandSel } from '../practice/hands.ts'
 import { Player, type PlayMode, type Result } from '../practice/player.ts'
-import { setSettings, useHorn, useStore } from '../state/store.ts'
+import { graceOf } from '../practice/tones.ts'
+import { setSettings, store, useHorn, useStore } from '../state/store.ts'
 import { hear } from '../state/session.ts'
 import { touch } from '../state/timer.ts'
 import { Lauschsaite, Saite, type Weight } from './saite.tsx'
@@ -224,7 +225,7 @@ export function Practice({ score: whole, hands: h0, tempo: t0 = 100, body, onRes
       mode: m, hands: hs === 'both' ? score.hands : [hs],
       from: range2?.[0] ?? 0, to: range2?.[1] ?? score.bars.length - 1,
       bpm: Math.max(20, Math.round((score.def.tempo * q) / 100)), strict: set.strict, listening: micOn,
-      metronome: metro && m === 'tempo', countIn: m === 'tempo', solo: horn,
+      metronome: metro && m === 'tempo', countIn: m === 'tempo', solo: horn, grace: horn ? graceOf(store.get().skills['t-zunge'], set.strict) : undefined,
       accompany: accompany && hs !== 'both',
     })
   }
@@ -525,7 +526,7 @@ export function ExamPlay({ score, hands: h0, tempo = 100, tries = 2, onDone, onR
     setRunning(true)
     p.start({
       mode: 'tempo', hands: h0 && h0 !== 'both' ? [h0] : score.hands, from: 0, to: score.bars.length - 1, bpm: Math.max(20, Math.round((score.def.tempo * tempo) / 100)),
-      strict: set.strict, listening: micOn, metronome: true, accompany: horn && (!micOn || set.headphones), countIn: true, solo: horn,
+      strict: set.strict, listening: micOn, metronome: true, accompany: horn && (!micOn || set.headphones), countIn: true, solo: horn, grace: horn ? graceOf(store.get().skills['t-zunge'], set.strict) : undefined,
     })
   }
   const halt = () => { player.current?.stop(); stopAll(); setRunning(false); setCount(0); sheet.current?.setCursor(null); sheet.current?.clearMarks() }

@@ -10,6 +10,7 @@ import { gripOf, HIGHEST, LOWEST, OFFSET, pressGrip, sounding, toggle, withGrip,
 import { hasPiano, ownNotes, twoHands } from '../src/practice/hands.ts'
 import { Player, type Result, type StartOptions } from '../src/practice/player.ts'
 import { readState } from '../src/state/migrate.ts'
+import { graceOf } from '../src/practice/tones.ts'
 import { initialState, piecesOf, withPieces, type AppState } from '../src/state/model.ts'
 
 describe('Griffe', () => {
@@ -255,6 +256,56 @@ describe('Bewertung an der Trompete', () => {
     const r = rig('c4/4 d4 e4 c4')
     r.add(0.5); r.p.note(58, 0.9, r.at()); r.add(0.5); r.p.note(62, 0.9, r.at()); r.add(0.5)
     expect([r.out.next, r.out.wrong]).toEqual([[60], [62]])
+  })
+  describe('Zeit zum Ansprechen', () => {
+    const grace = (level: number, strict: 'locker' | 'normal' | 'genau' = 'normal') => graceOf({ level, points: 0 }, strict)
+    /** Spielt im Tempo: je Note Verspätung und, wenn angegeben, ein Kiekser davor */
+    const play = (rh: string, plan: { late?: number; slip?: number; other?: number; miss?: boolean }[], level: number) => {
+      const r = rig(rh, { mode: 'tempo', countIn: false, grace: grace(level) })
+      const t0 = r.at() + 0.25
+      const notes = scoreOf({ id: 'x', title: 'x', key: 'C', time: [4, 4], tempo: 120, rh }, undefined, 'trumpet').events
+      const todo = notes.flatMap((n, i) => {
+        const x = plan[i % plan.length]
+        const t = t0 + n.start / 1920
+        if (x.miss) return []
+        return [...(x.slip ? [{ t: t + 0.02, m: 65 }] : []), { t: t + (x.late ?? 0) + (x.slip ?? 0), m: x.other ?? n.midi }]
+      }).sort((a, b) => a.t - b.t)
+      while (!r.out.res) {
+        // Die Erkennung meldet einen Ton erst, wenn er steht
+        while (todo.length && todo[0].t + 0.12 <= r.at()) { const x = todo.shift()!; r.p.note(x.m, 1, x.t) }
+        r.add(0.01)
+      }
+      return r.out.res
+    }
+    it('zählt am Anfang richtige Töne, die zu spät kommen, später nicht mehr', () => {
+      const plan = [{}, { late: 0.36 }, {}, { late: 0.3 }]
+      expect(play('c4/4 d4 e4 f4 | e4 d4 c4 d4', plan, 0)).toMatchObject({ hits: 8, inTime: 8, stars: 3 })
+      expect(play('c4/4 d4 e4 f4 | e4 d4 c4 d4', plan, 5).inTime).toBeLessThan(6)
+    })
+    it('ordnet späte Wiederholungen nicht der nächsten Note zu', () => {
+      expect(play('c4/4 c4 c4 c4 | c4 c4 c4 c4', [{ late: 0.3 }, { late: 0.05 }], 0)).toMatchObject({ hits: 8, inTime: 8, wrong: 0 })
+    })
+    it('verzeiht am Anfang einen Kiekser vor dem richtigen Ton, später nicht mehr', () => {
+      expect(play('c4/2 d4 | e4 d4', [{ slip: 0.3 }], 0)).toMatchObject({ hits: 4, wrong: 0, stars: 3 })
+      expect(play('c4/2 d4 | e4 d4', [{ slip: 0.3 }], 5).wrong).toBeGreaterThan(0)
+    })
+    it('lässt falsche und fehlende Töne auch am Anfang nicht durchgehen', () => {
+      expect(play('c4/4 d4 e4 f4 | e4 d4 c4 d4', [{ other: 65 }], 0)).toMatchObject({ hits: 0, stars: 0 })
+      expect(play('c4/4 d4 e4 f4 | e4 d4 c4 d4', [{}, { miss: true }], 0)).toMatchObject({ hits: 4, stars: 0 })
+      expect(play('c4/4 c4 c4 c4 | c4 c4 c4 c4', [{}, { miss: true }], 0).hits).toBe(4)
+    })
+    it('wartet auch beim Üben in Ruhe, ob sich der Ton noch findet', () => {
+      const r = rig('c4/4 d4 e4 c4', { grace: grace(0) })
+      r.p.note(65, 1, r.at()); r.add(0.35); r.p.note(58, 1, r.at()); r.add(1)
+      expect([r.out.wrong, r.out.next]).toEqual([[], [60]])
+      r.p.note(65, 1, r.at()); r.add(1)
+      expect(r.out.wrong).toEqual([65])
+    })
+    it('wird mit jeder Stufe strenger, „Locker“ und „Genau“ stehen fest', () => {
+      const all = [0, 1, 2, 3, 4, 5].map((l) => grace(l))
+      for (let i = 1; i < 6; i++) { expect(all[i].late).toBeLessThan(all[i - 1].late); expect(all[i].settle).toBeLessThan(all[i - 1].settle) }
+      expect([grace(4, 'locker'), grace(0, 'genau')]).toEqual([all[0], all[5]])
+    })
   })
 })
 

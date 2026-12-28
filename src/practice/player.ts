@@ -1,5 +1,6 @@
 import { barTicks, beatTicks, secondsPerTick, stepsOf, swingTick, type Hand, type NoteEvent, type Score, type Step } from '../music/score.ts'
 import { HIGH, LOW } from '../audio/detector.ts'
+import type { Grace } from './tones.ts'
 
 export type PlayMode = 'listen' | 'wait' | 'tempo'
 export type Strict = 'locker' | 'normal' | 'genau'
@@ -58,6 +59,8 @@ export interface StartOptions {
   countIn: boolean
   /** Trompete: Es klingt immer nur ein Ton. Obertöne gibt es dann nicht zu verzeihen, schiefe Töne schon. */
   solo?: boolean
+  /** Trompete: wie viel Zeit ein Ton zum Ansprechen bekommt */
+  grace?: Grace
 }
 
 const LOOKAHEAD = 0.18
@@ -72,6 +75,10 @@ const TOGETHER = 0.11
 const JUDGE = 0.22
 /** Neben einem richtigen Ton muss ein falscher fast so laut sein, sonst ist es nur Klang des richtigen */
 const BESIDE = 0.8
+/** Bis die Erkennung einen Trompetenton meldet, vergeht so viel Zeit (s) nach seinem Beginn */
+const REPORT = 0.2
+/** Kommt derselbe Ton zweimal, gehört ein später ab diesem Anteil des Abstands zum zweiten */
+const NEXT = 0.7
 
 interface Doubt { midi: number; strength: number; time: number; near: number[]; bar: number | undefined; step: number }
 interface Expect { n: NoteEvent; t: number; off: number | null; done: boolean }
@@ -91,7 +98,7 @@ export class Player {
   /** Vorher gehörte Töne können noch zum vorigen Schritt gehören */
   private stepFrom = 0
   private doubts: Doubt[] = []
-  private lastHits: { midi: number; t: number }[] = []
+  private lastHits: { midi: number; t: number; from: number }[] = []
   private stepWrong = false
   // Tempo-Modus
   private t0 = 0
@@ -179,8 +186,9 @@ export class Player {
     this.enter()
   }
 
-  private remember(midi: number, t: number) {
-    this.lastHits.push({ midi, t })
+  /** `from`: ab wann ein falscher Ton noch zum Ansetzen dieses Tons gehören kann */
+  private remember(midi: number, t: number, from = -Infinity) {
+    this.lastHits.push({ midi, t, from })
     this.lastHits = this.lastHits.slice(-20)
   }
 
@@ -214,7 +222,7 @@ export class Player {
 
   /** Der verlangte Ton, dem ein schiefer am nächsten kommt */
   private meant(pitch: number, time: number): number | undefined {
-    const open = this.o.mode === 'wait' ? [...this.pending] : this.expects.filter((e) => !e.done && Math.abs(e.t - time) < 0.5).map((e) => e.n.midi)
+    const open = this.o.mode === 'wait' ? [...this.pending] : this.expects.filter((e) => !e.done && time - e.t < Math.max(0.5, this.reach) && e.t - time < 0.5).map((e) => e.n.midi)
     return open.filter((m) => Math.abs(m - pitch) <= BENT).sort((a, b) => Math.abs(a - pitch) - Math.abs(b - pitch))[0]
   }
   private overtone(d: number) { return !this.o.solo && OVERTONE.has(d) }
@@ -259,11 +267,15 @@ export class Player {
   }
   private judge(now: number) {
     if (!this.doubts.length) return
-    const due = this.doubts.filter((d) => now - d.time >= JUDGE)
-    this.doubts = this.doubts.filter((d) => now - d.time < JUDGE)
+    const settle = this.o.grace?.settle ?? 0
+    const wait = this.o.grace ? Math.max(JUDGE, settle + REPORT) : JUDGE
+    const due = this.doubts.filter((d) => now - d.time >= wait)
+    this.doubts = this.doubts.filter((d) => now - d.time < wait)
     for (const d of due) {
       const rung = this.lastHits.filter((h) => h.t - d.time < JUDGE && d.time - h.t < 2)
       if ([...d.near, ...rung.map((h) => h.midi)].some((m) => m === d.midi || this.overtone(Math.abs(m - d.midi)))) continue
+      // An der Trompete sucht sich ein Ton oft erst: Steht gleich danach der richtige, war das kein Fehler
+      if (this.lastHits.some((h) => h.t > d.time && h.t - d.time <= settle && d.time >= h.from)) continue
       // Kam im selben Moment ein richtiger Ton, ist ein leiserer daneben meist nur sein Klang,
       // es sei denn, ein verlangter Ton fehlt: Dann war es wohl die falsche Taste
       if (this.o.strict !== 'genau' && d.strength < BESIDE && !this.lacking(d) && rung.some((h) => Math.abs(h.t - d.time) < TOGETHER)) continue
@@ -374,6 +386,8 @@ export class Player {
   }
 
   private get window() { return Math.min(0.3, Math.max(0.16, beatTicks(this.score.def.time) * this.spt * 0.45)) }
+  /** So weit (s) hinter seinem Platz wird ein richtiger Ton noch gefunden */
+  private get reach() { return Math.max(this.window + 0.05 + Math.max(0, this.median()), (this.o.grace?.late ?? 0) + 0.1) }
   private median(): number {
     if (this.offsets.length < 3) return 0.05
     const s = this.offsets.slice(-15).sort((a, b) => a - b)
@@ -388,16 +402,18 @@ export class Player {
       const e = this.expects[k]
       if (e.t + med - w - 0.1 > time) break
       if (e.done || e.n.midi !== midi || Math.abs(time - e.t - med) > w + 0.05) continue
+      if (this.o.grace) continue
       if (!best || Math.abs(time - e.t - med) < Math.abs(time - best.t - med)) best = e
     }
+    if (this.o.grace) best = this.inOrder(midi, time)
     if (best) {
       best.done = true
       best.off = time - best.t
       this.offsets.push(best.off)
       this.hits++
-      this.ev.mark(best.n.ref, Math.abs(best.off - med) <= this.tight ? 'hit' : 'late')
+      this.ev.mark(best.n.ref, this.timely(best.off, med) ? 'hit' : 'late')
       this.ev.right(midi, best.n.hand)
-      this.remember(midi, time)
+      this.remember(midi, time, best.t - w)
       return
     }
     if (time < this.t0 - w) return
@@ -405,6 +421,17 @@ export class Player {
     this.suspect({ midi, strength, time, near, bar: [...this.expects].reverse().find((e) => e.t <= time)?.n.bar, step: this.i }, src)
   }
 
+  /** Trompete: Töne kommen eher zu spät als zu früh, deshalb gehört ein Ton zum ersten offenen Platz und nicht zum nächsten */
+  private inOrder(midi: number, time: number): Expect | null {
+    const open = this.expects.filter((e) => !e.done && e.n.midi === midi && time - e.t <= this.reach && time - e.t >= this.median() - this.window - 0.05)
+    const [a, b] = open
+    return b && time - Math.max(0, this.median()) - a.t > NEXT * (b.t - a.t) ? b : a ?? null
+  }
+  /** Im Takt? Wer durchgehend etwas später spielt, bleibt es. An der Trompete zählt auch ein einzelner später Ton. */
+  private timely(off: number, med: number): boolean {
+    if (!this.o.grace) return Math.abs(off - med) <= this.tight
+    return off >= Math.min(0, med) - this.tight && off <= Math.max(this.o.grace.late, med + this.tight)
+  }
   private get tight() { return this.o.strict === 'genau' ? 0.07 : this.o.strict === 'normal' ? 0.105 : 0.15 }
 
   /** Regelmäßig aufrufen (etwa alle 20 ms) */
@@ -420,7 +447,7 @@ export class Player {
     while (k + 1 < this.steps.length && this.t0 + (swingTick(this.steps[k + 1].tick, this.score.def.swing) - this.startTick) * this.spt <= now + 0.02) k++
     if (k !== this.i) { this.i = k; this.ev.keys(this.steps[k].notes, 'sound') }
     if (this.o.mode === 'tempo') {
-      const late = this.window + Math.max(0, this.median()) + 0.12
+      const late = this.o.grace ? this.reach + REPORT : this.window + Math.max(0, this.median()) + 0.12
       while (this.expI < this.expects.length && this.expects[this.expI].t + late < now) {
         const e = this.expects[this.expI++]
         if (!e.done) {
@@ -432,7 +459,7 @@ export class Player {
         }
       }
     }
-    if (now > this.t0 + (this.endTick - this.startTick) * this.spt + (this.o.mode === 'tempo' ? 0.45 : 0.1)) this.finish()
+    if (now > this.t0 + (this.endTick - this.startTick) * this.spt + (this.o.mode === 'tempo' ? Math.max(0.45, this.o.grace ? this.o.grace.late + REPORT : 0) : 0.1)) this.finish()
   }
 
   private finish() {
@@ -448,7 +475,7 @@ export class Player {
       const off = this.expects.filter((e) => e.off !== null).map((e) => e.off!)
       const s = off.slice().sort((a, b) => a - b)
       const med = s.length ? Math.max(-0.08, Math.min(0.2, s[s.length >> 1])) : 0
-      this.inTime = off.filter((x) => Math.abs(x - med) <= this.tight).length
+      this.inTime = off.filter((x) => this.timely(x, med)).length
       accuracy = Math.max(0, Math.min(100, ((this.hits - Math.min(this.wrong * 0.4, this.hits * 0.2)) / total) * 100))
       timing = off.length ? (this.inTime / off.length) * 100 : 0
     } else if (o.mode === 'wait') {

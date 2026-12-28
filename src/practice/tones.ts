@@ -91,6 +91,29 @@ export function measureOf({ level, points }: { level: number; points: number }):
   const mix = (k: keyof Measure) => a[k] + (b[k] - a[k]) * (at % 1)
   return { steady: Math.round(mix('steady')), shaky: mix('shaky'), fine: mix('fine'), length: mix('length') }
 }
+/** Wie viel Zeit ein Ton in einem Stück bekommt, in Sekunden */
+export interface Grace {
+  /** So viel zu spät darf ein richtiger Ton kommen und gilt noch als im Takt */
+  late: number
+  /** So lange darf er sich suchen: Ein falscher Ton kurz davor gehört zum Ansetzen */
+  settle: number
+}
+/** Nach 0 bis 5 bestandenen Stufen in „Zunge und Bindung“. Die letzte Zeile ist so streng wie die feste Bewertung bis 2.8. */
+const GRACE: Grace[] = [
+  { late: 0.4, settle: 0.45 },
+  { late: 0.32, settle: 0.36 },
+  { late: 0.25, settle: 0.28 },
+  { late: 0.2, settle: 0.2 },
+  { late: 0.15, settle: 0.14 },
+  { late: 0.11, settle: 0.1 },
+]
+/** Wächst wie der Maßstab für lange Töne ohne Sprung mit. „Locker“ bleibt beim Anfang, „Genau“ ist gleich beim Ende. */
+export function graceOf({ level, points }: { level: number; points: number }, strict: 'locker' | 'normal' | 'genau'): Grace {
+  const top = GRACE.length - 1
+  const at = strict === 'locker' ? 0 : strict === 'genau' ? top : Math.max(0, Math.min(top, level + points / 100))
+  const [a, b] = [GRACE[Math.floor(at)], GRACE[Math.ceil(at)]]
+  return { late: a.late + (b.late - a.late) * (at % 1), settle: a.settle + (b.settle - a.settle) * (at % 1) }
+}
 /** Punkte für einen langen Ton: Die Länge zählt voll, eine unruhige Tonhöhe kostet höchstens 40 Prozent */
 export function holdScore(secs: number, target: number, spread: number, m: Measure): number {
   const length = Math.min(1, secs / (target * m.length))

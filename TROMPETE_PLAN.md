@@ -395,3 +395,11 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - Im Test begleitet das Klavier nach derselben Regel: ohne Mikrofon oder mit Kopfhörern.
 - Ob die Zunge richtig stößt, hört die App nicht. Das hakt man selbst ab.
 - „Fortschritt“ und die Erfolge zählen Stücke bis M6 nur am Klavier.
+
+### Nachtrag zu M5: Mikrofon und Zeit zum Ansprechen, Versionen 2.8.1 und 2.9.0 (28.12.2026)
+
+- 2.8.1, Anlass: Nach dem Verlassen der App kam trotz Freigabe kein Ton mehr an. Die App nimmt nach dem Hintergrund einen neuen Klangkanal, versucht es bei Stille einmal selbst neu und meldet es dann. Die Ursache auf dem iPad ist aus gemeldeten Safari-Fehlern erschlossen, nicht nachgewiesen.
+- 2.9.0, Anlass: Die Bewertung in Stücken war an der echten Trompete zu streng.
+- `graceOf` in `src/practice/tones.ts` legt nach Stufe und Kreis in „Zunge und Bindung“ fest, wie spät ein richtiger Ton kommen darf (0,40 s am Anfang, 0,32 nach Stufe 1, 0,25 nach Stufe 2, zuletzt 0,11) und wie lange er sich suchen darf (0,45 bis 0,10 s). Das Klavier ist nicht betroffen.
+- In der Simulation mit künstlichen Tönen zählen am Anfang fast alle späten oder suchenden Töne. Falsche und fehlende Töne werden genauso erkannt wie vorher. Die Werte sind geschätzt, die Rückmeldung von der echten Trompete steht aus.
+- M6 bleibt 3.0.0.

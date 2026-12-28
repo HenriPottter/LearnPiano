@@ -6,6 +6,10 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '2.9.0', date: '2026-12-28', notes: [
+    'Trompete: In Stücken bekommt ein Ton am Anfang mehr Zeit. Kommt er richtig, aber etwas zu spät, zählt er. Ein Kiekser beim Ansetzen gilt nicht mehr als Fehler, wenn gleich danach der richtige Ton steht.',
+    'Mit deinem Fortschritt in „Zunge und Bindung“ wird die App dabei nach und nach strenger. Mit „Genauigkeit“ in den Einstellungen legst du es fest: „Locker“ bleibt so großzügig wie am Anfang, „Genau“ ist gleich am strengsten.',
+  ] },
   { nr: '2.8.1', date: '2026-12-28', notes: [
     'Das Mikrofon soll wieder zuhören, wenn du die App verlässt und zurückkommst. Die App baut dafür die Tonverbindung neu auf. Was gerade im Takt lief, hält an und beginnt neu.',
     'Kommt trotz Freigabe kein Ton an, versucht es die App einmal selbst neu und sagt dann Bescheid, statt weiter „Hört zu“ anzuzeigen.',
