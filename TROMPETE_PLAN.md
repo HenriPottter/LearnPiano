@@ -4,9 +4,9 @@
 
 Die App „Klavierstunde“ bekommt einen Lernbereich für Trompete (B-Trompete, Anfang bei null). Klavier und Trompete sollen in derselben App gelernt werden: Gleiches gemeinsam, fachlich Verschiedenes sauber getrennt. Der Klavierteil funktioniert danach genauso wie vorher, und kein gespeicherter Fortschritt geht verloren.
 
-## Aktueller Stand (27.12.2026)
+## Aktueller Stand (28.12.2026)
 
-- **Fertig:** M1, M2 und M3. Version 2.4.0 (M2) ist seit dem 27.12.2026 auf dem Standard-Branch veröffentlicht. Version 2.5.0 (M3) liegt auf dem Arbeitsbranch und ist nicht veröffentlicht.
+- **Fertig:** M1, M2 und M3. Auf dem Standard-Branch veröffentlicht sind Version 2.4.0 (M2) seit dem 27.12.2026 und Version 2.5.0 (M3) seit dem 28.12.2026.
 - **Als Nächstes:** M4, Griffe und Noten.
 - **Offene Rückmeldung:** Die Erkennung ist nur mit Aufnahmen und künstlichen Tönen geprüft. Ein Versuch mit echter Trompete und echtem iPad steht aus. Seit M3 hängen davon auch Kreise und Tests ab, in „Ton und Ansatz“ sogar ganz.
 - **Arbeitsregeln:** Nach jedem Meilenstein Stand, Probleme und Entscheidungen im Protokoll am Ende festhalten. Auf den Arbeitsbranch darf ohne Rückfrage gepusht werden, auf den Standard-Branch nur mit ausdrücklichem Go.
@@ -220,7 +220,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 - **Abnahme:** Alle Ansichten passen in den vier festgelegten Größen, hell und dunkel.
 - **Version:** 3.0.0
 
-**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht. Jede weitere nur mit eigenem, ausdrücklichem Go.
+**Veröffentlichung:** M2 ist mit Version 2.4.0 veröffentlicht, M3 mit Version 2.5.0. Jede weitere nur mit eigenem, ausdrücklichem Go.
 
 ## 7. Risiken und was nicht gebaut wird
 
@@ -252,7 +252,7 @@ Jeder endet mit lauffähiger App, `npm run check` und allen Browsertests, danach
 |---|---|---|---|
 | M1 | fertig, 27.12.2026, kein App-Code geändert | siehe unten | siehe unten |
 | M2 | fertig und veröffentlicht, 27.12.2026, Version 2.4.0 | siehe unten | siehe unten |
-| M3 | fertig, 27.12.2026, Version 2.5.0, nicht veröffentlicht | siehe unten | siehe unten |
+| M3 | fertig, 27.12.2026, veröffentlicht 28.12.2026, Version 2.5.0 | siehe unten | siehe unten |
 | M4 | offen | | |
 | M5 | offen | | |
 | M6 | offen | | |
