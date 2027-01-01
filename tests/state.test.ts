@@ -332,6 +332,16 @@ describe('Spielstand', () => {
       expect(questsFor(d, none).map((x) => x.id)).toEqual(q)
     }
   })
+  it('jeder Tag hat drei gültige Tagesaufgaben', () => {
+    // An manchen Tagen war die Auswahl leer. Das brach auch das Verbuchen ab: kein Weiter nach dem Vorspielen, kein Lektionsende.
+    for (const chords of [false, true]) for (const scale of [false, true]) for (let i = 0; i < 1500; i++) {
+      const d = addDays('2026-01-01', i)
+      let q: { id: string; need: number }[] = []
+      expect(() => { q = questsFor(d, { chords, scale }) }, d).not.toThrow()
+      expect(new Set(q.map((x) => x.id)).size, d).toBe(3)
+      expect(q.every((x) => x.need > 0), d).toBe(true)
+    }
+  })
   it('gute Stücke kommen in wachsenden Abständen wieder', () => {
     recordPiece('ode', { accuracy: 95, tempo: 100, stars: 3 })
     const a = store.get().pieces.ode.interval

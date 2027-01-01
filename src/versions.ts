@@ -6,6 +6,9 @@
 export interface Version { nr: string; date: string; notes: string[] }
 
 export const VERSIONS: Version[] = [
+  { nr: '3.1.2', date: '2027-01-01', notes: [
+    'An manchen Tagen ging es nach einem gelungenen Vorspielen nicht weiter, und Lektionen ließen sich nicht abschließen. Schuld waren die Tagesaufgaben, die sich an diesen Tagen nicht zusammenstellen ließen. Beides geht jetzt an jedem Tag.',
+  ] },
   { nr: '3.1.1', date: '2026-12-28', notes: [
     'Nach „Ich bin bereit“ spielst du immer mit 100 % Tempo vor, auch wenn du vorher langsamer geübt hast. Ist das noch zu schnell, zählt beim Üben weiterhin ein Durchgang „Im Tempo“ ab 80 %, bei manchen Übungen schon darunter.',
     'Jede neue Übung und jede Hand beginnt wieder mit 100 % Tempo.',

@@ -58,7 +58,8 @@ export function questsFor(day: string, knows: { chords: boolean; scale: boolean 
   const pool = Object.keys(QUEST_DEFS).filter((q) => q !== 'lesson' && (q !== 'chords' || knows.chords) && (q !== 'scale' || knows.scale))
   const a = pool[h % pool.length]
   const rest = pool.filter((q) => q !== a)
-  const b = rest[(h >> 5) % rest.length]
+  // `>>>` statt `>>`: Große Werte würden sonst negativ, und der Tag hätte keine Aufgabe
+  const b = rest[(h >>> 5) % rest.length]
   return ['lesson', a, b].map((id) => ({ id, have: 0, need: QUEST_DEFS[id].need, claimed: false }))
 }
 
